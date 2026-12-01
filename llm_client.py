@@ -1,4 +1,8 @@
+import logging
+
 import ollama
+
+logger = logging.getLogger("story_engine.llm")
 
 MODEL = "qwen3.5:9b"
 NUM_CTX = 16384
@@ -25,9 +29,9 @@ def _chat(system_prompt, conversation_prompt, *, think, json_mode, temperature, 
         }
     )
     if getattr(response, "done_reason", None) == "length":
-        print(
-            f"[warning: {label} output hit a token limit "
-            f"(prompt={response.prompt_eval_count}, output={response.eval_count})]"
+        logger.warning(
+            "%s output hit a token limit (prompt=%s, output=%s)",
+            label, response.prompt_eval_count, response.eval_count
         )
     return response.message.content or ""
 

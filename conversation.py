@@ -1,5 +1,7 @@
 import re
+from contextlib import contextmanager
 
+from character import Character
 from llm_client import generate_response, CHARACTER_THINKING
 from scene_manager import SceneManager
 from turn_router import TurnRouter, END_INTERACTION, INTENSITY_LEVELS
@@ -144,26 +146,97 @@ RESPONSE LENGTH FOR THIS TURN: {profile['label']}
 
 
 class Conversation:
-    def __init__(self, characters, user_character, thinking=CHARACTER_THINKING):
-        self.characters = characters
-        self.user_character = user_character
-        self.history = []
-        self.next_turn_id = 1
-        self.thinking = thinking
-        self.length_mode = "auto"
-        self.turn_router = TurnRouter(characters)
+    """The story engine for one thread, backed by the database.
+
+    The engine never prints. Everything a front end should show is reported
+    through `on_event(event)`, where `event` is a dict with a "type" key:
+
+    - "message":      {"speaker", "segments", "message_type", "turn"}
+    - "route":        {"speaker", "reason", "intensity"} (router's pick; for debugging)
+    - "batch_status": {"turn", "tier", "source", "thinking"}
+    - "end":          {"reason"}  the router chose to stop
+    - "limit":        {"count", "tier"}  the batch hit its speaker limit
+    - "notice":       {"text"}  anything else worth telling the user
+
+    Each public action runs in one database transaction. If anything fails,
+    including Ctrl+C, the database rolls back and the in-memory state is
+    reloaded, so a half-finished turn is never kept.
+    """
+
+    def __init__(self, store, thread_id, on_event=None):
+        self.store = store
+        self.thread_id = thread_id
+        self.on_event = on_event
+
+        thread = store.get_thread(thread_id)
+        if thread is None:
+            raise KeyError(f"No thread with id {thread_id}.")
+        self.thread_title = thread["title"]
+        story = store.load_story(thread["story_id"])
+        self.story = story
+        self.characters = [Character(profile) for profile in story["characters"]]
+        self.user_character = story["user_character"]
+
+        settings = thread["settings"]
+        self.thinking = bool(settings.get("thinking", CHARACTER_THINKING))
+        self.length_mode = settings.get("length_mode", "auto")
+        if self.length_mode not in LENGTH_MODES:
+            self.length_mode = "auto"
+
+        self.turn_router = TurnRouter(self.characters)
         self.scene_manager = SceneManager(
-            [character.name for character in characters],
-            user_character["name"]
+            [character.name for character in self.characters],
+            self.user_character["name"]
         )
+        self._reload()
+
+    # ----- state ------------------------------------------------------------
+
+    def _reload(self):
+        """Rebuild in-memory history and scene state from the database."""
+        self.history = self.store.load_messages(self.thread_id)
+        self._restore_scene_from_history()
+
+    def _restore_scene_from_history(self):
+        if self.history:
+            self.scene_manager.restore(self.history[-1]["scene_state"])
+        else:
+            self.scene_manager.reset()
+
+    @contextmanager
+    def _atomic(self):
+        try:
+            with self.store.transaction():
+                yield
+        except BaseException:
+            self._reload()
+            raise
+
+    def _emit(self, event_type, **data):
+        if self.on_event is not None:
+            self.on_event({"type": event_type, **data})
+
+    def _save_settings(self):
+        self.store.update_thread_settings(
+            self.thread_id,
+            {"thinking": self.thinking, "length_mode": self.length_mode}
+        )
+
+    @property
+    def current_turn(self):
+        return self.history[-1]["turn"] if self.history else 0
 
     def set_thinking(self, enabled):
         self.thinking = bool(enabled)
+        self._save_settings()
 
     def set_length_mode(self, mode):
         if mode not in LENGTH_MODES:
             raise ValueError(f"Length mode must be one of: {', '.join(LENGTH_MODES)}")
         self.length_mode = mode
+        self._save_settings()
+
+    # ----- messages ---------------------------------------------------------
 
     def parse_segments(self, text):
         """Separate single-asterisk narration from ordinary dialogue."""
@@ -191,23 +264,25 @@ class Conversation:
 
         return segments
 
-    def add_message(self, speaker, segments, turn_id, message_type):
-        entry = {
-            "turn_id": turn_id,
+    def add_message(self, speaker, segments, turn, batch, message_type, tier=None):
+        """Update the scene, then save and record the message."""
+        changes = self.scene_manager.process_message(speaker, segments)
+        scene_state = self.scene_manager.snapshot()
+        message_id = self.store.add_message(
+            self.thread_id, turn, batch, speaker, message_type,
+            segments, scene_state, tier
+        )
+        self.history.append({
+            "id": message_id,
+            "turn": turn,
+            "batch": batch,
             "speaker": speaker,
             "message_type": message_type,
-            "segments": segments
-        }
-        self.history.append(entry)
-        changes = self.scene_manager.process_message(speaker, segments)
-        entry["scene_snapshot"] = self.scene_manager.snapshot()
+            "segments": segments,
+            "tier": tier,
+            "scene_state": scene_state,
+        })
         return changes
-
-    def _restore_scene_from_history(self):
-        if self.history and "scene_snapshot" in self.history[-1]:
-            self.scene_manager.restore(self.history[-1]["scene_snapshot"])
-        else:
-            self.scene_manager.reset()
 
     def get_transcript(self):
         transcript = ""
@@ -219,6 +294,9 @@ class Conversation:
                 else:
                     transcript += f"{segment['text']}\n"
         return transcript
+
+    def recent_messages(self, count):
+        return self.history[-count:] if count > 0 else []
 
     def _latest_user_message(self):
         entry = next(
@@ -240,13 +318,13 @@ class Conversation:
             names.append(entry["speaker"])
         return list(dict.fromkeys(names))
 
-    def _print_segments(self, speaker, segments):
-        print(f"\n{speaker}:")
-        for segment in segments:
-            if segment["type"] == "narration":
-                print(f"*{segment['text']}*")
-            else:
-                print(segment["text"])
+    def _last_batch_number(self, turn):
+        return max(
+            (entry["batch"] for entry in self.history if entry["turn"] == turn),
+            default=0
+        )
+
+    # ----- generation -------------------------------------------------------
 
     def _resolve_tier(self, router_intensity):
         if self.length_mode != "auto":
@@ -255,13 +333,7 @@ class Conversation:
             return router_intensity, "auto"
         return "low", "auto"
 
-    def _print_batch_status(self, tier, source, think):
-        status = f"[Scene: {tier.upper()} ({source}) | thinking {'on' if think else 'off'}"
-        if tier == "high" and not think:
-            status += " | /think on or prefix !think for deeper replies"
-        print(f"\n{status}]")
-
-    def _run_response_batch(self, turn_id, think=None):
+    def _run_response_batch(self, turn, batch, think=None):
         """Dynamically select and generate up to three distinct speakers.
 
         The scene tier is fixed from the first routing decision so response
@@ -290,16 +362,21 @@ class Conversation:
 
             speaker_name = decision["next_speaker"]
             if speaker_name == END_INTERACTION:
-                print("\n[The interaction has naturally concluded.]")
-                if decision.get("reason"):
-                    print(f"[Router: {decision['reason']}]")
+                self._emit("end", reason=decision.get("reason", ""))
                 return
+
+            self._emit(
+                "route",
+                speaker=speaker_name,
+                reason=decision.get("reason", ""),
+                intensity=decision.get("intensity")
+            )
 
             if tier is None:
                 tier, source = self._resolve_tier(decision.get("intensity"))
                 profile = LENGTH_PROFILES[tier]
                 max_speakers = min(MAX_RESPONSES_PER_BATCH, profile["max_speakers"])
-                self._print_batch_status(tier, source, think)
+                self._emit("batch_status", turn=turn, tier=tier, source=source, thinking=think)
 
             character = character_by_name[speaker_name]
             prompt = f"""
@@ -339,7 +416,10 @@ SCENE CONSISTENCY:
             if not character_segments and think:
                 # Thinking can consume the whole token budget and leave no
                 # visible reply. Retry once without thinking.
-                print(f"\n[{character.name} ran out of tokens while thinking; retrying without thinking.]")
+                self._emit(
+                    "notice",
+                    text=f"{character.name} ran out of tokens while thinking; retrying without thinking."
+                )
                 response = generate_response(
                     character.create_system_prompt(self.user_character),
                     prompt,
@@ -349,75 +429,86 @@ SCENE CONSISTENCY:
                 character_segments = self.parse_segments(response)
 
             if not character_segments:
-                print(f"\n[{character.name} generated an empty response; ending this batch.]")
+                self._emit(
+                    "notice",
+                    text=f"{character.name} generated an empty response; ending this batch."
+                )
                 return
 
             character_segments = trim_segments(character_segments, profile)
-            self.add_message(character.name, character_segments, turn_id, "character")
-            self._print_segments(character.name, character_segments)
+            self.add_message(character.name, character_segments, turn, batch, "character", tier)
+            self._emit(
+                "message",
+                speaker=character.name,
+                segments=character_segments,
+                message_type="character",
+                turn=turn
+            )
             used_this_batch.append(character.name)
 
-        print(f"\n[Response limit reached: {max_speakers} AI responses for a {tier} scene.]")
+        self._emit("limit", count=max_speakers, tier=tier)
+
+    # ----- actions ----------------------------------------------------------
 
     def user_message(self, message, think_once=False):
         """Add a user turn and run a response batch.
 
         `think_once` turns thinking on for this batch only.
         """
-        turn_id = self.next_turn_id
-        starting_index = len(self.history)
         segments = self.parse_segments(message)
-
-        try:
-            self.add_message(self.user_character["name"], segments, turn_id, "user")
-            self._run_response_batch(turn_id, think=True if think_once else None)
-        except Exception:
-            del self.history[starting_index:]
-            self._restore_scene_from_history()
-            raise
-
-        self.next_turn_id += 1
+        if not segments:
+            return False
+        with self._atomic():
+            turn = self.current_turn + 1
+            self.add_message(self.user_character["name"], segments, turn, 0, "user")
+            self._run_response_batch(turn, 1, think=True if think_once else None)
+        return True
 
     def continue_conversation(self, think_once=False):
-        """Run another batch of up to three responses for the latest user turn."""
-        last_user_entry = next(
-            (entry for entry in reversed(self.history)
-             if entry["message_type"] == "user"),
-            None
-        )
-        if last_user_entry is None:
+        """Run another batch of up to three responses for the latest turn."""
+        if not self.history:
             return False
+        with self._atomic():
+            turn = self.current_turn
+            batch = self._last_batch_number(turn) + 1
+            self._run_response_batch(turn, batch, think=True if think_once else None)
+        return True
 
-        starting_index = len(self.history)
-        turn_id = last_user_entry["turn_id"]
-        try:
-            self._run_response_batch(turn_id, think=True if think_once else None)
-        except Exception:
-            del self.history[starting_index:]
-            self._restore_scene_from_history()
-            raise
+    def retry(self, think_once=False):
+        """Regenerate the latest AI response batch, keeping the user's message.
+
+        If the latest turn has no AI replies yet, this runs its first batch.
+        The old batch is only gone once the new one succeeds.
+        """
+        if not self.history:
+            return False
+        with self._atomic():
+            turn = self.current_turn
+            batch = self._last_batch_number(turn)
+            if batch == 0:
+                batch = 1
+            else:
+                self.store.delete_batch(self.thread_id, turn, batch)
+                self.history = [
+                    entry for entry in self.history
+                    if not (entry["turn"] == turn and entry["batch"] == batch)
+                ]
+                self._restore_scene_from_history()
+            self._run_response_batch(turn, batch, think=True if think_once else None)
         return True
 
     def undo_last_turn(self):
-        last_user_index = None
-        for index in range(len(self.history) - 1, -1, -1):
-            if self.history[index]["message_type"] == "user":
-                last_user_index = index
-                break
-
-        if last_user_index is None:
+        """Permanently delete the latest user turn and every reply to it."""
+        if not self.history:
             return False
-
-        del self.history[last_user_index:]
-        self._restore_scene_from_history()
-
-        if self.history:
-            self.next_turn_id = max(entry["turn_id"] for entry in self.history) + 1
-        else:
-            self.next_turn_id = 1
+        with self._atomic():
+            self.store.delete_turn(self.thread_id, self.current_turn)
+        self._reload()
         return True
 
-    def reset(self):
-        self.history = []
-        self.next_turn_id = 1
-        self.scene_manager.reset()
+    def fork(self, up_to_turn=None, title=None):
+        """Copy this thread (optionally through `up_to_turn`) into a new
+        thread. Returns the new thread id; this conversation is unchanged."""
+        if up_to_turn is not None and not 1 <= up_to_turn <= self.current_turn:
+            raise ValueError(f"Turn must be between 1 and {self.current_turn}.")
+        return self.store.fork_thread(self.thread_id, up_to_turn, title)

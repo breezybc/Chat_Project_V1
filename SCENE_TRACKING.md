@@ -4,7 +4,8 @@
 
 - `scene_manager.py` tracks each character's `location` and `participation`.
 - `turn_router.py` chooses the next speaker from the candidates supplied by the scene manager.
-- `conversation.py` coordinates message generation, scene updates, routing, undo, and continuation.
+- `conversation.py` coordinates message generation, scene updates, routing, undo, retry, and continuation.
+- `storage.py` saves every message together with the scene state after it, so reloading or undoing restores the scene exactly.
 
 The scene manager does not decide who speaks. The router does not edit locations.
 
@@ -40,20 +41,12 @@ The router also rates each batch's scene intensity (`low`, `medium`, `high`; it 
 
 Thinking is set manually and never chosen automatically. When thinking is on, `THINKING_TOKEN_ALLOWANCE` is added to the token budget so the reasoning doesn't consume the reply. A `HIGH` scene with thinking off prints a hint.
 
-## Commands
-
-- `/think [on|off]` toggles character thinking (persistent).
-- `!think <message>` or `!think /continue` turns thinking on for that batch only.
-- `/length auto|low|medium|high` forces a tier or returns to automatic rating. `/brief`, `/long`, and `/auto` are aliases.
-- `/scene` prints the current scene state.
-- `/continue` starts another batch of up to three AI responses.
-- `/undo` removes the last user turn and restores the scene snapshot from before it.
-- `/reset` clears both conversation history and scene state.
+Thinking and length settings are saved per conversation. All commands are listed in [README.md](README.md).
 
 ## Current limitations
 
-- Scene extraction is LLM-based and can make mistakes. Check `/scene` when a character seems incorrectly placed.
+- Scene extraction is LLM-based and can make mistakes. Check `/scene` when a character seems incorrectly placed. `tests/live_scene_battery.py` checks it against the local model.
 - Location labels are plain text; the app does not yet model nested geography or automatic room aliases.
-- The router uses the model to distinguish a direct call from a mere mention of an out-of-scene character. It is constrained by candidate lists but still needs real-model testing.
-- Scene extraction adds an additional local model call after each message, so response latency will increase.
-- Actual inference with the user's local Ollama instance has not been tested from this development environment.
+- The router uses the model to tell a direct call from a mere mention of an out-of-scene character, and must confirm it with `directly_addressed`.
+- `/continue` only runs the scene at the user character's location. Characters elsewhere can't move the story forward off-screen yet (planned in [ROADMAP.md](ROADMAP.md), Phase 2).
+- Scene extraction adds an extra local model call after each message, which adds latency.

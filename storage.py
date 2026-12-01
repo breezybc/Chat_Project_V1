@@ -1,0 +1,329 @@
+"""SQLite persistence for stories, characters, threads and messages.
+
+One database file holds everything. A *thread* is one playthrough of a story.
+Each message row stores the scene state as it stood after that message, so
+undo is a plain DELETE: the scene is restored from whichever row is now last.
+
+Deletes are permanent (no soft delete), and child rows go with their parents
+through ON DELETE CASCADE. SQLite only enforces that when
+`PRAGMA foreign_keys = ON` is set on the connection, which `Store` does.
+"""
+
+import json
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+
+
+DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
+SCHEMA_VERSION = 1
+
+# Millisecond timestamps, so "most recently used thread" is unambiguous.
+NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
+
+SCHEMA = """
+CREATE TABLE stories (
+    id          INTEGER PRIMARY KEY,
+    title       TEXT NOT NULL UNIQUE,
+    premise     TEXT NOT NULL DEFAULT '',
+    settings    TEXT NOT NULL DEFAULT '{}',          -- JSON
+    created_at  TEXT NOT NULL DEFAULT {NOW}
+);
+
+CREATE TABLE characters (
+    id          INTEGER PRIMARY KEY,
+    story_id    INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    is_user     INTEGER NOT NULL DEFAULT 0 CHECK (is_user IN (0, 1)),
+    position    INTEGER NOT NULL DEFAULT 0,
+    profile     TEXT NOT NULL,                       -- JSON
+    UNIQUE (story_id, name)
+);
+CREATE UNIQUE INDEX one_user_character_per_story
+    ON characters(story_id) WHERE is_user = 1;
+
+CREATE TABLE threads (
+    id          INTEGER PRIMARY KEY,
+    story_id    INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+    title       TEXT NOT NULL,
+    settings    TEXT NOT NULL DEFAULT '{}',          -- JSON: thinking, length_mode
+    forked_from INTEGER REFERENCES threads(id) ON DELETE SET NULL,
+    created_at  TEXT NOT NULL DEFAULT {NOW},
+    updated_at  TEXT NOT NULL DEFAULT {NOW}
+);
+
+-- AUTOINCREMENT so ids are never reused; later memory entries refer to them.
+CREATE TABLE messages (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id    INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+    turn         INTEGER NOT NULL,                   -- user turn number, from 1
+    batch        INTEGER NOT NULL,                   -- 0 = user message, 1+ = AI batches
+    speaker      TEXT NOT NULL,
+    message_type TEXT NOT NULL CHECK (message_type IN ('user', 'character')),
+    segments     TEXT NOT NULL,                      -- JSON list of {type, text}
+    tier         TEXT,                               -- length tier for AI messages
+    scene_state  TEXT NOT NULL,                      -- JSON snapshot after this message
+    created_at   TEXT NOT NULL DEFAULT {NOW}
+);
+CREATE INDEX messages_by_thread ON messages(thread_id, id);
+""".replace("{NOW}", NOW)
+
+
+def _loads(value, default):
+    return json.loads(value) if value else default
+
+
+def _dumps(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+class Store:
+    def __init__(self, path=DEFAULT_DB_PATH):
+        in_memory = str(path) == ":memory:"
+        if not in_memory:
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        # autocommit=True: every statement commits on its own unless it runs
+        # inside `transaction()`, which issues an explicit BEGIN.
+        self.conn = sqlite3.connect(str(path), autocommit=True)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys = ON")
+        if not in_memory:
+            self.conn.execute("PRAGMA journal_mode = WAL")
+        self._depth = 0
+        self._migrate()
+
+    def close(self):
+        self.conn.close()
+
+    def _migrate(self):
+        version = self.conn.execute("PRAGMA user_version").fetchone()[0]
+        if version == SCHEMA_VERSION:
+            return
+        if version != 0:
+            raise RuntimeError(
+                f"Database schema version {version} is not supported "
+                f"(expected {SCHEMA_VERSION})."
+            )
+        with self.transaction():
+            self.conn.executescript(SCHEMA)
+            self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+
+    @contextmanager
+    def transaction(self):
+        """All-or-nothing block. Nested calls join the outer transaction."""
+        if self._depth:
+            self._depth += 1
+            try:
+                yield
+            finally:
+                self._depth -= 1
+            return
+
+        self.conn.execute("BEGIN IMMEDIATE")
+        self._depth = 1
+        try:
+            yield
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
+        else:
+            self.conn.execute("COMMIT")
+        finally:
+            self._depth = 0
+
+    # ----- stories and characters -------------------------------------------
+
+    def sync_story(self, title, characters, user_character, premise=""):
+        """Create the story if needed and replace its cast with the given
+        profiles. Returns the story id."""
+        with self.transaction():
+            row = self.conn.execute(
+                "SELECT id FROM stories WHERE title = ?", (title,)
+            ).fetchone()
+            if row is None:
+                story_id = self.conn.execute(
+                    "INSERT INTO stories (title, premise) VALUES (?, ?)",
+                    (title, premise),
+                ).lastrowid
+            else:
+                story_id = row["id"]
+                self.conn.execute(
+                    "UPDATE stories SET premise = ? WHERE id = ?", (premise, story_id)
+                )
+
+            self.conn.execute("DELETE FROM characters WHERE story_id = ?", (story_id,))
+            for position, profile in enumerate(characters):
+                self.conn.execute(
+                    "INSERT INTO characters (story_id, name, is_user, position, profile) "
+                    "VALUES (?, ?, 0, ?, ?)",
+                    (story_id, profile["name"], position, _dumps(profile)),
+                )
+            self.conn.execute(
+                "INSERT INTO characters (story_id, name, is_user, position, profile) "
+                "VALUES (?, ?, 1, ?, ?)",
+                (story_id, user_character["name"], len(characters), _dumps(user_character)),
+            )
+        return story_id
+
+    def load_story(self, story_id):
+        row = self.conn.execute(
+            "SELECT * FROM stories WHERE id = ?", (story_id,)
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"No story with id {story_id}.")
+        cast = self.conn.execute(
+            "SELECT is_user, profile FROM characters WHERE story_id = ? ORDER BY position",
+            (story_id,),
+        ).fetchall()
+        user = next((json.loads(c["profile"]) for c in cast if c["is_user"]), None)
+        if user is None:
+            raise ValueError(f"Story {story_id} has no user character.")
+        return {
+            "id": row["id"],
+            "title": row["title"],
+            "premise": row["premise"],
+            "settings": _loads(row["settings"], {}),
+            "characters": [json.loads(c["profile"]) for c in cast if not c["is_user"]],
+            "user_character": user,
+        }
+
+    # ----- threads ----------------------------------------------------------
+
+    def create_thread(self, story_id, title=None, settings=None):
+        with self.transaction():
+            if title is None:
+                count = self.conn.execute(
+                    "SELECT COUNT(*) FROM threads WHERE story_id = ?", (story_id,)
+                ).fetchone()[0]
+                title = f"Conversation {count + 1}"
+            return self.conn.execute(
+                "INSERT INTO threads (story_id, title, settings) VALUES (?, ?, ?)",
+                (story_id, title, _dumps(settings or {})),
+            ).lastrowid
+
+    def get_thread(self, thread_id):
+        row = self.conn.execute(
+            "SELECT * FROM threads WHERE id = ?", (thread_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        thread = dict(row)
+        thread["settings"] = _loads(thread["settings"], {})
+        return thread
+
+    def latest_thread(self, story_id):
+        row = self.conn.execute(
+            "SELECT id FROM threads WHERE story_id = ? ORDER BY updated_at DESC, id DESC LIMIT 1",
+            (story_id,),
+        ).fetchone()
+        return row["id"] if row else None
+
+    def list_threads(self):
+        rows = self.conn.execute(
+            """
+            SELECT t.id, t.title, t.updated_at, t.forked_from, s.title AS story_title,
+                   COALESCE(MAX(m.turn), 0) AS turns
+            FROM threads t
+            JOIN stories s ON s.id = t.story_id
+            LEFT JOIN messages m ON m.thread_id = t.id
+            GROUP BY t.id
+            ORDER BY t.updated_at DESC, t.id DESC
+            """
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def update_thread_settings(self, thread_id, settings):
+        self.conn.execute(
+            "UPDATE threads SET settings = ? WHERE id = ?", (_dumps(settings), thread_id)
+        )
+
+    def touch_thread(self, thread_id):
+        self.conn.execute(
+            "UPDATE threads SET updated_at = " + NOW + " WHERE id = ?", (thread_id,)
+        )
+
+    def fork_thread(self, thread_id, up_to_turn=None, title=None):
+        """Copy a thread (optionally only through `up_to_turn`) into a new,
+        independent thread. Returns the new thread id."""
+        source = self.get_thread(thread_id)
+        if source is None:
+            raise KeyError(f"No thread with id {thread_id}.")
+        with self.transaction():
+            new_id = self.conn.execute(
+                "INSERT INTO threads (story_id, title, settings, forked_from) "
+                "VALUES (?, ?, ?, ?)",
+                (
+                    source["story_id"],
+                    title or f"{source['title']} (fork)",
+                    _dumps(source["settings"]),
+                    thread_id,
+                ),
+            ).lastrowid
+            limit = up_to_turn if up_to_turn is not None else 2 ** 62
+            self.conn.execute(
+                """
+                INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
+                                      segments, tier, scene_state, created_at)
+                SELECT ?, turn, batch, speaker, message_type,
+                       segments, tier, scene_state, created_at
+                FROM messages
+                WHERE thread_id = ? AND turn <= ?
+                ORDER BY id
+                """,
+                (new_id, thread_id, limit),
+            )
+        return new_id
+
+    # ----- messages ---------------------------------------------------------
+
+    def load_messages(self, thread_id):
+        rows = self.conn.execute(
+            "SELECT * FROM messages WHERE thread_id = ? ORDER BY id", (thread_id,)
+        ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "turn": row["turn"],
+                "batch": row["batch"],
+                "speaker": row["speaker"],
+                "message_type": row["message_type"],
+                "segments": json.loads(row["segments"]),
+                "tier": row["tier"],
+                "scene_state": json.loads(row["scene_state"]),
+            }
+            for row in rows
+        ]
+
+    def add_message(self, thread_id, turn, batch, speaker, message_type,
+                    segments, scene_state, tier=None):
+        with self.transaction():
+            message_id = self.conn.execute(
+                """
+                INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
+                                      segments, tier, scene_state)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (thread_id, turn, batch, speaker, message_type,
+                 _dumps(segments), tier, _dumps(scene_state)),
+            ).lastrowid
+            self.touch_thread(thread_id)
+        return message_id
+
+    def delete_turn(self, thread_id, turn):
+        """Permanently delete every message in one turn."""
+        with self.transaction():
+            deleted = self.conn.execute(
+                "DELETE FROM messages WHERE thread_id = ? AND turn = ?", (thread_id, turn)
+            ).rowcount
+            self.touch_thread(thread_id)
+        return deleted
+
+    def delete_batch(self, thread_id, turn, batch):
+        """Permanently delete one AI response batch within a turn."""
+        with self.transaction():
+            deleted = self.conn.execute(
+                "DELETE FROM messages WHERE thread_id = ? AND turn = ? AND batch = ?",
+                (thread_id, turn, batch),
+            ).rowcount
+            self.touch_thread(thread_id)
+        return deleted
