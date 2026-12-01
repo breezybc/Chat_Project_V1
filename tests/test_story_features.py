@@ -1,0 +1,323 @@
+"""Offline tests for Phase 2: story packs, prompts, off-screen scenes,
+the narrator, momentum and action-focused length profiles."""
+
+import json
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from conversation import ACTION_PROFILES, MOMENTUM_THRESHOLD, build_profile  # noqa: E402
+from prompts import (  # noqa: E402
+    build_character_system_prompt,
+    build_narrator_system_prompt,
+    build_turn_prompt,
+)
+from storage import Store  # noqa: E402
+from story_pack import (  # noqa: E402
+    STORIES_DIR,
+    StoryPackError,
+    load_all_packs,
+    load_pack,
+    select_example,
+    story_settings,
+)
+from test_persistence import CAST, EngineTestCase  # noqa: E402
+
+
+def write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = content if isinstance(content, str) else json.dumps(content)
+    path.write_text(text, encoding="utf-8")
+
+
+class StoryPackTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.pack = self.tmp / "demo"
+        write(self.pack / "story.json", {"title": "Demo", "premise": "A test."})
+        write(self.pack / "characters" / "a.json", {"name": "Ann", "personality": "Bold."})
+        write(self.pack / "characters" / "me.json",
+              {"name": "Me", "personality": "Calm.", "is_user": True})
+
+    def test_starter_pack_loads(self):
+        pack = load_pack(STORIES_DIR / "locked_box")
+        self.assertEqual(pack["title"], "The Locked Box")
+        self.assertEqual([c["name"] for c in pack["characters"]], ["Alex", "Jordan", "Taylor"])
+        self.assertEqual(pack["user_character"]["name"], "Eric")
+        self.assertEqual(pack["settings"]["narration"]["tense"], "present")
+        self.assertTrue(pack["settings"]["narrator"])
+        self.assertGreaterEqual(len(pack["settings"]["examples"]), 4)
+        self.assertTrue(all(c["goals"] for c in pack["characters"]))
+
+    def test_minimal_pack_gets_defaults(self):
+        pack = load_pack(self.pack)
+        self.assertEqual(pack["settings"]["narration"], {"person": "third", "tense": "present"})
+        self.assertFalse(pack["settings"]["narrator"])
+        self.assertEqual(pack["characters"][0]["goals"], [])
+
+    def test_example_header_parsed(self):
+        write(self.pack / "examples" / "fight.md",
+              "---\nfocus: action\nintensity: high\ncontext: A brawl.\n---\n*Ann ducks.*")
+        example = load_pack(self.pack)["settings"]["examples"][0]
+        self.assertEqual(
+            (example["name"], example["focus"], example["intensity"], example["context"], example["text"]),
+            ("fight", "action", "high", "A brawl.", "*Ann ducks.*"),
+        )
+
+    def assertPackError(self, fragment):
+        with self.assertRaises(StoryPackError) as caught:
+            load_pack(self.pack)
+        self.assertIn(fragment, str(caught.exception))
+
+    def test_needs_exactly_one_user(self):
+        write(self.pack / "characters" / "b.json",
+              {"name": "Bo", "personality": "Shy.", "is_user": True})
+        self.assertPackError("exactly one")
+
+    def test_narrator_name_is_reserved(self):
+        write(self.pack / "characters" / "n.json", {"name": "narrator", "personality": "x"})
+        self.assertPackError("reserved")
+
+    def test_bad_example_focus(self):
+        write(self.pack / "examples" / "x.md", "---\nfocus: dance\n---\nText.")
+        self.assertPackError("focus must be")
+
+    def test_invalid_json_names_file(self):
+        write(self.pack / "characters" / "a.json", "{not json")
+        self.assertPackError("a.json")
+
+    def test_missing_personality(self):
+        write(self.pack / "characters" / "a.json", {"name": "Ann"})
+        self.assertPackError("personality")
+
+    def test_broken_pack_does_not_block_others(self):
+        broken = self.tmp / "broken"
+        write(broken / "story.json", {"title": ""})
+        packs, errors = load_all_packs(self.tmp)
+        self.assertEqual([p["title"] for p in packs], ["Demo"])
+        self.assertEqual(len(errors), 1)
+
+    def test_select_example_prefers_focus_then_intensity(self):
+        examples = [
+            {"name": "a", "focus": "dialogue", "intensity": "high"},
+            {"name": "b", "focus": "action", "intensity": "low"},
+            {"name": "c", "focus": "action", "intensity": "high"},
+        ]
+        self.assertEqual(select_example(examples, "action", "high")["name"], "c")
+        self.assertEqual(select_example(examples, "action", "medium")["name"], "b")
+        self.assertEqual(select_example(examples, "mixed", "high")["name"], "a")
+        self.assertIsNone(select_example([], "action", "high"))
+
+
+class PromptTests(unittest.TestCase):
+    def setUp(self):
+        self.story = {
+            "title": "Demo", "premise": "A test premise.",
+            "settings": story_settings({
+                "style": "Write plainly.",
+                "plot": {"outline": ["The key is missing."], "fixed_facts": ["The cat did it."]},
+            }),
+        }
+        self.alex = {**CAST[0], "goals": ["Find the key."], "secrets": ["Owes money."],
+                     "knowledge": [], "pronouns": "he/him"}
+        self.user = {"name": "Eric", "personality": "Curious.", "description": ""}
+
+    def test_character_prompt_has_motives_voice_and_rules(self):
+        prompt = build_character_system_prompt(self.alex, self.user, self.story)
+        for expected in (
+            "Find the key.", "Owes money.", "Pronouns: he/him", "The cat did it.",
+            "third person and present tense", "*Alex sets the mug down",
+            'Never use "I"', "Eric is a main character",
+            "describe the attempt and stop there", "Write plainly.",
+            "never decides what Eric does",
+        ):
+            self.assertIn(expected, prompt)
+
+    def test_past_tense_voice(self):
+        self.story["settings"]["narration"]["tense"] = "past"
+        prompt = build_character_system_prompt(self.alex, self.user, self.story)
+        self.assertIn("*Alex set the mug down", prompt)
+
+    def test_narrator_prompt(self):
+        prompt = build_narrator_system_prompt(self.user, self.story, [self.alex])
+        self.assertIn("You are not a character", prompt)
+        self.assertIn("No dialogue.", prompt)
+        self.assertIn("- Alex:", prompt)
+
+    def test_turn_prompt_optional_sections(self):
+        profile = build_profile("low", "mixed")
+        plain = build_turn_prompt("Alex", "", "{}", profile, user_name="Eric")
+        self.assertNotIn("OFF-SCREEN", plain)
+        self.assertNotIn("MOMENTUM", plain)
+        self.assertNotIn("STYLE EXAMPLE", plain)
+        self.assertTrue(plain.rstrip().endswith("closing summary."))
+        self.assertIn("Write Alex's next turn.", plain)
+
+        full = build_turn_prompt(
+            "Alex", "", "{}", profile, user_name="Eric", offscreen_location="Cafe",
+            stalled=True, example={"context": "A storm.", "text": "*Rain.*"},
+        )
+        self.assertIn("This scene takes place at Cafe. Eric is not here.", full)
+        self.assertIn("MOMENTUM", full)
+        self.assertIn("Context: A storm.\n*Rain.*", full)
+
+    def test_profiles(self):
+        self.assertEqual(build_profile("high", "action")["num_predict"], ACTION_PROFILES["high"]["num_predict"])
+        self.assertEqual(build_profile("high", "dialogue")["dialogue_sentences"], 6)
+        narrator = build_profile("low", "mixed", narrator=True)
+        self.assertEqual(narrator["dialogue_sentences"], 0)
+        self.assertIn("Dialogue: none.", build_turn_prompt("Narrator", "", "{}", narrator, user_name="E"))
+
+
+class OffScreenTests(EngineTestCase):
+    def setUp(self):
+        super().setUp()
+        self.models.scene_updates["everyone sits in the cafe"] = [
+            {"character": name, "location": "Cafe"} for name in ("Eric", "Alex", "Jordan", "Taylor")
+        ]
+        self.models.scene_updates["I head home"] = [{"character": "Eric", "location": "Home"}]
+        self.say("*everyone sits in the cafe.*", "Alex")
+        self.say("*I head home.*")  # nobody is home with Eric
+
+    def test_continue_at_named_place_runs_off_screen(self):
+        self.models.route_queue = ["Jordan"]
+        self.conv.continue_conversation(location="cafe")
+        last = self.rows()[-1]
+        self.assertEqual((last["speaker"], last["focus_location"]), ("Jordan", "Cafe"))
+        self.assertIn("OFF-SCREEN SCENE", self.models.router_prompts[-1])
+        self.assertIn("Eric is not here", self.models.turn_prompts[-1][1])
+        status = [e for e in self.events if e["type"] == "batch_status"][-1]
+        self.assertEqual(status["location"], "Cafe")
+
+    def test_unknown_place_raises_and_saves_nothing(self):
+        before = self.rows()
+        with self.assertRaises(ValueError) as caught:
+            self.conv.continue_conversation(location="the moon")
+        self.assertIn("Cafe", str(caught.exception))
+        self.assertEqual(self.rows(), before)
+
+    def test_continue_moves_off_screen_when_nobody_is_with_user(self):
+        self.models.route_queue = ["Taylor"]
+        self.conv.continue_conversation()
+        self.assertEqual(self.rows()[-1]["focus_location"], "Cafe")
+        self.assertTrue(any("Continuing at Cafe" in e.get("text", "") for e in self.events))
+
+    def test_retry_reruns_off_screen_batch_in_same_place(self):
+        self.models.route_queue = ["Jordan"]
+        self.conv.continue_conversation(location="Cafe")
+        self.models.route_queue = ["Alex"]
+        self.conv.retry()
+        last = self.rows()[-1]
+        self.assertEqual((last["speaker"], last["focus_location"]), ("Alex", "Cafe"))
+
+    def test_user_message_returns_scene_to_user(self):
+        self.say("*I make tea.*")
+        self.assertNotIn("OFF-SCREEN SCENE", self.models.router_prompts[-1])
+
+
+class NarratorTests(EngineTestCase):
+    STORY_SETTINGS = {"narrator": True}
+
+    def test_narrator_offered_and_writes_narration_only(self):
+        self.say("Hello", "Narrator")
+        self.assertIn('select "Narrator"', self.models.router_prompts[0])
+        last = self.rows()[-1]
+        self.assertEqual(last["speaker"], "Narrator")
+        self.assertTrue(all(s["type"] == "narration" for s in last["segments"]))
+        self.assertIn("You are not a character", self.models.turn_prompts[-1][0])
+
+    def test_narrator_not_offered_twice_in_a_row(self):
+        self.say("Hello", "Narrator")
+        first_call = len(self.models.router_prompts)
+        self.models.route_queue = ["Alex"]
+        self.conv.continue_conversation()
+        # Right after the narrator: not offered. After Alex speaks: offered again.
+        self.assertNotIn('select "Narrator"', self.models.router_prompts[first_call])
+        self.assertIn('select "Narrator"', self.models.router_prompts[first_call + 1])
+
+    def test_narrator_toggle_persists(self):
+        self.conv.set_narrator(False)
+        self.assertFalse(self.open().narrator_enabled)
+        self.say("Hello", "Alex")
+        self.assertNotIn('select "Narrator"', self.models.router_prompts[-1])
+
+
+class MomentumAndFocusTests(EngineTestCase):
+    def test_momentum_flag_after_quiet_stretch(self):
+        for i in range(MOMENTUM_THRESHOLD // 2):
+            self.say(f"Small talk {i}", "Alex", "Jordan")
+        self.assertNotIn("MOMENTUM", self.models.turn_prompts[-1][1])
+        self.say("More small talk", "Taylor")
+        self.assertIn("MOMENTUM", self.models.router_prompts[-1])
+        self.assertIn("MOMENTUM", self.models.turn_prompts[-1][1])
+
+    def test_medium_scene_resets_momentum(self):
+        for i in range(MOMENTUM_THRESHOLD // 2):
+            self.say(f"Small talk {i}", "Alex", "Jordan")
+        self.models.route_queue = [{"next_speaker": "Taylor", "intensity": "medium"}]
+        self.conv.user_message("Big news")
+        self.say("And then", "Alex")
+        self.assertNotIn("MOMENTUM", self.models.turn_prompts[-1][1])
+
+    def test_action_focus_uses_action_profile(self):
+        self.models.route_queue = [{"next_speaker": "Alex", "intensity": "high", "focus": "action"}]
+        self.conv.user_message("*The shelf topples!*")
+        self.assertEqual(self.models.turn_prompts[-1][2], ACTION_PROFILES["high"]["num_predict"])
+        status = [e for e in self.events if e["type"] == "batch_status"][-1]
+        self.assertEqual(status["focus"], "action")
+
+
+class SceneSpotTests(EngineTestCase):
+    def test_spot_inside_a_room_is_not_a_location(self):
+        self.models.scene_updates["kitchen"] = [
+            {"character": name, "location": "Flat / Kitchen"} for name in ("Eric", "Alex")
+        ]
+        self.models.scene_updates["door"] = [{"character": "Alex", "location": "Flat / Doorway"}]
+        self.models.scene_updates["street"] = [{"character": "Alex", "location": "Street"}]
+        self.models.scene_updates["number"] = [{"character": "Alex", "location": 42}]
+        self.say("*We sit in the kitchen.*")
+        for text in ("*Alex heads for the door.*", "*number*"):
+            self.say(text)
+            self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Flat / Kitchen")
+        self.say("*Alex walks out to the street.*")
+        self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Street")
+
+
+class MigrationTests(unittest.TestCase):
+    def test_version_1_database_upgrades(self):
+        path = Path(tempfile.mkdtemp()) / "old.db"
+        conn = sqlite3.connect(path)
+        conn.executescript("""
+            CREATE TABLE stories (id INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE,
+                premise TEXT NOT NULL DEFAULT '', settings TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT);
+            CREATE TABLE characters (id INTEGER PRIMARY KEY, story_id INTEGER, name TEXT,
+                is_user INTEGER, position INTEGER, profile TEXT);
+            CREATE TABLE threads (id INTEGER PRIMARY KEY, story_id INTEGER, title TEXT,
+                settings TEXT DEFAULT '{}', forked_from INTEGER, created_at TEXT, updated_at TEXT);
+            CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, thread_id INTEGER,
+                turn INTEGER, batch INTEGER, speaker TEXT, message_type TEXT, segments TEXT,
+                tier TEXT, scene_state TEXT, created_at TEXT);
+            INSERT INTO stories (id, title) VALUES (1, 'Old');
+            INSERT INTO threads (id, story_id, title) VALUES (1, 1, 'T');
+            INSERT INTO messages (thread_id, turn, batch, speaker, message_type, segments, scene_state)
+                VALUES (1, 1, 0, 'Eric', 'user', '[]', '{}');
+            PRAGMA user_version = 1;
+        """)
+        conn.close()
+
+        store = Store(path)
+        self.addCleanup(store.close)
+        self.assertEqual(store.conn.execute("PRAGMA user_version").fetchone()[0], 2)
+        messages = store.load_messages(1)
+        self.assertEqual(len(messages), 1)
+        self.assertIsNone(messages[0]["focus_location"])
+
+
+if __name__ == "__main__":
+    unittest.main()

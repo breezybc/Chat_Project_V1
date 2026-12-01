@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 # Millisecond timestamps, so "most recently used thread" is unambiguous.
 NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
@@ -63,10 +63,16 @@ CREATE TABLE messages (
     segments     TEXT NOT NULL,                      -- JSON list of {type, text}
     tier         TEXT,                               -- length tier for AI messages
     scene_state  TEXT NOT NULL,                      -- JSON snapshot after this message
-    created_at   TEXT NOT NULL DEFAULT {NOW}
+    created_at   TEXT NOT NULL DEFAULT {NOW},
+    focus_location TEXT                              -- off-screen scene location, NULL = with the user
 );
 CREATE INDEX messages_by_thread ON messages(thread_id, id);
 """.replace("{NOW}", NOW)
+
+# Upgrades from each older schema version to the next.
+MIGRATIONS = {
+    1: "ALTER TABLE messages ADD COLUMN focus_location TEXT;",
+}
 
 
 def _loads(value, default):
@@ -99,13 +105,18 @@ class Store:
         version = self.conn.execute("PRAGMA user_version").fetchone()[0]
         if version == SCHEMA_VERSION:
             return
-        if version != 0:
+        if version > SCHEMA_VERSION or (version and version not in MIGRATIONS):
             raise RuntimeError(
                 f"Database schema version {version} is not supported "
-                f"(expected {SCHEMA_VERSION})."
+                f"(expected {SCHEMA_VERSION}). Is the app older than the database?"
             )
         with self.transaction():
-            self.conn.executescript(SCHEMA)
+            if version == 0:
+                self.conn.executescript(SCHEMA)
+            else:
+                while version < SCHEMA_VERSION:
+                    self.conn.executescript(MIGRATIONS[version])
+                    version += 1
             self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     @contextmanager
@@ -133,22 +144,24 @@ class Store:
 
     # ----- stories and characters -------------------------------------------
 
-    def sync_story(self, title, characters, user_character, premise=""):
-        """Create the story if needed and replace its cast with the given
-        profiles. Returns the story id."""
+    def sync_story(self, title, characters, user_character, premise="", settings=None):
+        """Create the story if needed, update its premise and settings, and
+        replace its cast with the given profiles. Returns the story id."""
+        settings_json = _dumps(settings or {})
         with self.transaction():
             row = self.conn.execute(
                 "SELECT id FROM stories WHERE title = ?", (title,)
             ).fetchone()
             if row is None:
                 story_id = self.conn.execute(
-                    "INSERT INTO stories (title, premise) VALUES (?, ?)",
-                    (title, premise),
+                    "INSERT INTO stories (title, premise, settings) VALUES (?, ?, ?)",
+                    (title, premise, settings_json),
                 ).lastrowid
             else:
                 story_id = row["id"]
                 self.conn.execute(
-                    "UPDATE stories SET premise = ? WHERE id = ?", (premise, story_id)
+                    "UPDATE stories SET premise = ?, settings = ? WHERE id = ?",
+                    (premise, settings_json, story_id),
                 )
 
             self.conn.execute("DELETE FROM characters WHERE story_id = ?", (story_id,))
@@ -164,6 +177,36 @@ class Store:
                 (story_id, user_character["name"], len(characters), _dumps(user_character)),
             )
         return story_id
+
+    def sync_pack(self, pack):
+        """Import a loaded story pack (see story_pack.load_pack)."""
+        return self.sync_story(
+            pack["title"], pack["characters"], pack["user_character"],
+            premise=pack["premise"], settings=pack["settings"],
+        )
+
+    def list_stories(self):
+        rows = self.conn.execute(
+            """
+            SELECT s.id, s.title, COUNT(t.id) AS threads, MAX(t.updated_at) AS last_used
+            FROM stories s
+            LEFT JOIN threads t ON t.story_id = s.id
+            GROUP BY s.id
+            ORDER BY s.title
+            """
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def find_story(self, key):
+        """Find a story by id or (case-insensitive) title. Returns id or None."""
+        key = str(key).strip().lstrip("#")
+        if key.isdigit():
+            row = self.conn.execute("SELECT id FROM stories WHERE id = ?", (int(key),)).fetchone()
+        else:
+            row = self.conn.execute(
+                "SELECT id FROM stories WHERE title = ? COLLATE NOCASE", (key,)
+            ).fetchone()
+        return row["id"] if row else None
 
     def load_story(self, story_id):
         row = self.conn.execute(
@@ -211,11 +254,17 @@ class Store:
         thread["settings"] = _loads(thread["settings"], {})
         return thread
 
-    def latest_thread(self, story_id):
-        row = self.conn.execute(
-            "SELECT id FROM threads WHERE story_id = ? ORDER BY updated_at DESC, id DESC LIMIT 1",
-            (story_id,),
-        ).fetchone()
+    def latest_thread(self, story_id=None):
+        """The most recently used thread, in one story or across all stories."""
+        if story_id is None:
+            row = self.conn.execute(
+                "SELECT id FROM threads ORDER BY updated_at DESC, id DESC LIMIT 1"
+            ).fetchone()
+        else:
+            row = self.conn.execute(
+                "SELECT id FROM threads WHERE story_id = ? ORDER BY updated_at DESC, id DESC LIMIT 1",
+                (story_id,),
+            ).fetchone()
         return row["id"] if row else None
 
     def list_threads(self):
@@ -263,9 +312,10 @@ class Store:
             self.conn.execute(
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
-                                      segments, tier, scene_state, created_at)
+                                      segments, tier, scene_state, created_at,
+                                      focus_location)
                 SELECT ?, turn, batch, speaker, message_type,
-                       segments, tier, scene_state, created_at
+                       segments, tier, scene_state, created_at, focus_location
                 FROM messages
                 WHERE thread_id = ? AND turn <= ?
                 ORDER BY id
@@ -290,21 +340,22 @@ class Store:
                 "segments": json.loads(row["segments"]),
                 "tier": row["tier"],
                 "scene_state": json.loads(row["scene_state"]),
+                "focus_location": row["focus_location"],
             }
             for row in rows
         ]
 
     def add_message(self, thread_id, turn, batch, speaker, message_type,
-                    segments, scene_state, tier=None):
+                    segments, scene_state, tier=None, focus_location=None):
         with self.transaction():
             message_id = self.conn.execute(
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
-                                      segments, tier, scene_state)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                      segments, tier, scene_state, focus_location)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (thread_id, turn, batch, speaker, message_type,
-                 _dumps(segments), tier, _dumps(scene_state)),
+                 _dumps(segments), tier, _dumps(scene_state), focus_location),
             ).lastrowid
             self.touch_thread(thread_id)
         return message_id

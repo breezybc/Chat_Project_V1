@@ -1,6 +1,6 @@
 # Story Engine
 
-A terminal storytelling app where you play one character and a local model voices the others. It tracks where every character is, chooses who speaks next, sizes replies to how important the moment is, and saves everything to SQLite. See [ROADMAP.md](ROADMAP.md) for where it's heading.
+A terminal storytelling app where you play one character and a local model voices the others. Characters act on their own goals, an optional narrator handles transitions, and replies are sized to the moment: brisk for everyday talk, narration-heavy for action and big events. Stories come from editable story packs, and everything is saved to SQLite. See [ROADMAP.md](ROADMAP.md) for where it's heading.
 
 ## Setup
 
@@ -19,18 +19,21 @@ Conversations are saved in `data/stories.db`, which is git-ignored, and the most
 
 ## Playing
 
-Text inside `*asterisks*` is your narration; everything else is your character speaking. Up to three characters respond per turn.
+Text inside `*asterisks*` is your narration and is treated as what actually happens; everything else is your character speaking. Up to three characters respond per turn.
 
 | Command | What it does |
 |---|---|
-| `/continue` | Let the characters carry on without you saying anything |
+| `/continue [place]` | Let the characters carry on without you. With a place (`/continue bookshop`), run an off-screen scene there; if nobody is with your character, it moves off-screen automatically |
 | `/retry` | Regenerate the latest AI replies, keeping your message |
 | `/undo` | Permanently delete your last turn and every reply to it |
 | `/scene` | Show where each character is and whether they can speak |
 | `/think [on\|off]` | Toggle the model's thinking (slower, more considered replies) |
 | `/length auto\|low\|medium\|high` | Force a reply length, or let the router choose (`/brief`, `/long`, `/auto`) |
+| `/narrator [on\|off]` | Turn the narrator on or off for this conversation |
+| `/stories`, `/story <id\|title>` | List stories, or switch to one (resumes its latest conversation) |
+| `/reload` | Re-read the story packs after editing them |
 | `/threads` | List saved conversations |
-| `/new [name]` | Start a new conversation (`/reset` does the same; old ones are kept) |
+| `/new [name]` | Start a new conversation in this story (`/reset` does the same; old ones are kept) |
 | `/load <id>` | Switch to a saved conversation |
 | `/fork [turn]` | Copy this conversation, optionally only up to a turn, and switch to the copy |
 | `/debug` | Show why the router picks each speaker |
@@ -43,14 +46,16 @@ Prefix a message, `/continue` or `/retry` with `!think` to think for that turn o
 | File | Role |
 |---|---|
 | `main.py` | Terminal front end: reads commands and prints engine events |
-| `conversation.py` | The engine: routing, generation, length tiers, undo, retry and fork. Reports events and never prints, so a web UI can replace `main.py` |
-| `turn_router.py` | Picks the next speaker and rates the scene's intensity |
+| `conversation.py` | The engine: routing, generation, length profiles, off-screen scenes, undo, retry and fork. Reports events and never prints, so a web UI can replace `main.py` |
+| `prompts.py` | All prompt text for characters and the narrator |
+| `turn_router.py` | Picks the next speaker and rates each moment's intensity and focus |
 | `scene_manager.py` | Extracts character locations and participation from each message |
+| `story_pack.py` | Loads and checks story packs from `stories/` |
 | `storage.py` | SQLite tables for stories, characters, conversations and messages |
 | `llm_client.py` | Ollama calls and token budgets |
-| `character.py`, `characters/` | Character prompts and the starter cast |
+| `stories/` | Story packs: characters, plot, style and example turns |
 
-[SCENE_TRACKING.md](SCENE_TRACKING.md) covers scene tracking, routing and length tiers in detail. Characters are loaded from `characters/` on every startup, so edits there take effect next time you run the app.
+[STORY_PACKS.md](STORY_PACKS.md) explains how to write a story pack and tune its writing style. [SCENE_TRACKING.md](SCENE_TRACKING.md) covers scene tracking, routing and length profiles in detail.
 
 ## Tests
 

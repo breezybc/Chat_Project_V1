@@ -8,6 +8,14 @@ from llm_client import generate_scene_update
 
 PARTICIPATION_STATES = {"available", "unavailable", "silent"}
 
+# Spots inside a room. A "location" whose last part is one of these is a
+# position within the scene, not a new scene, so it's ignored.
+IN_ROOM_SPOTS = {
+    "door", "doorway", "front door", "back door", "threshold", "window",
+    "windowsill", "counter", "table", "desk", "chair", "sofa", "couch", "bed",
+    "shelf", "bookshelf", "fireplace", "sink", "stove", "corner",
+}
+
 
 class SceneManager:
     """Maintains scene state separately from conversational speaker selection.
@@ -88,6 +96,10 @@ RULES:
 13. Check EVERY known character separately. One message often places several
     characters in different places; include an update for each of them.
 14. "I", "me" and "my" in narration refer to the speaker of the message.
+15. Moving toward something, or to a spot inside the same room (heading for
+    the door, walking over to the window, crossing to the counter), is NOT a
+    location change. Record a new location only when a character actually
+    arrives in a different room or place, or has clearly left for one.
 
 EXAMPLES (illustrative names, not the current story):
 Speaker: Sam
@@ -97,6 +109,11 @@ Output:
 
 Speaker: Sam
 Riley, is Morgan still at the office? He's probably at the gym by now.
+Output:
+{{"updates": []}}
+
+Speaker: Riley
+"Come on, let's go!" *Riley grabs a coat and hurries toward the door.*
 Output:
 {{"updates": []}}
 
@@ -140,8 +157,11 @@ Extract only explicit state changes from this message.
             change = {"character": name}
 
             location = update.get("location")
-            if isinstance(location, str) and location.strip():
-                location = " ".join(location.strip().split())
+            location = " ".join(location.split()) if isinstance(location, str) else ""
+            parts = self._location_parts(location)
+            if parts and parts[-1].removeprefix("the ") in IN_ROOM_SPOTS:
+                location = ""
+            if location:
                 if location != character_state["location"]:
                     character_state["location"] = location
                     change["location"] = location
@@ -184,16 +204,52 @@ Extract only explicit state changes from this message.
             or (len(shorter) == 1 and shorter[0] == longer[-1])
         )
 
+    def same_place(self, a, b):
+        return self._same_place(a, b)
+
     def active_location(self):
         return self.state["characters"][self.user_character_name]["location"]
 
-    def eligible_characters(self):
+    def known_locations(self):
+        """Distinct recorded locations, in the order characters are listed."""
+        locations = []
+        for name in self.all_character_names:
+            location = self.state["characters"][name]["location"]
+            if location and not any(self._same_place(location, seen) for seen in locations):
+                locations.append(location)
+        return locations
+
+    def match_location(self, text):
+        """Return the recorded location label matching `text`, or None."""
+        for location in self.known_locations():
+            if self._same_place(text, location):
+                return location
+        return None
+
+    def location_of(self, name):
+        return self.state["characters"][name]["location"]
+
+    def eligible_characters(self, focus_location=None):
         """Return normal speakers and characters callable by direct address.
 
-        Characters outside the active scene, or marked silent, are excluded
-        from normal routing but remain addressable by an explicit user request.
-        Unavailable characters are excluded from both lists.
+        By default the scene is wherever the user character is. Characters
+        outside it, or marked silent, are excluded from normal routing but
+        remain addressable by an explicit user request. Unavailable characters
+        are excluded from both lists.
+
+        With `focus_location`, the scene is an off-screen location instead:
+        only available characters recorded there can speak, and nobody is
+        addressable, since the user isn't present to call on anyone.
         """
+        if focus_location is not None:
+            eligible = [
+                name for name in self.character_names
+                if self.state["characters"][name]["participation"] == "available"
+                and self.state["characters"][name]["location"]
+                and self._same_place(self.state["characters"][name]["location"], focus_location)
+            ]
+            return eligible, list(eligible)
+
         active_location = self.active_location()
         eligible = []
         addressable = []

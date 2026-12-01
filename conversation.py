@@ -3,11 +3,21 @@ from contextlib import contextmanager
 
 from character import Character
 from llm_client import generate_response, CHARACTER_THINKING
+from prompts import (
+    build_character_system_prompt,
+    build_narrator_system_prompt,
+    build_turn_prompt,
+)
 from scene_manager import SceneManager
-from turn_router import TurnRouter, END_INTERACTION, INTENSITY_LEVELS
+from story_pack import INTENSITY_LEVELS, NARRATOR_NAME, select_example, story_settings
+from turn_router import TurnRouter, END_INTERACTION
 
 
 MAX_RESPONSES_PER_BATCH = 3
+
+# After this many consecutive low-intensity AI messages, the router and the
+# characters are nudged to move the story forward.
+MOMENTUM_THRESHOLD = 6
 
 # Response-length tiers. The router rates each batch's intensity (unless the
 # user forces a tier with /length), and the tier controls the instruction
@@ -17,9 +27,9 @@ LENGTH_PROFILES = {
     "low": {
         "label": "BRIEF",
         "guidance": (
-            "This is everyday dialogue or scene progression. React only to "
-            "the latest message with a single beat. Do not summarise, "
-            "explain, or advance the plot beyond your own immediate action."
+            "This is everyday dialogue or scene progression. Keep it to a single "
+            "beat. You may still make a decision or take a small action that "
+            "moves the story, in a sentence or two."
         ),
         "narration_beats": 1,
         "narration_sentences": 1,
@@ -56,7 +66,71 @@ LENGTH_PROFILES = {
     },
 }
 
+# When the router rates a moment as physical ("action"), narration takes over
+# from speech. These values replace the matching tier's.
+ACTION_PROFILES = {
+    "low": {
+        "label": "BRIEF ACTION",
+        "guidance": (
+            "A small physical moment. Show it through one or two quick, concrete "
+            "actions. Speech, if any, is a word or a short line."
+        ),
+        "narration_beats": 2,
+        "narration_sentences": 1,
+        "dialogue_sentences": 1,
+        "num_predict": 180,
+    },
+    "medium": {
+        "label": "STANDARD ACTION",
+        "guidance": (
+            "Physical action is driving this moment. Show movement and contact "
+            "clearly and concretely, with only short bursts of speech."
+        ),
+        "narration_beats": 3,
+        "narration_sentences": 2,
+        "dialogue_sentences": 2,
+        "num_predict": 330,
+    },
+    "high": {
+        "label": "EXTENDED ACTION",
+        "guidance": (
+            "A major physical event: danger, a fight, a chase, an accident. "
+            "Narrate it vividly and concretely: movement, contact, sound and "
+            "consequence. Keep speech to short, urgent lines. Do not resolve the "
+            "whole situation in one turn."
+        ),
+        "narration_beats": 4,
+        "narration_sentences": 3,
+        "dialogue_sentences": 2,
+        "num_predict": 600,
+    },
+}
+
+NARRATOR_GUIDANCE = {
+    "low": "Narrate a quick transition or small change in the scene. Keep it short.",
+    "medium": "Narrate a transition, the passing of time, a change in the surroundings, or an event that moves the story.",
+    "high": "Narrate a significant event or change. Give it weight and vivid detail, but do not resolve the whole situation.",
+}
+
 LENGTH_MODES = ("auto",) + INTENSITY_LEVELS
+
+
+def build_profile(tier, focus, narrator=False):
+    """The length profile for one turn: the intensity tier, adjusted for an
+    action-focused moment and for the narrator (who writes no dialogue)."""
+    profile = dict(LENGTH_PROFILES[tier])
+    if focus == "action":
+        profile.update(ACTION_PROFILES[tier])
+    if narrator:
+        profile.update(
+            label=f"{profile['label']} NARRATION",
+            guidance=NARRATOR_GUIDANCE[tier],
+            narration_beats=max(2, profile["narration_beats"]),
+            narration_sentences=max(2, profile["narration_sentences"]),
+            dialogue_sentences=0,
+        )
+    return profile
+
 
 # A sentence ends at terminal punctuation (plus any closing quotes/brackets)
 # followed by the end of the text or whitespace and a non-lowercase
@@ -69,12 +143,28 @@ _SENTENCE_PATTERN = re.compile(
 _TERMINAL_PATTERN = re.compile(r"[.!?…][\"'”’)\]]*$")
 
 
+# Words whose full stop doesn't end a sentence ("Mr. Hale", "St. Ives").
+ABBREVIATIONS = {
+    "mr.", "mrs.", "ms.", "dr.", "st.", "prof.", "sr.", "jr.", "mt.",
+    "vs.", "etc.", "e.g.", "i.e.", "no.", "lt.", "capt.", "sgt.",
+}
+
+
 def split_sentences(text):
-    return [
+    pieces = [
         sentence.strip()
         for sentence in _SENTENCE_PATTERN.findall(text.strip())
         if sentence.strip()
     ]
+    sentences = []
+    for piece in pieces:
+        if sentences:
+            last_word = sentences[-1].split()[-1].lstrip("\"'“‘(").lower()
+            if last_word in ABBREVIATIONS:
+                sentences[-1] = f"{sentences[-1]} {piece}"
+                continue
+        sentences.append(piece)
+    return sentences
 
 
 def _balance_quotes(text):
@@ -135,16 +225,6 @@ def trim_segments(segments, profile):
     return trimmed or segments[:1]
 
 
-def build_length_block(profile):
-    return f"""
-RESPONSE LENGTH FOR THIS TURN: {profile['label']}
-{profile['guidance']}
-- Narration: at most {profile['narration_beats']} beat(s) in *asterisks*, each at most {profile['narration_sentences']} sentence(s).
-- Dialogue: at most {profile['dialogue_sentences']} spoken sentence(s) in total.
-- Stop as soon as your turn is delivered. Do not add a closing summary.
-"""
-
-
 class Conversation:
     """The story engine for one thread, backed by the database.
 
@@ -152,8 +232,9 @@ class Conversation:
     through `on_event(event)`, where `event` is a dict with a "type" key:
 
     - "message":      {"speaker", "segments", "message_type", "turn"}
-    - "route":        {"speaker", "reason", "intensity"} (router's pick; for debugging)
-    - "batch_status": {"turn", "tier", "source", "thinking"}
+    - "route":        {"speaker", "reason", "intensity", "focus"} (router's pick; for debugging)
+    - "batch_status": {"turn", "tier", "focus", "source", "thinking", "location"}
+                      ("location" is set for an off-screen scene)
     - "end":          {"reason"}  the router chose to stop
     - "limit":        {"count", "tier"}  the batch hit its speaker limit
     - "notice":       {"text"}  anything else worth telling the user
@@ -173,6 +254,7 @@ class Conversation:
             raise KeyError(f"No thread with id {thread_id}.")
         self.thread_title = thread["title"]
         story = store.load_story(thread["story_id"])
+        story["settings"] = story_settings(story["settings"])
         self.story = story
         self.characters = [Character(profile) for profile in story["characters"]]
         self.user_character = story["user_character"]
@@ -182,6 +264,8 @@ class Conversation:
         self.length_mode = settings.get("length_mode", "auto")
         if self.length_mode not in LENGTH_MODES:
             self.length_mode = "auto"
+        # None means "follow the story's setting".
+        self._narrator_override = settings.get("narrator")
 
         self.turn_router = TurnRouter(self.characters)
         self.scene_manager = SceneManager(
@@ -217,14 +301,20 @@ class Conversation:
             self.on_event({"type": event_type, **data})
 
     def _save_settings(self):
-        self.store.update_thread_settings(
-            self.thread_id,
-            {"thinking": self.thinking, "length_mode": self.length_mode}
-        )
+        settings = {"thinking": self.thinking, "length_mode": self.length_mode}
+        if self._narrator_override is not None:
+            settings["narrator"] = self._narrator_override
+        self.store.update_thread_settings(self.thread_id, settings)
 
     @property
     def current_turn(self):
         return self.history[-1]["turn"] if self.history else 0
+
+    @property
+    def narrator_enabled(self):
+        if self._narrator_override is None:
+            return bool(self.story["settings"]["narrator"])
+        return bool(self._narrator_override)
 
     def set_thinking(self, enabled):
         self.thinking = bool(enabled)
@@ -234,6 +324,10 @@ class Conversation:
         if mode not in LENGTH_MODES:
             raise ValueError(f"Length mode must be one of: {', '.join(LENGTH_MODES)}")
         self.length_mode = mode
+        self._save_settings()
+
+    def set_narrator(self, enabled):
+        self._narrator_override = bool(enabled)
         self._save_settings()
 
     # ----- messages ---------------------------------------------------------
@@ -264,13 +358,14 @@ class Conversation:
 
         return segments
 
-    def add_message(self, speaker, segments, turn, batch, message_type, tier=None):
+    def add_message(self, speaker, segments, turn, batch, message_type,
+                    tier=None, focus_location=None):
         """Update the scene, then save and record the message."""
         changes = self.scene_manager.process_message(speaker, segments)
         scene_state = self.scene_manager.snapshot()
         message_id = self.store.add_message(
             self.thread_id, turn, batch, speaker, message_type,
-            segments, scene_state, tier
+            segments, scene_state, tier, focus_location
         )
         self.history.append({
             "id": message_id,
@@ -281,6 +376,7 @@ class Conversation:
             "segments": segments,
             "tier": tier,
             "scene_state": scene_state,
+            "focus_location": focus_location,
         })
         return changes
 
@@ -324,6 +420,17 @@ class Conversation:
             default=0
         )
 
+    def _quiet_messages(self):
+        """How many of the latest AI messages in a row were low-intensity."""
+        count = 0
+        for entry in reversed(self.history):
+            if entry["message_type"] != "character":
+                continue
+            if entry["tier"] != "low":
+                break
+            count += 1
+        return count
+
     # ----- generation -------------------------------------------------------
 
     def _resolve_tier(self, router_intensity):
@@ -333,118 +440,155 @@ class Conversation:
             return router_intensity, "auto"
         return "low", "auto"
 
-    def _run_response_batch(self, turn, batch, think=None):
+    def _resolve_focus_location(self, location):
+        """Where a /continue batch takes place. None means with the user.
+
+        An explicit `location` must match a recorded place. Without one, the
+        scene is wherever the user is, unless nobody can speak there, in which
+        case it moves to where a character most recently spoke.
+        """
+        user_location = self.scene_manager.active_location()
+        if location:
+            match = self.scene_manager.match_location(location)
+            if match is None:
+                known = ", ".join(self.scene_manager.known_locations()) or "none yet"
+                raise ValueError(f"No one is recorded at '{location}'. Known places: {known}.")
+            if user_location and self.scene_manager.same_place(match, user_location):
+                return None
+            return match
+
+        if self.scene_manager.eligible_characters()[0]:
+            return None
+        names = {character.name for character in self.characters}
+        for entry in reversed(self.history):
+            if entry["speaker"] not in names:
+                continue
+            place = self.scene_manager.location_of(entry["speaker"])
+            if not place or (user_location and self.scene_manager.same_place(place, user_location)):
+                continue
+            if self.scene_manager.eligible_characters(place)[0]:
+                self._emit(
+                    "notice",
+                    text=f"Nobody is with {self.user_character['name']}. Continuing at {place}."
+                )
+                return place
+        return None
+
+    def _generate(self, speaker, system_prompt, prompt, think, profile):
+        response = generate_response(
+            system_prompt, prompt, think=think, num_predict=profile["num_predict"]
+        )
+        segments = self.parse_segments(response)
+        if not segments and think:
+            # Thinking can consume the whole token budget and leave no
+            # visible reply. Retry once without thinking.
+            self._emit(
+                "notice",
+                text=f"{speaker} ran out of tokens while thinking; retrying without thinking."
+            )
+            response = generate_response(
+                system_prompt, prompt, think=False, num_predict=profile["num_predict"]
+            )
+            segments = self.parse_segments(response)
+        return segments
+
+    def _run_response_batch(self, turn, batch, think=None, focus_location=None):
         """Dynamically select and generate up to three distinct speakers.
 
-        The scene tier is fixed from the first routing decision so response
-        length stays consistent within a batch.
+        The tier and focus are fixed from the first routing decision so
+        response length stays consistent within a batch. `focus_location`
+        runs the batch as an off-screen scene at that place.
         """
         think = self.thinking if think is None else think
-        used_this_batch = []
+        user_name = self.user_character["name"]
         character_by_name = {character.name: character for character in self.characters}
-        tier = None
-        profile = None
+        used_this_batch = []
+        tier = focus = None
         max_speakers = MAX_RESPONSES_PER_BATCH
 
         while len(used_this_batch) < max_speakers:
-            latest_user_message = self._latest_user_message()
-            eligible_names, addressable_names = self.scene_manager.eligible_characters()
+            eligible_names, addressable_names = self.scene_manager.eligible_characters(focus_location)
+            quiet = self._quiet_messages()
+            stalled = quiet >= MOMENTUM_THRESHOLD
+            last_speaker = self.history[-1]["speaker"] if self.history else None
             decision = self.turn_router.decide_next_speaker(
                 transcript=self.get_transcript(),
-                user_character_name=self.user_character["name"],
+                user_character_name=user_name,
                 used_this_batch=used_this_batch,
                 eligible_names=eligible_names,
                 addressable_names=addressable_names,
-                latest_user_message=latest_user_message,
+                latest_user_message=self._latest_user_message(),
                 scene_state=self.scene_manager.describe(),
-                responded_to_latest=self._responders_since_latest_user_message()
+                responded_to_latest=self._responders_since_latest_user_message(),
+                narrator_available=self.narrator_enabled and last_speaker != NARRATOR_NAME,
+                user_present=focus_location is None,
+                quiet_messages=quiet,
+                stalled=stalled,
             )
 
-            speaker_name = decision["next_speaker"]
-            if speaker_name == END_INTERACTION:
+            speaker = decision["next_speaker"]
+            if speaker == END_INTERACTION:
                 self._emit("end", reason=decision.get("reason", ""))
                 return
 
             self._emit(
                 "route",
-                speaker=speaker_name,
+                speaker=speaker,
                 reason=decision.get("reason", ""),
-                intensity=decision.get("intensity")
+                intensity=decision.get("intensity"),
+                focus=decision.get("focus"),
             )
 
             if tier is None:
                 tier, source = self._resolve_tier(decision.get("intensity"))
-                profile = LENGTH_PROFILES[tier]
-                max_speakers = min(MAX_RESPONSES_PER_BATCH, profile["max_speakers"])
-                self._emit("batch_status", turn=turn, tier=tier, source=source, thinking=think)
+                focus = decision.get("focus") or "mixed"
+                max_speakers = min(MAX_RESPONSES_PER_BATCH, LENGTH_PROFILES[tier]["max_speakers"])
+                self._emit(
+                    "batch_status", turn=turn, tier=tier, focus=focus, source=source,
+                    thinking=think, location=focus_location,
+                )
 
-            character = character_by_name[speaker_name]
-            prompt = f"""
-Here is the story and conversation so far:
-
-{self.get_transcript()}
-
-CURRENT SCENE STATE:
-{self.scene_manager.describe()}
-
-Write {character.name}'s next turn.
-
-Narration inside single asterisks describes completed actions, expressions,
-movement, and observable surroundings. Spoken dialogue stays outside asterisks.
-Respect the user's narrative directions and the established scene. Do not
-control the user character or invent their dialogue, actions, thoughts, or
-feelings. Do not repeat existing dialogue or narration.
-
-SCENE CONSISTENCY:
-- Respect each character's recorded location and participation state.
-- Do not describe yourself as physically present in a location where the scene
-  state places you elsewhere unless the story explicitly depicts your arrival.
-- Do not move another character unless the user or the scene explicitly
-  establishes that movement.
-- A character marked silent should not be made to speak unless the user
-  explicitly calls on them. The router should only select you when eligible.
-{build_length_block(profile)}"""
-
-            response = generate_response(
-                character.create_system_prompt(self.user_character),
-                prompt,
-                think=think,
-                num_predict=profile["num_predict"]
+            is_narrator = speaker == NARRATOR_NAME
+            profile = build_profile(tier, focus, narrator=is_narrator)
+            if is_narrator:
+                system_prompt = build_narrator_system_prompt(
+                    self.user_character, self.story, self.story["characters"]
+                )
+                example = None
+            else:
+                system_prompt = build_character_system_prompt(
+                    character_by_name[speaker].profile, self.user_character, self.story
+                )
+                example = select_example(self.story["settings"]["examples"], focus, tier)
+            prompt = build_turn_prompt(
+                speaker,
+                self.get_transcript(),
+                self.scene_manager.describe(),
+                profile,
+                user_name=user_name,
+                offscreen_location=focus_location,
+                stalled=stalled,
+                example=example,
             )
-            character_segments = self.parse_segments(response)
 
-            if not character_segments and think:
-                # Thinking can consume the whole token budget and leave no
-                # visible reply. Retry once without thinking.
-                self._emit(
-                    "notice",
-                    text=f"{character.name} ran out of tokens while thinking; retrying without thinking."
-                )
-                response = generate_response(
-                    character.create_system_prompt(self.user_character),
-                    prompt,
-                    think=False,
-                    num_predict=profile["num_predict"]
-                )
-                character_segments = self.parse_segments(response)
-
-            if not character_segments:
-                self._emit(
-                    "notice",
-                    text=f"{character.name} generated an empty response; ending this batch."
-                )
+            segments = self._generate(speaker, system_prompt, prompt, think, profile)
+            if not segments:
+                self._emit("notice", text=f"{speaker} generated an empty response; ending this batch.")
                 return
+            if is_narrator:
+                # The narrator writes narration only, even without asterisks.
+                segments = [{"type": "narration", "text": s["text"]} for s in segments]
 
-            character_segments = trim_segments(character_segments, profile)
-            self.add_message(character.name, character_segments, turn, batch, "character", tier)
+            segments = trim_segments(segments, profile)
+            self.add_message(speaker, segments, turn, batch, "character", tier, focus_location)
             self._emit(
                 "message",
-                speaker=character.name,
-                segments=character_segments,
+                speaker=speaker,
+                segments=segments,
                 message_type="character",
                 turn=turn
             )
-            used_this_batch.append(character.name)
+            used_this_batch.append(speaker)
 
         self._emit("limit", count=max_speakers, tier=tier)
 
@@ -464,37 +608,52 @@ SCENE CONSISTENCY:
             self._run_response_batch(turn, 1, think=True if think_once else None)
         return True
 
-    def continue_conversation(self, think_once=False):
-        """Run another batch of up to three responses for the latest turn."""
+    def continue_conversation(self, think_once=False, location=None):
+        """Run another batch of up to three responses for the latest turn.
+
+        `location` runs it as an off-screen scene there (the user character
+        isn't present). Without it, the batch runs wherever the user is, or
+        moves off-screen automatically if nobody is with the user.
+        Raises ValueError if `location` doesn't match a recorded place.
+        """
         if not self.history:
             return False
+        focus_location = self._resolve_focus_location(location)
         with self._atomic():
             turn = self.current_turn
             batch = self._last_batch_number(turn) + 1
-            self._run_response_batch(turn, batch, think=True if think_once else None)
+            self._run_response_batch(
+                turn, batch, think=True if think_once else None, focus_location=focus_location
+            )
         return True
 
     def retry(self, think_once=False):
         """Regenerate the latest AI response batch, keeping the user's message.
 
-        If the latest turn has no AI replies yet, this runs its first batch.
-        The old batch is only gone once the new one succeeds.
+        The batch reruns in the same place (with the user or off-screen). If
+        the latest turn has no AI replies yet, this runs its first batch. The
+        old batch is only gone once the new one succeeds.
         """
         if not self.history:
             return False
         with self._atomic():
             turn = self.current_turn
             batch = self._last_batch_number(turn)
+            focus_location = None
             if batch == 0:
                 batch = 1
             else:
+                old = [e for e in self.history if e["turn"] == turn and e["batch"] == batch]
+                focus_location = old[0]["focus_location"] if old else None
                 self.store.delete_batch(self.thread_id, turn, batch)
                 self.history = [
                     entry for entry in self.history
                     if not (entry["turn"] == turn and entry["batch"] == batch)
                 ]
                 self._restore_scene_from_history()
-            self._run_response_batch(turn, batch, think=True if think_once else None)
+            self._run_response_batch(
+                turn, batch, think=True if think_once else None, focus_location=focus_location
+            )
         return True
 
     def undo_last_turn(self):

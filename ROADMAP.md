@@ -16,6 +16,10 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 | Style examples | Original passages written in the target style. No copyrighted excerpts (the repo is public). |
 | Storage | SQLite (`data/stories.db`, git-ignored) with plain SQL, so a later move to PostgreSQL stays easy. |
 
+## Status
+
+Phases 0, 1 and 2 are built. Next: tune the writing style in the story packs (see [STORY_PACKS.md](STORY_PACKS.md)), then Phase 3.
+
 ## Phase 0: Groundwork
 - `tests/`: offline unit tests (`python -m unittest discover tests`) and a live scene-extraction test set (`tests/live_scene_battery.py`, needs Ollama).
 - `.gitignore` and `requirements.txt`.

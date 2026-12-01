@@ -1,0 +1,126 @@
+"""Offline tests for turn routing, with the model call stubbed out."""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import turn_router  # noqa: E402
+from turn_router import END_INTERACTION, TurnRouter  # noqa: E402
+
+
+class _Named:
+    def __init__(self, name):
+        self.name = name
+
+
+BASE = dict(
+    transcript="",
+    user_character_name="Eric",
+    used_this_batch=[],
+    # Alex and Jordan are in the scene; Taylor is elsewhere (direct-address only).
+    eligible_names=["Alex", "Jordan"],
+    addressable_names=["Alex", "Jordan", "Taylor"],
+    latest_user_message="hi",
+    scene_state="{}",
+)
+
+
+class RouterTests(unittest.TestCase):
+    def setUp(self):
+        self.router = TurnRouter([_Named("Alex"), _Named("Jordan"), _Named("Taylor")])
+        self.prompts = {}
+
+    def decide(self, reply, **overrides):
+        def fake(system_prompt, user_prompt):
+            self.prompts["system"] = system_prompt
+            return json.dumps(reply)
+
+        with mock.patch.object(turn_router, "generate_router_response", fake):
+            return self.router.decide_next_speaker(**{**BASE, **overrides})
+
+    def test_prompt_shows_disjoint_candidate_lists(self):
+        self.assertEqual(self.decide({"next_speaker": "Alex"})["next_speaker"], "Alex")
+        self.assertIn('Normal eligible speakers: ["Alex", "Jordan"]', self.prompts["system"])
+        self.assertIn('["Taylor"]', self.prompts["system"])
+        self.assertNotIn('"Alex", "Jordan", "Taylor"', self.prompts["system"])
+
+    def test_out_of_scene_pick_needs_direct_address(self):
+        for reply in ({"next_speaker": "Taylor"},
+                      {"next_speaker": "Taylor", "directly_addressed": False}):
+            decision = self.decide(reply)
+            self.assertEqual(decision["next_speaker"], END_INTERACTION)
+            self.assertIn("Taylor", decision["reason"])
+
+    def test_direct_address_accepted_as_bool_or_string(self):
+        for flag in (True, "true", "True"):
+            reply = {"next_speaker": "Taylor", "directly_addressed": flag}
+            self.assertEqual(self.decide(reply)["next_speaker"], "Taylor")
+
+    def test_invalid_pick_gets_one_corrected_retry(self):
+        replies = iter([{"next_speaker": "Taylor"}, {"next_speaker": "Jordan"}])
+        prompts = []
+
+        def fake(system_prompt, user_prompt):
+            prompts.append((system_prompt, user_prompt))
+            return json.dumps(next(replies))
+
+        with mock.patch.object(turn_router, "generate_router_response", fake):
+            decision = self.router.decide_next_speaker(**BASE)
+        self.assertEqual(decision["next_speaker"], "Jordan")
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("YOUR PREVIOUS CHOICE WAS REJECTED", prompts[1][1])
+        # Taylor is dropped from the direct-address list for the retry.
+        self.assertNotIn('["Taylor"]', prompts[1][0])
+
+    def test_unknown_name_retried_then_ends(self):
+        calls = []
+
+        def fake(system_prompt, user_prompt):
+            calls.append(1)
+            return json.dumps({"next_speaker": "Gandalf"})
+
+        with mock.patch.object(turn_router, "generate_router_response", fake):
+            decision = self.router.decide_next_speaker(**BASE)
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+        self.assertEqual(len(calls), 2)
+
+    def test_in_scene_pick_needs_no_flag(self):
+        reply = {"next_speaker": "Jordan", "directly_addressed": False}
+        self.assertEqual(self.decide(reply)["next_speaker"], "Jordan")
+
+    def test_out_of_scene_character_answers_once_per_user_message(self):
+        reply = {"next_speaker": "Taylor", "directly_addressed": True}
+        decision = self.decide(reply, responded_to_latest=["Taylor"])
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+
+    def test_eligible_character_can_reply_again_on_continue(self):
+        decision = self.decide({"next_speaker": "Alex"}, responded_to_latest=["Alex"])
+        self.assertEqual(decision["next_speaker"], "Alex")
+
+    def test_used_speaker_not_readmitted_via_addressable_list(self):
+        reply = {"next_speaker": "Alex", "directly_addressed": True}
+        decision = self.decide(reply, used_this_batch=["Alex"])
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+
+    def test_picking_user_character_hands_turn_back(self):
+        decision = self.decide({"next_speaker": "Eric", "reason": "Eric should answer."})
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+        self.assertTrue(decision["reason"].startswith("It's Eric's turn."))
+
+    def test_intensity_normalised(self):
+        for raw, expected in (("HIGH", "high"), (" medium ", "medium"), (None, "low"), ("extreme", "low")):
+            decision = self.decide({"next_speaker": "Alex", "intensity": raw})
+            self.assertEqual(decision["intensity"], expected)
+
+    def test_invalid_json_ends_safely(self):
+        with mock.patch.object(turn_router, "generate_router_response", lambda s, u: "not json"):
+            decision = self.router.decide_next_speaker(**BASE)
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,225 @@
+"""Load story packs: one folder per story under `stories/`.
+
+    stories/<folder>/
+      story.json          title, premise, narration voice, plot outline, narrator
+      characters/*.json   one file per character; exactly one has "is_user": true
+      style.md            the target writing style, in plain words (optional)
+      examples/*.md       sample turns in the target style (optional)
+
+Example files start with a small header that says when to use them:
+
+    ---
+    focus: action          dialogue | action | mixed
+    intensity: high        low | medium | high
+    context: A shelf begins to topple toward the group.
+    ---
+    *Taylor lunges for the shelf...*
+    "Out of the way!"
+
+Packs are plain files so they're easy to edit and keep in git. The app
+imports them into the database at startup and on /reload.
+"""
+
+import json
+from pathlib import Path
+
+STORIES_DIR = Path(__file__).resolve().parent / "stories"
+NARRATOR_NAME = "Narrator"
+FOCUS_LEVELS = ("dialogue", "action", "mixed")
+INTENSITY_LEVELS = ("low", "medium", "high")
+TENSES = ("present", "past")
+
+DEFAULT_SETTINGS = {
+    "narration": {"person": "third", "tense": "present"},
+    "narrator": False,
+    "plot": {"outline": [], "fixed_facts": []},
+    "style": "",
+    "examples": [],
+}
+
+CHARACTER_TEXT_FIELDS = ("name", "pronouns", "description", "personality", "speech_style")
+CHARACTER_LIST_FIELDS = ("goals", "secrets", "knowledge")
+
+
+class StoryPackError(ValueError):
+    pass
+
+
+def story_settings(settings):
+    """Fill in defaults for a story's settings (older stories have none)."""
+    merged = {**DEFAULT_SETTINGS, **(settings or {})}
+    merged["narration"] = {**DEFAULT_SETTINGS["narration"], **merged.get("narration", {})}
+    merged["plot"] = {**DEFAULT_SETTINGS["plot"], **merged.get("plot", {})}
+    return merged
+
+
+def _read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as error:
+        raise StoryPackError(f"{path}: invalid JSON ({error.msg}, line {error.lineno}).") from None
+
+
+def _string_list(value, where):
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise StoryPackError(f"{where} must be a list of strings.")
+    return [item.strip() for item in value if item.strip()]
+
+
+def _load_character(path):
+    data = _read_json(path)
+    if not isinstance(data, dict):
+        raise StoryPackError(f"{path}: must be a JSON object.")
+    profile = {}
+    for field in CHARACTER_TEXT_FIELDS:
+        value = data.get(field, "")
+        if not isinstance(value, str):
+            raise StoryPackError(f"{path}: '{field}' must be text.")
+        profile[field] = value.strip()
+    for field in CHARACTER_LIST_FIELDS:
+        profile[field] = _string_list(data.get(field), f"{path}: '{field}'")
+    if not profile["name"]:
+        raise StoryPackError(f"{path}: 'name' is required.")
+    if not profile["personality"]:
+        raise StoryPackError(f"{path}: 'personality' is required.")
+    if profile["name"].casefold() == NARRATOR_NAME.casefold():
+        raise StoryPackError(f"{path}: '{NARRATOR_NAME}' is reserved and can't be a character name.")
+    profile["is_user"] = bool(data.get("is_user", False))
+    return profile
+
+
+def _parse_example(path):
+    text = path.read_text(encoding="utf-8-sig").strip()
+    meta = {}
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) < 3:
+            raise StoryPackError(f"{path}: the header starts with '---' but never closes.")
+        for line in parts[1].strip().splitlines():
+            if not line.strip():
+                continue
+            key, sep, value = line.partition(":")
+            if not sep:
+                raise StoryPackError(f"{path}: header line '{line.strip()}' needs 'key: value'.")
+            meta[key.strip().lower()] = value.strip()
+        text = parts[2].strip()
+    if not text:
+        raise StoryPackError(f"{path}: the example has no text.")
+
+    focus = meta.get("focus", "mixed").lower()
+    intensity = meta.get("intensity", "low").lower()
+    if focus not in FOCUS_LEVELS:
+        raise StoryPackError(f"{path}: focus must be one of {', '.join(FOCUS_LEVELS)}.")
+    if intensity not in INTENSITY_LEVELS:
+        raise StoryPackError(f"{path}: intensity must be one of {', '.join(INTENSITY_LEVELS)}.")
+    return {
+        "name": path.stem,
+        "focus": focus,
+        "intensity": intensity,
+        "context": meta.get("context", ""),
+        "text": text,
+    }
+
+
+def load_pack(folder):
+    """Read and validate one story pack. Raises StoryPackError on problems."""
+    folder = Path(folder)
+    story_file = folder / "story.json"
+    if not story_file.exists():
+        raise StoryPackError(f"{folder}: missing story.json.")
+    story = _read_json(story_file)
+    if not isinstance(story, dict):
+        raise StoryPackError(f"{story_file}: must be a JSON object.")
+
+    title = str(story.get("title", "")).strip()
+    if not title:
+        raise StoryPackError(f"{story_file}: 'title' is required.")
+
+    narration = story.get("narration", {}) or {}
+    tense = str(narration.get("tense", "present")).lower()
+    if tense not in TENSES:
+        raise StoryPackError(f"{story_file}: narration tense must be 'present' or 'past'.")
+    if str(narration.get("person", "third")).lower() != "third":
+        raise StoryPackError(f"{story_file}: only third-person narration is supported.")
+
+    plot = story.get("plot", {}) or {}
+    settings = {
+        "narration": {"person": "third", "tense": tense},
+        "narrator": bool(story.get("narrator", False)),
+        "plot": {
+            "outline": _string_list(plot.get("outline"), f"{story_file}: plot.outline"),
+            "fixed_facts": _string_list(plot.get("fixed_facts"), f"{story_file}: plot.fixed_facts"),
+        },
+        "style": "",
+        "examples": [],
+    }
+
+    style_file = folder / "style.md"
+    if style_file.exists():
+        settings["style"] = style_file.read_text(encoding="utf-8-sig").strip()
+
+    examples_dir = folder / "examples"
+    if examples_dir.is_dir():
+        settings["examples"] = [_parse_example(path) for path in sorted(examples_dir.glob("*.md"))]
+
+    character_files = sorted((folder / "characters").glob("*.json"))
+    if not character_files:
+        raise StoryPackError(f"{folder}: no character files in characters/.")
+    profiles = [_load_character(path) for path in character_files]
+
+    names = [profile["name"].casefold() for profile in profiles]
+    duplicates = {name for name in names if names.count(name) > 1}
+    if duplicates:
+        raise StoryPackError(f"{folder}: duplicate character names: {', '.join(sorted(duplicates))}.")
+
+    users = [profile for profile in profiles if profile["is_user"]]
+    if len(users) != 1:
+        raise StoryPackError(
+            f"{folder}: exactly one character needs \"is_user\": true (found {len(users)})."
+        )
+
+    return {
+        "folder": folder.name,
+        "title": title,
+        "premise": str(story.get("premise", "")).strip(),
+        "settings": settings,
+        "characters": [profile for profile in profiles if not profile["is_user"]],
+        "user_character": users[0],
+    }
+
+
+def load_all_packs(root=STORIES_DIR):
+    """Load every pack under `root`. Returns (packs, errors); one broken pack
+    doesn't stop the others loading."""
+    packs, errors = [], []
+    root = Path(root)
+    if not root.is_dir():
+        return packs, [f"No stories folder at {root}."]
+    for folder in sorted(path for path in root.iterdir() if path.is_dir()):
+        if not (folder / "story.json").exists():
+            continue
+        try:
+            packs.append(load_pack(folder))
+        except StoryPackError as error:
+            errors.append(str(error))
+    titles = [pack["title"].casefold() for pack in packs]
+    for pack in list(packs):
+        if titles.count(pack["title"].casefold()) > 1:
+            errors.append(f"Two packs use the title '{pack['title']}'; skipping {pack['folder']}.")
+            packs.remove(pack)
+            titles.remove(pack["title"].casefold())
+    return packs, errors
+
+
+def select_example(examples, focus, intensity):
+    """Pick the example that best matches the moment: focus and intensity both,
+    then focus, then intensity, then any."""
+    if not examples:
+        return None
+
+    def score(example):
+        return (example["focus"] == focus) * 2 + (example["intensity"] == intensity)
+
+    return max(examples, key=score)
