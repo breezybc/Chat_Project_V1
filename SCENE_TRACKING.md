@@ -61,5 +61,5 @@ Thinking and length settings are saved per conversation. All commands are listed
 - Scene extraction is LLM-based and can make mistakes. Check `/scene` when a character seems incorrectly placed. `tests/live_scene_battery.py` checks it against the local model.
 - Location labels are plain text; the app does not yet model nested geography or automatic room aliases.
 - The router uses the model to tell a direct call from a mere mention of an out-of-scene character, and must confirm it with `directly_addressed`.
-- Characters see the whole transcript, including off-screen scenes they weren't in. Tracking who witnessed what is planned in [ROADMAP.md](ROADMAP.md), Phase 3.
+- Characters see the whole transcript, including off-screen scenes they weren't in. Tracking who witnessed what is planned in [ROADMAP.md](ROADMAP.md), Phase 4.
 - Scene extraction adds an extra local model call after each message, which adds latency.

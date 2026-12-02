@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 # Millisecond timestamps, so "most recently used thread" is unambiguous.
 NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
@@ -64,7 +64,8 @@ CREATE TABLE messages (
     tier         TEXT,                               -- length tier for AI messages
     scene_state  TEXT NOT NULL,                      -- JSON snapshot after this message
     created_at   TEXT NOT NULL DEFAULT {NOW},
-    focus_location TEXT                              -- off-screen scene location, NULL = with the user
+    focus_location TEXT,                             -- off-screen scene location, NULL = with the user
+    agency_state TEXT                                -- JSON snapshot of open decisions after this message
 );
 CREATE INDEX messages_by_thread ON messages(thread_id, id);
 """.replace("{NOW}", NOW)
@@ -72,6 +73,7 @@ CREATE INDEX messages_by_thread ON messages(thread_id, id);
 # Upgrades from each older schema version to the next.
 MIGRATIONS = {
     1: "ALTER TABLE messages ADD COLUMN focus_location TEXT;",
+    2: "ALTER TABLE messages ADD COLUMN agency_state TEXT;",
 }
 
 
@@ -313,9 +315,10 @@ class Store:
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, created_at,
-                                      focus_location)
+                                      focus_location, agency_state)
                 SELECT ?, turn, batch, speaker, message_type,
-                       segments, tier, scene_state, created_at, focus_location
+                       segments, tier, scene_state, created_at, focus_location,
+                       agency_state
                 FROM messages
                 WHERE thread_id = ? AND turn <= ?
                 ORDER BY id
@@ -341,21 +344,25 @@ class Store:
                 "tier": row["tier"],
                 "scene_state": json.loads(row["scene_state"]),
                 "focus_location": row["focus_location"],
+                "agency_state": _loads(row["agency_state"], None),
             }
             for row in rows
         ]
 
     def add_message(self, thread_id, turn, batch, speaker, message_type,
-                    segments, scene_state, tier=None, focus_location=None):
+                    segments, scene_state, tier=None, focus_location=None,
+                    agency_state=None):
         with self.transaction():
             message_id = self.conn.execute(
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
-                                      segments, tier, scene_state, focus_location)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                      segments, tier, scene_state, focus_location,
+                                      agency_state)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (thread_id, turn, batch, speaker, message_type,
-                 _dumps(segments), tier, _dumps(scene_state), focus_location),
+                 _dumps(segments), tier, _dumps(scene_state), focus_location,
+                 None if agency_state is None else _dumps(agency_state)),
             ).lastrowid
             self.touch_thread(thread_id)
         return message_id

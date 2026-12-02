@@ -7,6 +7,7 @@ turns typed commands into engine calls. A web UI can replace this file.
 import logging
 import os
 
+from agency import LEVEL_NAMES
 from conversation import Conversation, LENGTH_MODES
 from storage import DEFAULT_DB_PATH, Store
 from story_pack import STORIES_DIR, load_all_packs
@@ -23,6 +24,7 @@ Commands:
 /retry            - regenerate the latest AI replies, keeping your message
 /undo             - permanently delete your last turn and every reply to it
 /scene            - show tracked character locations and participation
+/decisions        - show open decisions and where each character stands
 /think [on|off]   - toggle thinking
 /length <mode>    - auto | low | medium | high  (aliases: /auto, /brief, /long)
 /narrator [on|off]- toggle the narrator for this conversation
@@ -33,7 +35,7 @@ Commands:
 /load <id>        - switch to a saved conversation
 /fork [turn]      - copy this conversation (optionally only up to a turn) and switch to it
 /reload           - re-read the story packs (after editing style or examples)
-/debug            - show why the router picks each speaker
+/debug            - show why the router picks each speaker, and each decision check
 /help             - show this list
 /quit             - exit
 
@@ -86,6 +88,30 @@ class Renderer:
             print(f"\n[Response limit reached: {event['count']} AI responses for a {event['tier']} scene.]")
         elif kind == "notice":
             print(f"\n[{event['text']}]")
+        elif kind == "decision":
+            if self.debug:
+                print_decision_event(event)
+
+
+def print_decision_event(event):
+    """Debug view of the decision check. In normal play, positions show only
+    through what the characters say and do."""
+    if event.get("routine"):
+        print(f"\n[decision: \"{event['routine']}\" is routine; everyone can go along]")
+    for decision in event.get("decisions", []):
+        positions = "; ".join(
+            f"{name}: {p['stance']} ({LEVEL_NAMES[p['level']]})"
+            + (f" - {p['concern']}" if p["concern"] else "")
+            for name, p in decision["positions"].items()
+        )
+        print(
+            f"\n[decision #{decision['id']}: \"{decision['summary']}\" "
+            f"({decision['significance']}) | {positions}]"
+        )
+    for decision_id, name in event.get("softened", []):
+        print(f"\n[decision #{decision_id}: {name} has softened with time]")
+    for decision_id in event.get("withdrawn", []):
+        print(f"\n[decision #{decision_id}: withdrawn]")
 
 
 def print_settings(conversation):
@@ -252,6 +278,11 @@ def main():
         elif command == "/scene":
             print("\nCurrent scene state:")
             print(conversation.scene_manager.describe())
+        elif command == "/decisions":
+            if not conversation.agency_enabled:
+                print("\nCharacter agency is off for this story.")
+            else:
+                print(f"\n{conversation.agency.describe()}")
         elif command == "/think":
             value = parse_toggle(argument.lower(), conversation.thinking)
             if value is None:
@@ -272,7 +303,7 @@ def main():
             handle_length_command(conversation, LENGTH_ALIASES[command])
         elif command == "/debug":
             renderer.debug = not renderer.debug
-            print(f"\n[router debug {'on' if renderer.debug else 'off'}]")
+            print(f"\n[debug {'on' if renderer.debug else 'off'}]")
         elif command == "/reload":
             packs = sync_packs(store)
             print(f"\n[Reloaded {plural(len(packs), 'story pack')}.]")

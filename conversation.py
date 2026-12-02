@@ -1,6 +1,7 @@
 import re
 from contextlib import contextmanager
 
+from agency import Agency, stance
 from character import Character
 from llm_client import generate_response, CHARACTER_THINKING
 from prompts import (
@@ -238,6 +239,10 @@ class Conversation:
     - "end":          {"reason"}  the router chose to stop
     - "limit":        {"count", "tier"}  the batch hit its speaker limit
     - "notice":       {"text"}  anything else worth telling the user
+    - "decision":     {"routine", "decisions", "softened", "withdrawn"} the
+                      decision check's result for a user message (for debugging;
+                      "decisions" lists {"id", "summary", "significance",
+                      "positions": {name: {"stance", "level", "concern"}}})
 
     Each public action runs in one database transaction. If anything fails,
     including Ctrl+C, the database rolls back and the in-memory state is
@@ -272,6 +277,7 @@ class Conversation:
             [character.name for character in self.characters],
             self.user_character["name"]
         )
+        self.agency = Agency(story["characters"], self.user_character)
         self._reload()
 
     # ----- state ------------------------------------------------------------
@@ -282,10 +288,13 @@ class Conversation:
         self._restore_scene_from_history()
 
     def _restore_scene_from_history(self):
+        """Scene and decision state as they stood after the latest message."""
         if self.history:
             self.scene_manager.restore(self.history[-1]["scene_state"])
+            self.agency.restore(self.history[-1].get("agency_state"))
         else:
             self.scene_manager.reset()
+            self.agency.reset()
 
     @contextmanager
     def _atomic(self):
@@ -309,6 +318,10 @@ class Conversation:
     @property
     def current_turn(self):
         return self.history[-1]["turn"] if self.history else 0
+
+    @property
+    def agency_enabled(self):
+        return bool(self.story["settings"].get("agency", True))
 
     @property
     def narrator_enabled(self):
@@ -359,13 +372,17 @@ class Conversation:
         return segments
 
     def add_message(self, speaker, segments, turn, batch, message_type,
-                    tier=None, focus_location=None):
-        """Update the scene, then save and record the message."""
-        changes = self.scene_manager.process_message(speaker, segments)
+                    tier=None, focus_location=None, frozen=()):
+        """Update the scene, then save and record the message.
+
+        `frozen` characters can't be moved by this message (they haven't
+        agreed to what it proposes)."""
+        changes = self.scene_manager.process_message(speaker, segments, frozen)
         scene_state = self.scene_manager.snapshot()
+        agency_state = self.agency.snapshot()
         message_id = self.store.add_message(
             self.thread_id, turn, batch, speaker, message_type,
-            segments, scene_state, tier, focus_location
+            segments, scene_state, tier, focus_location, agency_state
         )
         self.history.append({
             "id": message_id,
@@ -377,6 +394,7 @@ class Conversation:
             "tier": tier,
             "scene_state": scene_state,
             "focus_location": focus_location,
+            "agency_state": agency_state,
         })
         return changes
 
@@ -511,6 +529,7 @@ class Conversation:
             quiet = self._quiet_messages()
             stalled = quiet >= MOMENTUM_THRESHOLD
             last_speaker = self.history[-1]["speaker"] if self.history else None
+            responded = self._responders_since_latest_user_message()
             decision = self.turn_router.decide_next_speaker(
                 transcript=self.get_transcript(),
                 user_character_name=user_name,
@@ -519,11 +538,12 @@ class Conversation:
                 addressable_names=addressable_names,
                 latest_user_message=self._latest_user_message(),
                 scene_state=self.scene_manager.describe(),
-                responded_to_latest=self._responders_since_latest_user_message(),
+                responded_to_latest=responded,
                 narrator_available=self.narrator_enabled and last_speaker != NARRATOR_NAME,
                 user_present=focus_location is None,
                 quiet_messages=quiet,
                 stalled=stalled,
+                decision_note=self.agency.router_note(turn, eligible_names, responded),
             )
 
             speaker = decision["next_speaker"]
@@ -541,6 +561,10 @@ class Conversation:
 
             if tier is None:
                 tier, source = self._resolve_tier(decision.get("intensity"))
+                if source == "auto" and tier == "low" and self.agency.has_fresh_positions(turn):
+                    # Characters taking a stand on a proposal is at least a
+                    # medium moment, with room for everyone involved to answer.
+                    tier = "medium"
                 focus = decision.get("focus") or "mixed"
                 max_speakers = min(MAX_RESPONSES_PER_BATCH, LENGTH_PROFILES[tier]["max_speakers"])
                 self._emit(
@@ -555,11 +579,15 @@ class Conversation:
                     self.user_character, self.story, self.story["characters"]
                 )
                 example = None
+                decisions = None
             else:
                 system_prompt = build_character_system_prompt(
                     character_by_name[speaker].profile, self.user_character, self.story
                 )
                 example = select_example(self.story["settings"]["examples"], focus, tier)
+                decisions = self.agency.speaker_note(
+                    speaker, turn, fresh=speaker not in responded
+                )
             prompt = build_turn_prompt(
                 speaker,
                 self.get_transcript(),
@@ -569,6 +597,7 @@ class Conversation:
                 offscreen_location=focus_location,
                 stalled=stalled,
                 example=example,
+                decisions=decisions,
             )
 
             segments = self._generate(speaker, system_prompt, prompt, think, profile)
@@ -604,9 +633,45 @@ class Conversation:
             return False
         with self._atomic():
             turn = self.current_turn + 1
-            self.add_message(self.user_character["name"], segments, turn, 0, "user")
+            frozen = self._check_decisions(segments, turn) if self.agency_enabled else set()
+            self.add_message(self.user_character["name"], segments, turn, 0, "user", frozen=frozen)
             self._run_response_batch(turn, 1, think=True if think_once else None)
         return True
+
+    def _check_decisions(self, segments, turn):
+        """Run the decision check on a user message. Returns the characters
+        the message can't move, because they haven't agreed to it."""
+        report = self.agency.process_user_message(
+            segments,
+            self.history,
+            turn=turn,
+            index=len(self.history),
+            present=self.scene_manager.eligible_characters()[0],
+        )
+        if report["routine"] or report["touched"] or report["softened"] or report["withdrawn"]:
+            self._emit(
+                "decision",
+                routine=report["routine"],
+                decisions=[
+                    {
+                        "id": decision["id"],
+                        "summary": decision["summary"],
+                        "significance": decision["significance"],
+                        "positions": {
+                            name: {
+                                "stance": stance(position),
+                                "level": position["level"],
+                                "concern": position["concern"],
+                            }
+                            for name, position in decision["positions"].items()
+                        },
+                    }
+                    for decision in report["touched"]
+                ],
+                softened=report["softened"],
+                withdrawn=report["withdrawn"],
+            )
+        return report["frozen"]
 
     def continue_conversation(self, think_once=False, location=None):
         """Run another batch of up to three responses for the latest turn.

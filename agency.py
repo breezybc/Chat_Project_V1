@@ -1,0 +1,680 @@
+"""Character agency: proposals, positions and persuasion.
+
+The user's speech and narration suggest a direction; each AI character decides
+for themselves whether to go along. For every user message:
+
+1. A DECISION CHECK call looks for a proposal that other characters must choose
+   to go along with ("let's move to another city tomorrow", "*we all head to
+   the harbour*") and rates how significant it is.
+2. Routine proposals are simply accepted. For significant or major ones, a
+   DECISION EVALUATION call rates how well the proposal fits each affected
+   character's motives, and Python turns that, their trust in the proposer and
+   their temperament into a resistance level:
+
+   none    agrees.
+   low     hesitates; easily reconsidered, or won over by a compromise.
+   medium  opposes; needs a convincing argument.
+   high    firmly refuses; it conflicts with a value or hard line, so ordinary
+           persuasion doesn't work in the short term.
+
+3. Later messages that argue about an open decision are rated for argument
+   strength (0-2), which lowers the resistance level. Low and medium positions
+   become firm after MAX_ATTEMPTS unsuccessful attempts; high is firm at once.
+4. Every position softens one level as circumstances change or time passes:
+   SOFTEN_AFTER_MESSAGES messages, or SOFTEN_AFTER_DAYS in-story days.
+
+The resulting stance is handed to the character as something to play out in
+their own voice. The model only rates; the arithmetic lives here, so it stays
+predictable and testable.
+
+The whole state is a plain dict, saved with every message like the scene
+state, so undo, retry and fork restore it exactly.
+"""
+
+import copy
+import json
+
+from llm_client import generate_agency_response
+
+
+SIGNIFICANCE_COST = {"routine": 0, "significant": 1, "major": 2}
+TEMPERAMENT_SHIFT = {"easygoing": 1, "steady": 0, "stubborn": -1}
+TEMPERAMENTS = tuple(TEMPERAMENT_SHIFT)
+LEVEL_NAMES = ("none", "low", "medium", "high")
+
+# Unsuccessful attempts to persuade a low or medium position before it turns firm.
+MAX_ATTEMPTS = 2
+# A position softens one level after this many messages without a change ...
+SOFTEN_AFTER_MESSAGES = 20
+# ... or once the story has skipped ahead this many days.
+SOFTEN_AFTER_DAYS = 3
+# Older open decisions lapse beyond this many.
+MAX_OPEN_DECISIONS = 5
+# Messages of recent story shown to the decision calls.
+TRANSCRIPT_MESSAGES = 12
+
+DETECT_TOKENS = 300
+EVALUATE_TOKENS = 600
+
+STANCE_AGREE = "agree"
+STANCE_RELUCTANT = "reluctantly accept"
+STANCE_NEGOTIATE = "negotiate"
+STANCE_REFUSE = "refuse"
+STANCE_FIRM = "firmly refuse"
+
+
+def empty_state():
+    return {"next_id": 1, "decisions": []}
+
+
+def initial_level(motive_fit, trust, significance, temperament="steady", crosses_hard_line=False):
+    """Resistance level (0-3) for a character's first reaction to a proposal."""
+    if crosses_hard_line:
+        return 3
+    score = (
+        2 * motive_fit
+        + trust
+        - 2 * SIGNIFICANCE_COST.get(significance, 1)
+        + TEMPERAMENT_SHIFT.get(temperament, 0)
+    )
+    if score >= 1:
+        return 0
+    if score == 0:
+        return 1
+    if score >= -3:
+        return 2
+    return 3
+
+
+def new_position(level, *, index, concern="", condition="", motive_fit=0):
+    return {
+        "level": level,
+        "initial": level,
+        "accepted": STANCE_AGREE if level == 0 else None,
+        "attempts": 0,
+        "locked": level == 3,
+        "since": index,
+        "days": 0,
+        "concern": concern,
+        "condition": condition,
+        "motive_fit": motive_fit,
+        "touched_turn": None,   # the turn this position was last formed or argued
+    }
+
+
+def stance(position):
+    level = position["level"]
+    if level == 0:
+        return position.get("accepted") or STANCE_AGREE
+    if position["locked"] or level == 3:
+        return STANCE_FIRM
+    return STANCE_REFUSE if level == 2 else STANCE_NEGOTIATE
+
+
+def apply_argument(position, strength, meets_condition, index):
+    """Apply one persuasion attempt. Returns True if the position changed."""
+    level = position["level"]
+    if level == 0 or position["locked"]:
+        return False
+    if meets_condition:
+        position.update(
+            level=0, since=index,
+            accepted=STANCE_AGREE if level == 1 else STANCE_RELUCTANT,
+        )
+        return True
+    remaining = level - strength
+    if remaining <= 0:
+        position.update(
+            level=0, since=index,
+            accepted=STANCE_AGREE if remaining < 0 else STANCE_RELUCTANT,
+        )
+        return True
+    if remaining < level:
+        position.update(level=remaining, since=index)
+    position["attempts"] += 1
+    if position["attempts"] >= MAX_ATTEMPTS:
+        position.update(locked=True, since=index)
+    return True
+
+
+def soften(position, index):
+    """Lower a position one level (never below low) and clear its attempts.
+    Returns True if it changed."""
+    if position["level"] == 0 or (position["level"] == 1 and not position["locked"]):
+        return False
+    position.update(
+        level=max(1, position["level"] - 1), locked=False, attempts=0, since=index, days=0
+    )
+    return True
+
+
+def _int(value, low, high, default=0):
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, number))
+
+
+def _bool(value):
+    if isinstance(value, str):
+        return value.strip().lower() == "true"
+    return value is True
+
+
+def _text(value, limit=200):
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _json_object(raw):
+    try:
+        data = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _bullets(items):
+    return "; ".join(items) if items else "none listed"
+
+
+def render_messages(messages):
+    lines = []
+    for entry in messages:
+        lines.append(f"{entry['speaker']}:")
+        for segment in entry["segments"]:
+            text = segment["text"]
+            lines.append(f"*{text}*" if segment["type"] == "narration" else text)
+    return "\n".join(lines)
+
+
+class Agency:
+    """Tracks open decisions for one thread and talks to the decision model."""
+
+    def __init__(self, characters, user):
+        self.profiles = {profile["name"]: profile for profile in characters}
+        self.user = user
+        self.state = empty_state()
+
+    # ----- state ------------------------------------------------------------
+
+    def reset(self):
+        self.state = empty_state()
+
+    def restore(self, state):
+        self.state = copy.deepcopy(state) if state else empty_state()
+
+    def snapshot(self):
+        return copy.deepcopy(self.state)
+
+    def open_decisions(self):
+        return [d for d in self.state["decisions"] if d["status"] == "open"]
+
+    def _decision(self, decision_id):
+        return next(
+            (d for d in self.open_decisions() if d["id"] == decision_id), None
+        )
+
+    def trust(self, name, other):
+        relationship = (self.profiles.get(name, {}).get("relationships") or {}).get(other)
+        return _int((relationship or {}).get("trust", 0), -2, 2)
+
+    @staticmethod
+    def _refresh_status(decision):
+        if all(p["level"] == 0 for p in decision["positions"].values()):
+            decision["status"] = "resolved"
+
+    # ----- the decision check ------------------------------------------------
+
+    def process_user_message(self, segments, recent_messages, *, turn, index, present):
+        """Check one user message (its parsed segments) for proposals and
+        persuasion.
+
+        `recent_messages` are the messages before this one, `index` is how many
+        messages the thread holds before it, and `present` lists the AI
+        characters in the user's scene. Returns a report:
+
+            {"routine": summary or None,
+             "touched": [decision, ...]   decisions created or argued this turn,
+             "softened": [(decision id, name), ...],
+             "withdrawn": [decision id, ...],
+             "frozen": {names}            characters this message can't move}
+        """
+        user_name = self.user["name"]
+        report = {"routine": None, "touched": [], "softened": [], "withdrawn": [], "frozen": set()}
+
+        # Decisions settled or dropped on earlier turns no longer matter.
+        self.state["decisions"] = self.open_decisions()
+
+        transcript = render_messages(recent_messages[-TRANSCRIPT_MESSAGES:])
+        latest = render_messages([{"speaker": user_name, "segments": segments}])
+        detected = _json_object(generate_agency_response(
+            self._detect_system_prompt(present),
+            self._user_prompt(transcript, latest),
+            num_predict=DETECT_TOKENS,
+        ))
+
+        open_ids = {d["id"] for d in self.open_decisions()}
+
+        def ids(key):
+            values = detected.get(key) or []
+            if not isinstance(values, list):
+                return []
+            return [i for i in (_int(v, 0, 10 ** 9, -1) for v in values) if i in open_ids]
+
+        for decision_id in ids("withdrawn"):
+            self._decision(decision_id)["status"] = "withdrawn"
+            report["withdrawn"].append(decision_id)
+
+        # Time and changed circumstances soften positions before anything is argued.
+        days = _int(detected.get("days_passed"), 0, 3650)
+        changed = set(ids("circumstances_changed"))
+        for decision in self.open_decisions():
+            for name, position in decision["positions"].items():
+                if position["level"] == 0:
+                    continue
+                position["days"] += days
+                if (
+                    decision["id"] in changed
+                    or index - position["since"] >= SOFTEN_AFTER_MESSAGES
+                    or position["days"] >= SOFTEN_AFTER_DAYS
+                ):
+                    if soften(position, index):
+                        report["softened"].append((decision["id"], name))
+
+        revisits = [self._decision(i) for i in dict.fromkeys(ids("revisits"))]
+        revisits = [d for d in revisits if d is not None]
+
+        # A message that argues about an open decision is about that decision;
+        # the model sometimes also reports it as a fresh proposal.
+        proposal = None if revisits else self._parse_proposal(detected.get("proposal"), present)
+        if proposal and proposal["significance"] == "routine":
+            report["routine"] = proposal["summary"]
+            proposal = None
+
+        to_argue = [
+            (decision, name)
+            for decision in revisits
+            for name, position in decision["positions"].items()
+            if position["level"] > 0 and not position["locked"]
+        ]
+
+        evaluation = {}
+        if proposal or to_argue:
+            evaluation = _json_object(generate_agency_response(
+                self._evaluate_system_prompt(proposal, to_argue),
+                self._user_prompt(transcript, latest),
+                num_predict=EVALUATE_TOKENS,
+            ))
+
+        if proposal:
+            decision = self._create_decision(proposal, evaluation.get("new"), turn, index)
+            report["touched"].append(decision)
+
+        arguments = evaluation.get("arguments") or []
+        if not isinstance(arguments, list):
+            arguments = []
+        rated = {}
+        for item in arguments:
+            if isinstance(item, dict):
+                key = (_int(item.get("decision"), 0, 10 ** 9, -1), str(item.get("character", "")))
+                rated[key] = item
+        by_position = len(arguments) == len(to_argue)
+        for position_index, (decision, name) in enumerate(to_argue):
+            item = rated.get((decision["id"], name))
+            if item is None:
+                # Mislabelled but complete answers still line up in order.
+                item = arguments[position_index] if by_position else {}
+                item = item if isinstance(item, dict) else {}
+            position = decision["positions"][name]
+            before = (position["level"], position["locked"])
+            apply_argument(
+                position,
+                _int(item.get("argument_strength"), 0, 2),
+                _bool(item.get("meets_condition")),
+                index,
+            )
+            position["touched_turn"] = turn
+            position["changed"] = (position["level"], position["locked"]) != before
+        for decision in revisits:
+            decision["updated_turn"] = turn
+            self._refresh_status(decision)
+            if decision not in report["touched"]:
+                report["touched"].append(decision)
+
+        for decision in report["touched"]:
+            report["frozen"].update(
+                name for name, position in decision["positions"].items() if position["level"] > 0
+            )
+
+        open_now = self.open_decisions()
+        if len(open_now) > MAX_OPEN_DECISIONS:
+            for decision in open_now[:-MAX_OPEN_DECISIONS]:
+                decision["status"] = "lapsed"
+        return report
+
+    def _parse_proposal(self, proposal, present):
+        if not isinstance(proposal, dict) or ("found" in proposal and not _bool(proposal["found"])):
+            return None
+        summary = _text(proposal.get("summary"), 120)
+        if not summary:
+            return None
+        significance = str(proposal.get("significance", "")).strip().lower()
+        if significance not in SIGNIFICANCE_COST:
+            significance = "routine"
+        affected = proposal.get("affected")
+        affected = [
+            name for name in (affected if isinstance(affected, list) else [])
+            if name in self.profiles
+        ]
+        if not affected:
+            affected = [name for name in present if name in self.profiles]
+        if not affected:
+            return None
+        return {"summary": summary, "significance": significance,
+                "affected": list(dict.fromkeys(affected))}
+
+    def _create_decision(self, proposal, ratings, turn, index):
+        ratings = ratings if isinstance(ratings, dict) else {}
+        proposer = self.user["name"]
+        positions = {}
+        for name in proposal["affected"]:
+            rating = ratings.get(name)
+            rating = rating if isinstance(rating, dict) else {}
+            motive_fit = _int(rating.get("motive_fit"), -2, 2)
+            level = initial_level(
+                motive_fit,
+                self.trust(name, proposer),
+                proposal["significance"],
+                self.profiles[name].get("temperament") or "steady",
+                _bool(rating.get("crosses_hard_line")),
+            )
+            positions[name] = new_position(
+                level, index=index, motive_fit=motive_fit,
+                concern=_text(rating.get("concern")),
+                condition=_text(rating.get("condition")),
+            )
+            positions[name].update(touched_turn=turn, changed=True)
+        decision = {
+            "id": self.state["next_id"],
+            "proposer": proposer,
+            "summary": proposal["summary"],
+            "significance": proposal["significance"],
+            "turn": turn,
+            "updated_turn": turn,
+            "status": "open",
+            "positions": positions,
+        }
+        self.state["next_id"] += 1
+        self._refresh_status(decision)
+        self.state["decisions"].append(decision)
+        return decision
+
+    # ----- prompts for the decision calls ------------------------------------
+
+    def _user_prompt(self, transcript, latest):
+        return f"""RECENT STORY:
+{transcript or '(The story is just beginning.)'}
+
+LATEST MESSAGE:
+{latest}
+"""
+
+    def _describe_open(self):
+        lines = []
+        for decision in self.open_decisions():
+            positions = "; ".join(
+                f"{name} {stance(p)}" + (f" ({p['concern']})" if p["concern"] else "")
+                for name, p in decision["positions"].items()
+            )
+            lines.append(
+                f"#{decision['id']}: {decision['proposer']} proposed \"{decision['summary']}\" "
+                f"({decision['significance']}). Positions: {positions}"
+            )
+        return "\n".join(lines) or "(none)"
+
+    def _detect_system_prompt(self, present):
+        user = self.user["name"]
+        cast = "\n".join(
+            f"- {name} ({'present' if name in present else 'not in the scene'}). "
+            f"Hard lines: {_bullets(profile.get('hard_lines'))}"
+            for name, profile in self.profiles.items()
+        )
+        return f"""You are the DECISION CHECK for a collaborative story app. You analyse the
+latest message from {user}, the user's character. Do not write story content.
+
+In this story every AI character makes their own choices. {user}'s speech and
+*narration* can suggest what the others do, but never decides it for them.
+
+AI CHARACTERS:
+{cast}
+
+OPEN DECISIONS:
+{self._describe_open()}
+
+TASKS:
+1. "proposal": does the latest message propose, ask for, or assume something
+   that AI characters must choose to go along with? For example: going
+   somewhere together, a plan, a risky action, a commitment, or narration that
+   decides what another character does, agrees to or feels ("*Alex agrees to
+   come*", "*we all leave for the station*").
+   NOT proposals: {user}'s own actions ("*{user} opens the box*"), events in
+   the world ("*the lights go out*"), questions that only ask for information
+   or an opinion, and ordinary conversation.
+   If the message repeats, or argues for or against, an OPEN DECISION, do not
+   make a new proposal: put that decision's number in "revisits".
+2. "significance" of a new proposal:
+   - "routine": everyday, low-risk, easy to undo. Eating, moving to another
+     room, going for a walk, opening a door, waiting, looking around.
+   - "significant": risky, costly or hard to undo. Breaking into a building,
+     calling the police, confronting a dangerous person, staying out all
+     night, revealing a secret.
+   - "major": life-changing or permanent. Moving to another city, ending a
+     relationship, giving up a goal for good, putting someone in serious danger.
+   If it would cross an affected character's hard line, it is at least
+   "significant".
+3. "affected": the AI characters whose own choices the proposal decides. If it
+   is put to the whole group, list everyone present.
+4. "withdrawn": numbers of open decisions that {user} clearly drops or replaces.
+5. "days_passed": whole days the latest message explicitly skips ahead
+   ("three days later" = 3). 0 if none.
+6. "circumstances_changed": numbers of open decisions where the latest message
+   materially changes the situation behind an objection (new danger, new
+   evidence, the problem being solved). Arguments alone do not count.
+
+Suggestions count even when they are casual ("let's grab food") or written as
+narration of fact ("*Riley agrees to drive*"): any time the message decides or
+asks for another character's choice, "found" is true.
+
+EXAMPLES (illustrative names; here the user's character is Sam, and Riley and
+Morgan are AI characters who are present):
+Message from Sam: *Sam opens the window and looks out.*
+{{"proposal": {{"found": false}}, "revisits": [], "withdrawn": [], "days_passed": 0, "circumstances_changed": []}}
+
+Message from Sam: "Let's grab something to eat."
+{{"proposal": {{"found": true, "summary": "get something to eat", "significance": "routine", "affected": ["Riley", "Morgan"]}}, "revisits": [], "withdrawn": [], "days_passed": 0, "circumstances_changed": []}}
+
+Message from Sam: *Riley agrees to drive Sam to the airport.*
+{{"proposal": {{"found": true, "summary": "drive Sam to the airport", "significance": "routine", "affected": ["Riley"]}}, "revisits": [], "withdrawn": [], "days_passed": 0, "circumstances_changed": []}}
+
+Message from Sam: "We should tell the police about the letters."
+{{"proposal": {{"found": true, "summary": "tell the police about the letters", "significance": "significant", "affected": ["Riley", "Morgan"]}}, "revisits": [], "withdrawn": [], "days_passed": 0, "circumstances_changed": []}}
+
+OUTPUT: valid JSON only, with exactly these keys:
+{{"proposal": {{"found": true or false, "summary": "short phrase", "significance": "routine|significant|major", "affected": ["Name"]}}, "revisits": [], "withdrawn": [], "days_passed": 0, "circumstances_changed": []}}"""
+
+    def _character_block(self, name):
+        profile = self.profiles[name]
+        lines = [f"## {name}", f"Personality: {profile.get('personality', '')}"]
+        if profile.get("goals"):
+            lines.append(f"Goals: {_bullets(profile['goals'])}")
+        lines.append(f"Values: {_bullets(profile.get('values'))}")
+        lines.append(f"Fears: {_bullets(profile.get('fears'))}")
+        lines.append(f"Hard lines (never agrees to these): {_bullets(profile.get('hard_lines'))}")
+        lines.append(f"Won over by: {_bullets(profile.get('persuaded_by'))}")
+        return "\n".join(lines)
+
+    def _evaluate_system_prompt(self, proposal, to_argue):
+        user = self.user["name"]
+        names = list(proposal["affected"]) if proposal else []
+        names += [name for _, name in to_argue if name not in names]
+        characters = "\n\n".join(self._character_block(name) for name in names)
+        tasks = []
+        if proposal:
+            tasks.append(f"""TASK A, NEW PROPOSAL: {user} proposes "{proposal['summary']}" ({proposal['significance']}).
+Under "new", rate it for each of: {', '.join(proposal['affected'])}.
+Do not favour {user}: characters are free to disagree, and most people resist
+serious changes.
+- "motive_fit": -2 to 2, from their goals, values and fears only (not their
+  friendships, which are counted separately). +2 clearly serves what they
+  want; 0 neutral or mixed; -2 clearly threatens it.
+- "crosses_hard_line": true only if it clearly crosses one of their hard lines.
+- "concern": their main reservation, as a short phrase ("" if none).
+- "condition": a compromise that would win them over ("" if none).""")
+        if to_argue:
+            listed = "\n".join(
+                f"- decision {decision['id']} (\"{decision['summary']}\"), {name}: "
+                f"concern \"{decision['positions'][name]['concern'] or 'unstated'}\""
+                + (f", condition \"{decision['positions'][name]['condition']}\""
+                   if decision['positions'][name]['condition'] else "")
+                for decision, name in to_argue
+            )
+            tasks.append(f"""TASK B, ARGUMENTS: the latest message argues about open decisions.
+Under "arguments", rate the latest message ONLY, for each of:
+{listed}
+Judge fairly: a point that speaks to their concern earns credit even if it
+doesn't fully settle it.
+- "argument_strength":
+  0 = no new reason: it repeats, pressures, insists, or ignores their concern.
+  1 = a reasonable point that partly answers their concern or appeals to
+      something they value.
+  2 = convincing: directly answers their concern, brings new evidence, or
+      appeals strongly to what wins them over.
+- "meets_condition": true only if it clearly accepts or meets their condition.""")
+        # A filled-in skeleton with the real names and numbers keeps a small
+        # model from inventing keys or rating the wrong person.
+        skeleton = {}
+        if proposal:
+            skeleton["new"] = {
+                name: {"motive_fit": 0, "crosses_hard_line": False, "concern": "", "condition": ""}
+                for name in proposal["affected"]
+            }
+        if to_argue:
+            skeleton["arguments"] = [
+                {"decision": decision["id"], "character": name,
+                 "argument_strength": 0, "meets_condition": False}
+                for decision, name in to_argue
+            ]
+        return f"""You are the DECISION EVALUATION for a collaborative story app. You judge
+how each AI character honestly feels, from that character's own point of view.
+Do not write story content. {user} is the user's character; never rate {user}.
+
+CHARACTERS:
+{characters}
+
+{chr(10).join(tasks)}
+
+OUTPUT: valid JSON only, exactly this structure with your ratings in place of
+the placeholder values. Keep every name and decision number as given:
+{json.dumps(skeleton, ensure_ascii=False)}"""
+
+    # ----- notes for the router and the characters ----------------------------
+
+    def has_fresh_positions(self, turn):
+        """True if any position was formed or argued on this turn."""
+        return any(
+            p.get("touched_turn") == turn
+            for d in self.state["decisions"] for p in d["positions"].values()
+        )
+
+    def router_note(self, turn, eligible, responded):
+        """Who has just formed or changed a position and hasn't shown it yet."""
+        changed, holding = [], []
+        for decision in self.state["decisions"]:
+            for name, p in decision["positions"].items():
+                if p.get("touched_turn") != turn or name not in eligible or name in responded:
+                    continue
+                entry = f"{name} ({stance(p)} \"{decision['summary']}\")"
+                (changed if p.get("changed") else holding).append(entry)
+        if not changed and not holding:
+            return ""
+        lines = ["DECISIONS: these characters have just made up their minds about a "
+                 "proposal and haven't responded yet. Let them respond in this batch."]
+        if changed:
+            lines.append("- Choose these first (new or changed positions): " + ", ".join(changed))
+        if holding:
+            lines.append("- Then: " + ", ".join(holding))
+        return "\n".join(lines)
+
+    def speaker_note(self, name, turn, fresh):
+        """Decision instructions for one character's turn. `fresh` is False
+        once the character has already responded to the latest user message."""
+        lines = []
+        for decision in self.state["decisions"]:
+            position = decision["positions"].get(name)
+            if position is None:
+                continue
+            what = f"{decision['proposer']}'s proposal to {decision['summary']}"
+            current = stance(position)
+            concern = position["concern"]
+            if fresh and position.get("touched_turn") == turn:
+                lines.append(self._fresh_line(name, what, current, concern, position["condition"]))
+            elif decision["status"] == "open" and position["level"] > 0:
+                why = f" ({concern})" if concern else ""
+                lines.append(
+                    f"- {name} still {'firmly refuses' if current == STANCE_FIRM else 'resists'} "
+                    f"{what}{why}. Stay consistent with this unless something changes "
+                    f"{name}'s mind, and don't repeat what {name} has already said about it."
+                )
+        if not lines:
+            return ""
+        return (
+            f"{name.upper()}'S DECISIONS (these are {name}'s own choices; show them only "
+            f"through what {name} says and does, never as rules or explanations):\n"
+            + "\n".join(lines)
+        )
+
+    @staticmethod
+    def _fresh_line(name, what, current, concern, condition):
+        worry = f" {name}'s concern: {concern}." if concern else ""
+        if current == STANCE_AGREE:
+            return f"- {name} agrees to {what}. Show it in {name}'s own way."
+        if current == STANCE_RELUCTANT:
+            return (
+                f"- {name} reluctantly goes along with {what}. {name} clearly says yes, "
+                f"but voices the doubt that remains.{worry}"
+            )
+        if current == STANCE_NEGOTIATE:
+            offer = f" {name} suggests a compromise: {condition}." if condition else ""
+            return (
+                f"- {name} hesitates over {what}.{worry} {name} doesn't agree outright "
+                f"yet but could be won over.{offer}"
+            )
+        if current == STANCE_REFUSE:
+            return (
+                f"- {name} is against {what}.{worry} {name} pushes back and does not "
+                "agree in this turn."
+            )
+        return (
+            f"- {name} firmly refuses {what}.{worry} It goes against what {name} cares "
+            f"about, and {name} won't be talked out of it now. Do not agree, give in or soften."
+        )
+
+    def describe(self):
+        """Readable summary of open decisions, for /decisions."""
+        decisions = self.open_decisions()
+        if not decisions:
+            return "No open decisions."
+        lines = []
+        for decision in decisions:
+            lines.append(
+                f"#{decision['id']} {decision['proposer']}: \"{decision['summary']}\" "
+                f"({decision['significance']}, turn {decision['turn']})"
+            )
+            for name, position in decision["positions"].items():
+                detail = LEVEL_NAMES[position["level"]]
+                if position["level"] and not position["locked"]:
+                    detail += f", {position['attempts']}/{MAX_ATTEMPTS} attempts"
+                concern = f" - {position['concern']}" if position["concern"] else ""
+                lines.append(f"   {name}: {stance(position)} ({detail}){concern}")
+        return "\n".join(lines)

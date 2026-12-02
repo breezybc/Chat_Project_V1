@@ -64,6 +64,12 @@ def generate_router_response(system_prompt: str, conversation_prompt: str) -> st
                  temperature=0.2, num_predict=250, label="router")
 
 
+def generate_agency_response(system_prompt: str, conversation_prompt: str, *, num_predict: int = 400) -> str:
+    """Detect or evaluate a proposal that other characters must decide on."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.1, num_predict=num_predict, label="agency")
+
+
 def generate_scene_update(system_prompt: str, conversation_prompt: str) -> str:
     """Extract explicit scene-state changes as JSON."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,

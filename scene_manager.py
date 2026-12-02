@@ -54,8 +54,11 @@ class SceneManager:
                 parts.append(segment["text"])
         return "\n".join(parts)
 
-    def process_message(self, speaker, segments):
-        """Apply only explicit scene changes stated in one new message."""
+    def process_message(self, speaker, segments, frozen=()):
+        """Apply only explicit scene changes stated in one new message.
+
+        Characters in `frozen` keep their state whatever the message says:
+        they haven't agreed to what it proposes (see agency.py)."""
         message = self._render_segments(speaker, segments)
         system_prompt = f"""
 You are a state-extraction component for a fictional group-story application.
@@ -145,7 +148,7 @@ Extract only explicit state changes from this message.
             if not isinstance(update, dict):
                 continue
             name = update.get("character")
-            if name not in self.state["characters"]:
+            if name not in self.state["characters"] or name in frozen:
                 continue
             # Enforce user-character ownership in Python, not just in the
             # extraction prompt: AI messages can never move or reclassify the

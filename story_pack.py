@@ -35,10 +35,16 @@ DEFAULT_SETTINGS = {
     "plot": {"outline": [], "fixed_facts": []},
     "style": "",
     "examples": [],
+    "agency": True,
 }
 
 CHARACTER_TEXT_FIELDS = ("name", "pronouns", "description", "personality", "speech_style")
-CHARACTER_LIST_FIELDS = ("goals", "secrets", "knowledge")
+CHARACTER_LIST_FIELDS = (
+    "goals", "secrets", "knowledge", "values", "fears", "hard_lines", "persuaded_by",
+)
+# How readily a character changes course (see agency.py).
+TEMPERAMENTS = ("easygoing", "steady", "stubborn")
+TRUST_RANGE = range(-2, 3)
 
 
 class StoryPackError(ValueError):
@@ -86,8 +92,34 @@ def _load_character(path):
         raise StoryPackError(f"{path}: 'personality' is required.")
     if profile["name"].casefold() == NARRATOR_NAME.casefold():
         raise StoryPackError(f"{path}: '{NARRATOR_NAME}' is reserved and can't be a character name.")
+    temperament = data.get("temperament", "steady")
+    if not isinstance(temperament, str) or temperament.strip().lower() not in TEMPERAMENTS:
+        raise StoryPackError(f"{path}: 'temperament' must be one of {', '.join(TEMPERAMENTS)}.")
+    profile["temperament"] = temperament.strip().lower()
+    profile["relationships"] = _load_relationships(data.get("relationships"), path)
     profile["is_user"] = bool(data.get("is_user", False))
     return profile
+
+
+def _load_relationships(value, path):
+    """{"Name": {"trust": -2..2, "note": "..."}}. Trust defaults to 0."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise StoryPackError(f"{path}: 'relationships' must be an object keyed by character name.")
+    relationships = {}
+    for name, entry in value.items():
+        where = f"{path}: relationships.{name}"
+        if not isinstance(entry, dict):
+            raise StoryPackError(f"{where} must be an object with 'trust' and 'note'.")
+        trust = entry.get("trust", 0)
+        if not isinstance(trust, int) or isinstance(trust, bool) or trust not in TRUST_RANGE:
+            raise StoryPackError(f"{where}.trust must be a whole number from -2 to 2.")
+        note = entry.get("note", "")
+        if not isinstance(note, str):
+            raise StoryPackError(f"{where}.note must be text.")
+        relationships[name.strip()] = {"trust": trust, "note": note.strip()}
+    return relationships
 
 
 def _parse_example(path):
@@ -154,6 +186,7 @@ def load_pack(folder):
         },
         "style": "",
         "examples": [],
+        "agency": bool(story.get("agency", True)),
     }
 
     style_file = folder / "style.md"
@@ -173,6 +206,17 @@ def load_pack(folder):
     duplicates = {name for name in names if names.count(name) > 1}
     if duplicates:
         raise StoryPackError(f"{folder}: duplicate character names: {', '.join(sorted(duplicates))}.")
+
+    known = {profile["name"].casefold(): profile["name"] for profile in profiles}
+    for profile in profiles:
+        fixed = {}
+        for name, entry in profile["relationships"].items():
+            if name.casefold() not in known:
+                raise StoryPackError(
+                    f"{folder}: {profile['name']} has a relationship with unknown character '{name}'."
+                )
+            fixed[known[name.casefold()]] = entry
+        profile["relationships"] = fixed
 
     users = [profile for profile in profiles if profile["is_user"]]
     if len(users) != 1:

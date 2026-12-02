@@ -53,6 +53,7 @@ class TurnRouter:
         user_present=True,
         quiet_messages=0,
         stalled=False,
+        decision_note="",
     ):
         """Return the next speaker (a character, the Narrator, or END) plus
         two ratings used to size replies: intensity (low/medium/high) and
@@ -109,6 +110,7 @@ Choose the next speaker, or END if the interaction should stop.
             user_present=user_present,
             quiet_messages=quiet_messages,
             stalled=stalled,
+            decision_note=decision_note,
         )
 
         rejection = None
@@ -185,7 +187,8 @@ Choose the next speaker, or END if the interaction should stop.
         return self._result(next_speaker, reason, intensity, focus), None
 
     def _system_prompt(self, eligible, addressable_only, narrator, *, user_character_name,
-                       scene_state, user_present, quiet_messages, stalled):
+                       scene_state, user_present, quiet_messages, stalled,
+                       decision_note=""):
         sections = [f"""You are the turn router for a fictional multi-character storytelling app.
 Your ONLY task is to decide who, if anyone, speaks next. Do not write dialogue
 or narration.
@@ -230,6 +233,9 @@ ROUTING CONSTRAINTS:
         goals = self._goals_section(eligible)
         if goals:
             sections.append(goals)
+
+        if decision_note:
+            sections.append(decision_note)
 
         if stalled:
             sections.append(f"""MOMENTUM:

@@ -19,7 +19,7 @@ Conversations are saved in `data/stories.db`, which is git-ignored, and the most
 
 ## Playing
 
-Text inside `*asterisks*` is your narration and is treated as what actually happens; everything else is your character speaking. Up to three characters respond per turn.
+Text inside `*asterisks*` is your narration; everything else is your character speaking. Your narration is true for your own character's actions and for events in the world ("*the lights go out*"). Anything that decides for another character ("*we all head to the harbour*", "let's move to Edinburgh") is only a suggestion. Each character goes along, hesitates, pushes back or refuses, depending on their motives, how much they trust you, and how serious it is. You can try to talk them round. Everyday suggestions are simply accepted. Up to three characters respond per turn.
 
 | Command | What it does |
 |---|---|
@@ -27,6 +27,7 @@ Text inside `*asterisks*` is your narration and is treated as what actually happ
 | `/retry` | Regenerate the latest AI replies, keeping your message |
 | `/undo` | Permanently delete your last turn and every reply to it |
 | `/scene` | Show where each character is and whether they can speak |
+| `/decisions` | Show open decisions and where each character stands (behind the scenes; in play, positions show only in what characters say and do) |
 | `/think [on\|off]` | Toggle the model's thinking (slower, more considered replies) |
 | `/length auto\|low\|medium\|high` | Force a reply length, or let the router choose (`/brief`, `/long`, `/auto`) |
 | `/narrator [on\|off]` | Turn the narrator on or off for this conversation |
@@ -36,7 +37,7 @@ Text inside `*asterisks*` is your narration and is treated as what actually happ
 | `/new [name]` | Start a new conversation in this story (`/reset` does the same; old ones are kept) |
 | `/load <id>` | Switch to a saved conversation |
 | `/fork [turn]` | Copy this conversation, optionally only up to a turn, and switch to the copy |
-| `/debug` | Show why the router picks each speaker |
+| `/debug` | Show why the router picks each speaker, and each decision check |
 | `/help`, `/quit` | |
 
 Prefix a message, `/continue` or `/retry` with `!think` to think for that turn only. Pressing Ctrl+C while characters are replying cancels the turn without saving any of it.
@@ -49,6 +50,7 @@ Prefix a message, `/continue` or `/retry` with `!think` to think for that turn o
 | `conversation.py` | The engine: routing, generation, length profiles, off-screen scenes, undo, retry and fork. Reports events and never prints, so a web UI can replace `main.py` |
 | `prompts.py` | All prompt text for characters and the narrator |
 | `turn_router.py` | Picks the next speaker and rates each moment's intensity and focus |
+| `agency.py` | Character agency: spots proposals in your messages, works out each character's position, and handles persuasion |
 | `scene_manager.py` | Extracts character locations and participation from each message |
 | `story_pack.py` | Loads and checks story packs from `stories/` |
 | `storage.py` | SQLite tables for stories, characters, conversations and messages |
@@ -63,4 +65,6 @@ Prefix a message, `/continue` or `/retry` with `!think` to think for that turn o
 .\.venv\Scripts\python.exe -m unittest discover tests
 ```
 
-These run offline with the model calls faked. `tests/live_scene_battery.py` checks scene extraction against the real model; it needs Ollama running.
+These run offline with the model calls faked. Two scripts check behaviour against the real model and need Ollama running:
+- `tests/live_scene_battery.py` checks scene extraction.
+- `tests/live_agency_battery.py` checks proposal detection, character positions and persuasion.

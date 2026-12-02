@@ -6,6 +6,8 @@ story so far, the scene, the style example and the length budget), and is
 placed last so the model weighs it most.
 """
 
+from story_pack import NARRATOR_NAME
+
 NARRATION_EXAMPLES = {
     "present": "*{name} sets the mug down and leans back.*",
     "past": "*{name} set the mug down and leaned back.*",
@@ -45,16 +47,29 @@ def _person_lines(profile):
     return "\n".join(lines)
 
 
-def _user_section(user):
+def _user_section(user, story):
     name = user["name"]
+    if story["settings"].get("agency", True):
+        narration_rules = f"""- Text from {name} inside *asterisks* is narration. It is true for {name}'s own
+  actions and for events in the world (a noise, the weather, a stranger
+  arriving).
+- Neither {name}'s speech nor narration decides what the other characters do,
+  think, feel or agree to. If it says or assumes that a character agrees, goes
+  somewhere or feels something, that is only a suggestion: each character
+  decides for themselves. Characters go along with everyday suggestions unless
+  they have a real reason not to, and push back on serious ones when their
+  values or goals give them reason.
+- When {name} physically acts on a character, the attempt happens; that
+  character decides how to react."""
+    else:
+        narration_rules = f"""- Text from {name} inside *asterisks* is narration of what actually happens in
+  the story. Treat it as true."""
     return f"""MAIN CHARACTER, PLAYED BY THE USER: {name}
 {_person_lines(user)}
 
 - {name} is a main character. What {name} says matters: respond to it directly,
-  let {name}'s decisions shape what happens, and push back in character rather
-  than ignoring it.
-- Text from {name} inside *asterisks* is narration of what actually happens in
-  the story. Treat it as true.
+  and push back in character rather than ignoring it.
+{narration_rules}
 - Never write {name}'s dialogue, actions, thoughts or feelings.
 - When someone physically acts on {name} (grabbing, pushing, hugging, striking),
   describe the attempt and stop there. {name} decides whether it lands and how
@@ -86,8 +101,26 @@ def build_character_system_prompt(profile, user, story):
         )
     if profile.get("knowledge"):
         sections.append(f"WHAT {name.upper()} KNOWS:\n" + _bullets(profile["knowledge"]))
+    motives = []
+    if profile.get("values"):
+        motives.append(f"What {name} cares about:\n" + _bullets(profile["values"]))
+    if profile.get("fears"):
+        motives.append(f"What {name} fears or wants to avoid:\n" + _bullets(profile["fears"]))
+    if profile.get("hard_lines"):
+        motives.append(f"What {name} will never agree to:\n" + _bullets(profile["hard_lines"]))
+    if profile.get("persuaded_by"):
+        motives.append(f"What tends to change {name}'s mind:\n" + _bullets(profile["persuaded_by"]))
+    if motives:
+        sections.append(f"{name.upper()}'S MOTIVES:\n" + "\n".join(motives))
+    relationships = [
+        f"{other}: {entry['note']}"
+        for other, entry in (profile.get("relationships") or {}).items()
+        if entry.get("note")
+    ]
+    if relationships:
+        sections.append(f"{name.upper()}'S RELATIONSHIPS:\n" + _bullets(relationships))
 
-    sections.append(_user_section(user))
+    sections.append(_user_section(user, story))
     sections.append(f"""DRIVING THE STORY:
 - {name} can move the plot forward: make decisions, act on {name}'s goals,
   discover or reveal things, and propose plans.
@@ -95,7 +128,9 @@ def build_character_system_prompt(profile, user, story):
   never decides what {user_name} does.
 - Create complications, but do not resolve a major mystery or conflict in a
   single turn.
-- Only describe {name}'s own thoughts and feelings, never anyone else's.""")
+- Only describe {name}'s own thoughts and feelings, never anyone else's.
+- Only write {name}'s own dialogue. Never put words in another character's
+  mouth; leave their replies to them.""")
     sections.append(f"""VOICE AND FORMAT:
 - Narration goes inside *asterisks*, in the third person and {tense} tense,
   for example: {narration_example}
@@ -119,7 +154,7 @@ def build_narrator_system_prompt(user, story, cast):
         "You are the narrator of a collaborative story. You are not a character.",
         _story_section(story),
         f"CHARACTERS:\n{cast_lines}",
-        _user_section(user),
+        _user_section(user, story),
         f"""YOUR JOB:
 - Narrate what no single character would: scene transitions, time passing,
   weather and surroundings, sounds, arrivals, and events in the wider world.
@@ -161,6 +196,7 @@ def build_turn_prompt(
     offscreen_location=None,
     stalled=False,
     example=None,
+    decisions=None,
 ):
     sections = [
         f"THE STORY SO FAR:\n{transcript.strip() or '(The story is just beginning.)'}",
@@ -182,9 +218,11 @@ def build_turn_prompt(
 - Respect each character's recorded location and participation state.
 - Do not place anyone somewhere the scene state contradicts unless this turn
   shows them arriving.
-- Do not move another character unless the user or the scene explicitly
-  establishes that movement.
+- Do not move another character unless the scene explicitly establishes that
+  movement.
 - A character marked silent should not speak unless the user calls on them.""")
+    if decisions:
+        sections.append(decisions)
     if example:
         context = f"Context: {example['context']}\n" if example.get("context") else ""
         sections.append(
@@ -192,5 +230,8 @@ def build_turn_prompt(
             "narration and speech to aim for; do not copy its events, details or "
             f"wording):\n{context}{example['text']}"
         )
-    sections.append(f"Write {speaker}'s next turn.\n\n{build_length_block(profile)}")
+    voice = "" if speaker == NARRATOR_NAME else (
+        f" Narration stays in the third person (\"{speaker} ...\", never \"I\")."
+    )
+    sections.append(f"Write {speaker}'s next turn.{voice}\n\n{build_length_block(profile)}")
     return "\n\n".join(sections)
