@@ -292,22 +292,41 @@ Active changes appear in the character's prompt as "HOW BONNIE HAS CHANGED SO FA
 
 ### Card edits: built (Dec 5, 2026)
 
-The decision: **changes are stored as small edits inside the card file**, in a list kept separate from the fields you wrote. The full format is in [STORY_PACKS.md](STORY_PACKS.md#editing-cards-inbox-changes-add-and-evolve).
+The decision: **changes are stored as small edits inside the card file**, in a list kept separate from the fields you wrote. The full format is in [STORY_PACKS.md](STORY_PACKS.md#editing-cards-inbox-changes-add-bake-and-evolve).
+
+**Updated Dec 6, 2026:** the card file is now only the character as you designed them. How a character develops in a playthrough is stored with that playthrough (next section), so one playthrough's events never change another's characters.
 
 - **Two keys in every card:**
   - `"inbox"`: notes in your own words.
   - `"changes"`: the edits, applied in order on top of your fields every time the pack loads.
 - **Each change records:** who made it (`by`: `user` or `engine`), whether it's `pinned`, the field, the action (`add`, `replace` or `remove`), the old and new text, the reason and the date.
 - **Your changes are pinned.** `/evolve` can't reword or remove a pinned change, and a stray engine edit to one is skipped with a warning when the card loads.
-- **The baseline is never rewritten**, so it never drifts. Deleting an entry from `changes` and typing `/reload` takes that edit back cleanly.
-- **Commands:**
-  - `/reload` sorts the inbox, `/add <name>: <note>` sorts a single note, and you review each placement: accept, edit, reject or keep for later.
-  - `/evolve [name]` proposes up to 3 updates from the last 40 messages, each with a reason, and you accept, edit or reject each one.
-- **Trade-off you chose:** edits live in the files, so they apply to every conversation of the story, and `/undo` doesn't remove them. Your backups and git history cover the baseline.
+- **Only current changes are kept.** A change to text an earlier change put in updates that entry instead of stacking on it.
+- **The written fields are only rewritten by `/bake`**, which folds the change list into them when you ask (keeping a `.bak` copy). Otherwise deleting an entry from `changes` and typing `/reload` takes that edit back cleanly.
+- **Commands:** `/reload` sorts the inbox, `/add <name>: <note>` sorts a single note, and you review each placement: accept, edit, reject or keep for later.
+- **Trade-off you chose:** edits live in the files, so they apply to every conversation of the story, and `/undo` doesn't remove them. Your backups and git history cover the original wording.
+
+### Development in a playthrough: built (Dec 6, 2026)
+
+Code in `character_arcs.py`.
+
+- **`/evolve [name]`** proposes up to 3 changes per character, and you accept, edit or reject each one. It reads three things:
+  - the last 40 messages;
+  - the most important memories the character knows;
+  - the card as written, as an anchor against drift.
+
+  Each change must name the event behind it.
+- **Accepted changes belong to the playthrough.** They're stored in a `character_arcs` table (schema version 6): each row is the character's whole current change list, tied to the newest message when you accepted it, `ON DELETE CASCADE`. The latest row is in force.
+  - `/undo` and `/retry` bring back the earlier version.
+  - `/fork` copies the rows.
+  - Other playthroughs and the card file are untouched.
+- **Applied on top of the card** at load time, in the card's change format. A later change to the same text updates the earlier entry. Pinned card text can't be touched. Text the card already has (after `/bake <name> playthrough`) is skipped quietly. Card edits made mid-story still take effect underneath.
+- **Milestones:** a time skip or a chapter summary offers a review after the batch, at most once every 20 messages. `/milestones off` stops the offers.
+- **`/card <name>`** shows the character as they are in this playthrough and what changed.
 
 ### The automatic system: tentative (not built)
 
-This is the full version from your design. It adds automation on top of the card edits above; the storage stays the same.
+This is the full version from your design. It adds automation on top of the playthrough development above: the ledger replaces raw transcript as `/evolve`'s evidence, and the milestones above become the proposal step.
 
 **Two lists, kept apart:**
 
@@ -322,13 +341,11 @@ Plot memory never goes into the card. The card says who someone is; memory says 
 1. **Noticed.** After each batch, the relationship-events call (section 2) can also report a possible change ("Bonnie praised Maddie, out of character"). It's written to the ledger with the message it came from, and the model doesn't see it.
 2. **Confirmed.** When the same development appears in at least 2 different scenes, it's confirmed and shows in the character's prompt as a short "how Bonnie has changed" line, so she starts acting on it before the card catches up.
 3. **Proposed at a milestone.** At a time skip, the end of a chapter, or when 3 or more changes are confirmed, the engine runs the same proposal step as `/evolve`. It uses the confirmed ledger entries as evidence instead of raw transcript, and checks the card's `arc.wont_change`.
-4. **Accepted.** You review it exactly like `/evolve`. Accepted edits go into the card's `changes` list (`by: engine`), and their ledger entries are marked as folded in, so the prompt doesn't say the same thing twice. Rejected ones are marked so they aren't proposed again unless new evidence appears.
+4. **Accepted.** You review it exactly like `/evolve`. Accepted edits become the playthrough's development (`character_arcs`, built), never the card file. Their ledger entries are marked as folded in, so the prompt doesn't say the same thing twice. Rejected ones are marked so they aren't proposed again unless new evidence appears.
 
-**Undo and the ledger.** Ledger entries and the "how they've changed" lines live in the database, tied to their messages, so `/undo` and `/retry` remove them (section 5). Only the accepted card edit, once written into the file, is outside undo.
+**Undo and the ledger.** Ledger entries, the "how they've changed" lines and accepted development all live in the database, tied to their messages, so `/undo` and `/retry` remove them (section 5). Only `/bake`, which you run on purpose, writes a playthrough's development into the card file.
 
-**Tentative commands:**
-- `/card <name>`: the card as the model sees it (your fields plus `changes`), with pinned items marked.
-- `/changes <name>`: the ledger, showing noticed, confirmed, proposed and folded-in changes, with the scenes behind each one.
+**Tentative command:** `/changes <name>`: the ledger, showing noticed, confirmed, proposed and folded-in changes, with the scenes behind each one. (`/card <name>` is built.)
 
 ---
 

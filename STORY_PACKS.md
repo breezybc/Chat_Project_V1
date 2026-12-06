@@ -185,7 +185,12 @@ A relationship entry sets where a relationship starts. The story moves it from t
 
 After each batch of replies, one model call labels what happened between people (helped, mocked, kept a secret, humiliated in public…), and the engine works out the changes. Characters who saw something happen in public change their view too, at half strength. Being won over fairly raises trust; being pressured into agreeing costs it. Each character's prompt gets a short "feelings right now" summary in words, never numbers. `/relationships [name]` shows the current state, and `/debug` shows each change as it happens. Only the AI characters' feelings are tracked, never yours.
 
-### Editing cards: inbox, changes, /add and /evolve
+### Editing cards: inbox, changes, /add, /bake and /evolve
+
+There are two layers:
+
+- **The card file** is the character as you designed them, and is where every playthrough starts. You change it with the inbox, `/add`, hand edits and `/bake`.
+- **A playthrough's version** of each character grows from what happens in that playthrough. You change it with `/evolve`, and it never touches the file (see below).
 
 Every card can have two extra keys. The fields you wrote stay as they are (the baseline), and edits are applied on top of them each time the pack loads:
 
@@ -224,22 +229,54 @@ Every card can have two extra keys. The fields you wrote stay as they are (the b
 
 | Key | Meaning |
 |---|---|
-| `by` | `user` for your changes, `engine` for ones from `/evolve`. **This is how your changes are marked.** |
+| `by` | `user` for your changes, `engine` for ones the engine wrote (a playthrough's changes taken in by `/bake`). **This is how your changes are marked.** |
 | `pinned` | Defaults to true for yours. `/evolve` can't reword or remove pinned text. Set it to `false` if you want the engine free to revise one |
 | `field` | `personality`, `speech_style`, `description`, `goals`, `values`, `fears`, `hard_lines`, `persuaded_by`, `secrets`, `knowledge`, or `relationships.<Name>` (that relationship's note; add `"trust": -2..2` to change trust too) |
 | `action` | `add` appends a sentence or list item; `replace` swaps `old` for `text`; `remove` deletes `old` |
 | `old` | For `replace` and `remove`: the exact text, as it currently reads in the card |
 | `reason`, `date`, `id` | A record of why and when, filled in for you |
 
+- **Only current changes are kept.** A new change that rewrites or removes text an earlier change put in updates that earlier entry (new text, author, reason and date) instead of being added after it. Removing text a change added deletes that entry. So each piece of text has at most one entry, showing its latest version.
 - **Writing a change by hand:** only `field` and `text` are needed, and it counts as yours.
-- **Taking a change back:** delete its entry and `/reload`. The baseline was never altered, so nothing else moves.
-- **Changes that no longer fit:** if you edit the baseline so a change's `old` text is gone, that change is skipped and the app prints a warning on load.
-
-**/evolve [name]** reviews the last 40 messages and suggests up to 3 updates per character (or only the one you name), each with the reason it saw in the story. You accept, edit or reject each one. It never changes `description`, `appearance` or your pinned text. It works best after a few scenes; with fewer than 20 messages it warns you that it may read too much into one scene.
+- **Taking a change back:** delete its entry and `/reload`. Your written fields weren't altered, so nothing else moves.
+- **Changes that no longer fit:** if you edit the written fields so a change's `old` text is gone, that change is skipped and the app prints a warning on load.
 
 **When edits take effect:** from the next message, in **every** conversation of this story, because they live in the card file. `/undo` doesn't remove them.
 
 The app also gives the edited card's size after each edit, and warns above about 4,500 characters.
+
+**"pinned"**: an optional top-level list of text `/evolve` may never reword or remove, on top of your pinned changes. You can add your own written sentences to it.
+
+**/bake <name>** folds the card's change list into its written fields, so the file reads as the character is now:
+
+- It shows each field before and after, and asks before writing.
+- It clears `changes`, keeps `inbox`, and moves the text of pinned changes into `"pinned"`, so `/evolve` still can't touch it.
+- What the model sees doesn't change.
+- If any change no longer fits, it stops and lists them, so nothing is dropped unseen.
+- The old file is saved as `<name>.json.bak`. Your original wording is then only in that backup and in git, so commit first if you want to keep it.
+
+**/bake <name> playthrough** also folds in how the character has developed in this playthrough. Every playthrough of the story then starts from that version, so use it only when you want that to be the official character.
+
+### How characters change in a playthrough: /evolve and milestones
+
+**/evolve [name]** reviews the story and suggests up to 3 changes per character (or only the one you name). You accept, edit or reject each one. It reads:
+
+- the last 40 messages;
+- the most important memories the character knows;
+- the card as you wrote it, so the character doesn't drift into someone blander.
+
+Each change must name what happened in the story to cause it. It never changes `description`, `appearance` or pinned text. With fewer than 20 messages of story, it warns that it may read too much into one scene.
+
+Accepted changes belong to **this playthrough only**:
+
+- They apply from the next message, on top of the card. If you later change the card, that still takes effect underneath.
+- Other playthroughs and the card file are unchanged.
+- They're tied to the newest message when you accepted them, so `/undo` of that turn, or `/retry` of that batch, takes them back. `/fork` copies them.
+- As in the card file, a later change to the same text updates the earlier entry instead of adding another.
+
+**Milestones.** At a time skip or the end of a chapter (when memory writes a chapter summary), the app offers a review after the batch finishes: answer `y` to run `/evolve` for everyone, or `n` to skip. It only offers once at least 20 messages have passed since the last review. `/milestones off` stops the offers for this conversation.
+
+**/card <name>** shows the character as they are in this playthrough, with pinned text marked, and lists this playthrough's changes and the reason for each.
 
 ## style.md
 

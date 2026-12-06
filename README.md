@@ -38,7 +38,10 @@ Your asterisks are your own narration, not the Narrator's. The **Narrator** is a
 | `/stories`, `/story <id\|title>` | List stories, or switch to one (resumes its latest conversation) |
 | `/reload` | Re-read the story packs after editing them, and sort any notes waiting in a card's `"inbox"` (you approve each one) |
 | `/add <name>: <note>` | Add something to a character card. The model files it into the right field; you accept, edit or reject it |
-| `/evolve [name]` | Suggest card updates from the recent story, each with a reason; you accept, edit or reject each one |
+| `/evolve [name]` | Suggest how characters have changed in this playthrough, each with a reason; you accept, edit or reject each one. Accepted changes apply to this playthrough only |
+| `/milestones [on\|off]` | Offer `/evolve` at time skips and chapter ends (on by default) |
+| `/card <name>` | Show a character as they are in this playthrough, and what has changed |
+| `/bake <name> [playthrough]` | Fold a card's change list into its written fields; with `playthrough`, this playthrough's changes too, so every playthrough starts from that version. Keeps a `.bak` copy |
 | `/threads` | List saved conversations |
 | `/new [name]` | Start a new conversation in this story (`/reset` does the same; old ones are kept) |
 | `/load <id>` | Switch to a saved conversation |
@@ -67,8 +70,9 @@ Prefix a message, `/continue` or `/retry` with `!think` to think for that turn o
 | `context_budget.py` | Fits the recent conversation into each prompt's token budget, so long stories don't overflow the model's context |
 | `scene_manager.py` | Extracts character locations and participation from each message |
 | `story_pack.py` | Loads and checks story packs from `stories/` |
-| `card_edits.py` | Character card edits: applies each card's `changes`, sorts its `inbox`, and drafts `/add` and `/evolve` proposals |
-| `storage.py` | SQLite tables for stories, characters, conversations, messages, memories and who knows them |
+| `card_edits.py` | Character card edits: applies each card's `changes` (keeping only current ones), sorts its `inbox`, drafts `/add` and `/evolve` proposals, and `/bake` |
+| `character_arcs.py` | How each character develops in one playthrough: `/evolve`'s accepted changes, applied on top of the card |
+| `storage.py` | SQLite tables for stories, characters, conversations, messages, memories and who knows them, and each playthrough's character changes |
 | `llm_client.py` | Ollama calls and token budgets |
 | `stories/` | Story packs: characters, plot, style and example turns |
 | `tools/live/` | Live checks that play short scenes against the real model (see its README) |

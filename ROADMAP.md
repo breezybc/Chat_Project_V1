@@ -19,7 +19,7 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 | Character files | Two files per character: a short card the model sees (`<name>.json`, at most about 3,000 characters) and author notes it never sees (`<name>.notes.md`). See [CHARACTER_FORMAT.md](CHARACTER_FORMAT.md). |
 | Relationships | Directed (A→B is separate from B→A) and multi-dimensional: trust, warmth, respect, optional attraction, familiarity, tension. The model labels what happened; Python does the arithmetic. Prompts get words, not numbers. Only the AI characters' views are tracked, never the user character's feelings. See [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). |
 | Who knows what | A character's prompt contains only memories and secrets that character witnessed or was told. |
-| Personality change | A card's written fields are its baseline and are never rewritten. Edits are stored as a `changes` list inside the card file and applied on load. Your own edits (from the `inbox` or `/add`) are pinned; engine edits (`/evolve`) need your approval and can't touch pinned text. Card edits apply to every conversation of the story and aren't removed by `/undo`; delete the entry and `/reload` to take one back. Mood, intentions and arc changes (Phase 4) sit on top, in per-message state. |
+| Personality change | Two layers. **The card file** is the character as you designed them, and every playthrough starts from it. Your edits (from the `inbox`, `/add` or by hand) are stored as a `changes` list inside the card, applied on load, and pinned. They apply to every conversation of the story and aren't removed by `/undo`. The list keeps only current changes: a change to text an earlier change put in updates that entry. The written fields are only rewritten by `/bake`, on your say-so. **A playthrough's development** comes from `/evolve`, on demand or offered at milestones (time skips, chapter ends). You accept, edit or reject each change. Accepted changes belong to that playthrough only, are tied to a message so `/undo` takes them back, and can't touch pinned text. Mood and intentions (Phase 4.4) will sit on top, in per-message state. |
 | Undo | Permanently deletes the last turn and everything derived from it: scene, decisions, relationships, character state and memories. No redo. **Rule:** derived state lives either in a snapshot column on the message row it followed, or in a row that references its newest source message `ON DELETE CASCADE`. |
 | Other history tools | `/retry` regenerates the last batch. `/fork` copies a conversation, and its derived state, into a new, independent one. No branching tree. |
 | Style examples | Original passages written in the target style. No copyrighted excerpts (the repo is public). |
@@ -27,7 +27,7 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 
 ## Status
 
-Phases 0, 1 and 2 are built, and so are Phase 3's decisions and persuasion. The Pitch Rivals pack (Bonnie, Maddie, Malik, Eric) plays live. Card editing is built: the card `inbox` and `changes` list, `/add` and `/evolve` (Phase 4.4). The card fields `appearance`, `under_stress` and `voice_lines` are loaded, an echo guard stops characters repeating each other's lines, and replies are cleaned up before they're saved (Phase 3, below). Phase 4.1 (context budget) and 4.2 (relationship state) are built (Dec 6), and so is 4.3 (memory, Dec 6).
+Phases 0, 1 and 2 are built, and so are Phase 3's decisions and persuasion. The Pitch Rivals pack (Bonnie, Maddie, Malik, Eric) plays live. Card editing is built: the card `inbox` and `changes` list, `/add` and `/bake`. So is character development per playthrough: `/evolve`, milestone reviews and `/card` (Phase 4.4, Dec 6). The card fields `appearance`, `under_stress` and `voice_lines` are loaded, an echo guard stops characters repeating each other's lines, and replies are cleaned up before they're saved (Phase 3, below). Phase 4.1 (context budget) and 4.2 (relationship state) are built (Dec 6), and so is 4.3 (memory, Dec 6).
 
 **Next, in order:**
 1. **Housekeeping** (below): fix the GitHub layout and recover the missing agency tests.
@@ -39,7 +39,7 @@ Phases 0, 1 and 2 are built, and so are Phase 3's decisions and persuasion. The 
 ## Housekeeping
 
 - **GitHub layout (checked Dec 5).** `pitch_rivals/` sits at the repo root on GitHub; it belongs at `stories/pitch_rivals/`, as it is locally. A fresh clone won't find the pack otherwise.
-- **Not on GitHub yet:** `LORE_PLACES.md`, `RELATIONSHIPS_AND_MEMORY.md`, `card_edits.py`, `tests/test_card_edits.py`, `tests/test_voice_and_echo.py`, `reply_cleanup.py`, `text_utils.py`, `tests/test_reply_cleanup.py`, `context_budget.py`, `relationships.py`, `tests/test_context_and_relationships.py`, `tests/test_supporting_cast.py`, `walk_ons.py`, `tests/test_walk_ons.py`, `memory.py`, `tests/test_memory.py`, `length_profiles.py`, `echo_guard.py`, `tools/live/`, and the Dec 5–6 changes to `main.py`, `story_pack.py`, `prompts.py`, `conversation.py`, `agency.py`, `storage.py`, `llm_client.py`, the tests, the cards and the docs.
+- **Not on GitHub yet:** `LORE_PLACES.md`, `RELATIONSHIPS_AND_MEMORY.md`, `card_edits.py`, `tests/test_card_edits.py`, `tests/test_voice_and_echo.py`, `reply_cleanup.py`, `text_utils.py`, `tests/test_reply_cleanup.py`, `context_budget.py`, `relationships.py`, `tests/test_context_and_relationships.py`, `tests/test_supporting_cast.py`, `walk_ons.py`, `tests/test_walk_ons.py`, `memory.py`, `tests/test_memory.py`, `character_arcs.py`, `tests/test_character_arcs.py`, `length_profiles.py`, `echo_guard.py`, `tools/live/`, and the Dec 5–6 changes to `main.py`, `story_pack.py`, `prompts.py`, `conversation.py`, `agency.py`, `storage.py`, `llm_client.py`, the tests, the cards and the docs.
 - **Remove `__pycache__/` from GitHub.** It's in `.gitignore` but was uploaded.
 - **Failing test: fixed (Dec 6).** `test_version_1_database_upgrades` now checks against `SCHEMA_VERSION` instead of a hard-coded number.
 - **Offline tests are offline again (Dec 6).** The engine tests weren't faking the agency call, so each run quietly called Ollama and took about two minutes. Now they fake it, and the whole suite (244 tests) runs in under a second.
@@ -210,21 +210,33 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
 - **Initiative** (moved from Phase 3): characters propose plans in the scene through the same decision check; off-scene they can act alone as a "Meanwhile…" beat or an off-screen scene, with a cap on solo actions. Hidden actions are known only to the characters who saw them (4.3).
 
 **Card edits (built Dec 5) ✅** Code in `card_edits.py`; format in [STORY_PACKS.md](STORY_PACKS.md).
-- Every card has an `"inbox"` (your notes, in your own words) and a `"changes"` list (small edits applied in order on top of the written fields at load time). The written fields are never rewritten. ✅
+- Every card has an `"inbox"` (your notes, in your own words) and a `"changes"` list (small edits applied in order on top of the written fields at load time). ✅
 - Each change records `by` (`user` or `engine`), `pinned`, `field` (a card field or `relationships.<Name>`), `action` (`add`, `replace` or `remove`), `old`, `text`, `reason` and `date`. A hand-written change needs only `field` and `text`, and counts as yours. ✅
 - Your changes are pinned: engine edits can't reword or remove them. A change that no longer fits (its old text is gone) is skipped with a warning on load. ✅
 - `/reload` (and startup) sorts each inbox: the model files every note into the right field in card style, flags duplicates and contradictions, and you choose accept, edit, reject or keep for later. ✅
 - `/add <name>: <note>` does the same for one note, without editing a file. ✅
-- `/evolve [name]` proposes up to 3 updates from the last 40 messages, each with a reason, never touching `description`, `appearance` or pinned text. You accept, edit or reject each one. ✅
 - Edits apply from the next message, in every conversation of the story. `/undo` doesn't remove them; delete the entry and `/reload`. ✅
 - Tests: `tests/test_card_edits.py`. ✅
 
+**Current changes only, `/bake`, and development per playthrough (built Dec 6) ✅** Code in `card_edits.py` and `character_arcs.py`; format in [STORY_PACKS.md](STORY_PACKS.md).
+- **The problem:** `/evolve` wrote into the card file, so one playthrough's events changed the characters in every other playthrough. Replacements also stacked on top of the changes they replaced, so the file stopped showing who the character is.
+- **Merging:** a change that rewrites or removes text an earlier change put in updates that entry in place. It's only used when it gives the same card as stacking would. ✅
+- **`/bake <name> [playthrough]`:** folds the change list (and, optionally, this playthrough's development) into the written fields, after showing each field before and after. It moves pinned text to a top-level `"pinned"` list, keeps a `.bak` copy, and refuses while a change no longer fits. ✅
+- **Development per playthrough:** `/evolve` now writes to a `character_arcs` table (schema version 6), never to the file. Each row is the character's whole current change list, tied to the newest message `ON DELETE CASCADE`, so `/undo` and `/retry` restore the earlier version and `/fork` copies it. ✅
+  - The profile dicts are updated in place, so the router, agency and relationships all see the new version.
+  - Pinned card text is protected.
+  - Text the card already has is skipped quietly.
+- **`/evolve`'s evidence:** the last 40 messages, the top 12 memories the character knows, and the card as written as an anchor against drift. Every change must name the event behind it. ✅
+- **Milestones:** a time skip or a chapter summary offers a review after the batch, at most once every 20 messages (`/milestones on|off`). ✅
+- **`/card <name>`:** the character as they are in this playthrough, with pinned text marked, plus this playthrough's changes. ✅
+- Tests: `tests/test_character_arcs.py` (25). Not tried live yet: the quality of `/evolve`'s proposals with memories and the anchor.
+
 **The automatic evolving system (tentative, not built).** Full description: [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md).
 - **Two lists:** a per-character change ledger (development backed by evidence) and plot memory (4.3). Plot facts never go into the card.
-- **Stages:** noticed (from the per-batch relationship-events call, hidden from the model) → confirmed (seen in 2 or more scenes; shown as a "how X has changed" line) → proposed at a milestone (time skip, end of a chapter, or 3 or more confirmed changes) → accepted into the card's `changes` list (`by: engine`) or rejected.
+- **Stages:** noticed (from the per-batch relationship-events call, hidden from the model) → confirmed (seen in 2 or more scenes; shown as a "how X has changed" line) → proposed at a milestone (time skip, end of a chapter, or 3 or more confirmed changes) → accepted into the playthrough's development (`character_arcs`, built) or rejected.
 - **Limits:** the optional card field `arc` (`can_change`, `wont_change`) bounds what can change. At most 3 confirmed changes are shown at once. Later: an accepted change can retire a hard line.
-- **Undo:** ledger entries live in the database tied to their messages, so `/undo` removes them; only an accepted card edit sits outside undo.
-- **Commands (tentative):** `/card <name>` shows the card as the model sees it, with pinned items marked. `/changes <name>` shows the ledger and the scenes behind each change.
+- **Undo:** ledger entries live in the database tied to their messages, so `/undo` removes them, as it removes accepted development. Only `/bake` writes into the card file.
+- **Command (tentative):** `/changes <name>` shows the ledger and the scenes behind each change. (`/card <name>` is built.)
 
 ### 4.5 World lore: places
 - `places.json` per pack (canonical name, aliases, parent place, summary, details). The index is always sent; the current place gets its full details; places mentioned recently get their summaries. About 1,000 characters at most. Alias matching in `scene_manager.py`. See [LORE_PLACES.md](LORE_PLACES.md).

@@ -30,7 +30,7 @@ import json
 import re
 from pathlib import Path
 
-from card_edits import effective_card
+from card_edits import effective_card, pinned_texts
 
 STORIES_DIR = Path(__file__).resolve().parent / "stories"
 NARRATOR_NAME = "Narrator"
@@ -214,6 +214,9 @@ def _load_character(path, warnings=None):
     if not isinstance(data, dict):
         raise StoryPackError(f"{path}: must be a JSON object.")
     # Apply the card's "changes" list on top of its written fields (see card_edits.py).
+    # Pinned text travels with the profile, so a playthrough's development
+    # (character_arcs.py) can't reword it either.
+    pinned = pinned_texts(data)
     data, card_warnings = effective_card(data)
     if warnings is not None:
         warnings.extend(f"{path.name}: {warning}" for warning in card_warnings)
@@ -237,6 +240,7 @@ def _load_character(path, warnings=None):
     profile["temperament"] = temperament.strip().lower()
     profile["relationships"] = _load_relationships(data.get("relationships"), path)
     profile["is_user"] = bool(data.get("is_user", False))
+    profile["pinned"] = pinned
     return profile
 
 

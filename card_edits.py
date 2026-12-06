@@ -22,10 +22,22 @@ A change looks like this:
 You can also write one by hand; only "field" and "text" are required, and a
 hand-written change counts as yours ("by": "user", pinned).
 
-The baseline fields are never rewritten, so deleting an entry from
-"changes" (then /reload) takes that change back. Changes live in the card
-file, so they apply to every conversation of the story and /undo doesn't
-remove them.
+The list holds only what is current. A new change that rewrites or removes
+text an earlier change put in is merged into that earlier entry instead of
+being stacked after it (`merge_change`), so each piece of text has at most
+one entry, and it shows the latest version.
+
+The baseline fields are only rewritten by /bake, which folds the change list
+into them (`bake_card`). Otherwise deleting an entry from "changes" (then
+/reload) takes that change back. Changes live in the card file, so they
+apply to every conversation of the story and /undo doesn't remove them.
+
+A card can also have a top-level "pinned" list: text that /evolve may never
+reword or remove. /bake moves the text of pinned changes there.
+
+How a character develops in one playthrough is not stored here: /evolve's
+accepted changes belong to that playthrough (see character_arcs.py), in the
+same change format, applied on top of the card.
 """
 
 import copy
@@ -100,9 +112,13 @@ def is_pinned(change):
 
 
 def pinned_texts(data):
-    return [
+    """Text /evolve may not touch: the card's "pinned" list, then the text of
+    every pinned change."""
+    pinned = [text for text in data.get("pinned") or [] if isinstance(text, str) and text.strip()]
+    return pinned + [
         change["text"] for change in data.get("changes") or []
-        if isinstance(change, dict) and is_pinned(change) and isinstance(change.get("text"), str)
+        if isinstance(change, dict) and is_pinned(change)
+        and isinstance(change.get("text"), str) and change["text"].strip()
     ]
 
 
@@ -204,18 +220,42 @@ def apply_change(data, change, protected=()):
         raise CardEditError(f"'{field}' can't be changed this way")
 
 
-def effective_card(data):
-    """The card with its change list applied. Returns (card, warnings).
-    Changes that no longer fit are skipped with a warning."""
-    card = copy.deepcopy(data)
-    changes = card.pop("changes", None) or []
-    card.pop("inbox", None)
+def already_applied(card, change):
+    """Whether `change` would change nothing because its result is already in
+    the card: its added text is there, or the text it replaces or removes is
+    gone and any new text is present. Used when one playthrough's changes are
+    applied on top of a card that already took them in (after /bake)."""
+    if not isinstance(change, dict):
+        return False
+    field = str(change.get("field", "")).strip()
+    current = _field_text(card, field)
+    action = str(change.get("action", "add")).strip().lower()
+    old = (change.get("old") or "").strip() if isinstance(change.get("old"), str) else ""
+    text = (change.get("text") or "").strip() if isinstance(change.get("text"), str) else ""
+    if action == "add":
+        return bool(text) and text in current
+    if action == "replace":
+        return bool(old) and old not in current and bool(text) and text in current
+    if action == "remove":
+        return bool(old) and old not in current
+    return False
+
+
+def apply_changes(base, changes, protected=(), lenient=False):
+    """`base` (a card dict, left untouched) with `changes` applied in order.
+    Returns (card, warnings). Changes that no longer fit are skipped with a
+    warning; with `lenient`, a change whose result is already in the card is
+    skipped silently. `protected` is text engine changes may not touch, on
+    top of the text of pinned changes earlier in the list."""
+    card = copy.deepcopy(base)
     warnings = []
     if not isinstance(changes, list):
         return card, ["'changes' must be a list; ignored."]
-    protected = []
+    protected = list(protected)
     for number, change in enumerate(changes, 1):
         label = change.get("id", number) if isinstance(change, dict) else number
+        if lenient and already_applied(card, change):
+            continue
         try:
             apply_change(card, change, protected)
         except CardEditError as error:
@@ -226,41 +266,134 @@ def effective_card(data):
     return card, warnings
 
 
+def baseline(data):
+    """The card's written fields: everything but its inbox, changes and pins."""
+    return {key: value for key, value in data.items() if key not in ("changes", "inbox", "pinned")}
+
+
+def effective_card(data):
+    """The card with its change list applied. Returns (card, warnings).
+    Changes that no longer fit are skipped with a warning."""
+    pinned = [text for text in data.get("pinned") or [] if isinstance(text, str)]
+    return apply_changes(baseline(data), data.get("changes") or [], pinned)
+
+
 def card_size(card):
     return len(json.dumps(card, ensure_ascii=False, indent=2))
 
 
 # ----- writing ---------------------------------------------------------------
 
+def make_entry(change, change_id, date):
+    """A change-list entry in the stored format, from an accepted proposal."""
+    by = change.get("by", "user")
+    entry = {
+        "id": change_id,
+        "by": by,
+        "pinned": change.get("pinned", by == "user"),
+        "field": change["field"],
+        "action": change.get("action", "add"),
+    }
+    if change.get("old"):
+        entry["old"] = change["old"]
+    entry["text"] = change.get("text", "")
+    if "trust" in change:
+        entry["trust"] = change["trust"]
+    if change.get("reason"):
+        entry["reason"] = change["reason"]
+    entry["date"] = date
+    return entry
+
+
+def next_change_id(changes):
+    return max([c.get("id", 0) for c in changes if isinstance(c, dict) and isinstance(c.get("id"), int)] + [0]) + 1
+
+
+def _merge_target(changes, entry):
+    """The index of the earlier entry whose text `entry` rewrites or removes,
+    or None."""
+    if entry["action"] not in ("replace", "remove") or not entry.get("old"):
+        return None
+    for index in range(len(changes) - 1, -1, -1):
+        earlier = changes[index]
+        if not isinstance(earlier, dict) or earlier.get("field") != entry["field"]:
+            continue
+        if earlier.get("action", "add") == "remove":
+            continue
+        if entry["old"] in (earlier.get("text") or ""):
+            return index
+    return None
+
+
+def _merged(changes, index, entry):
+    """`changes` with `entry` folded into the earlier entry at `index`."""
+    earlier = dict(changes[index])
+    if entry["by"] == "engine" and is_pinned(earlier):
+        return None  # your own change stays as you wrote it
+    text = earlier.get("text") or ""
+    new_text = _tidy(text.replace(entry["old"], entry["text"] if entry["action"] == "replace" else "", 1))
+    merged = list(changes)
+    if not new_text:
+        if earlier.get("action", "add") == "add":
+            del merged[index]  # added, then removed: nothing left to record
+            return merged
+        # It replaced written text and now that text goes altogether.
+        earlier["action"] = "remove"
+    earlier["text"] = new_text
+    for key in ("by", "pinned", "date"):
+        earlier[key] = entry[key]
+    if entry.get("reason"):
+        earlier["reason"] = entry["reason"]
+    if "trust" in entry:
+        earlier["trust"] = entry["trust"]
+    merged[index] = earlier
+    return merged
+
+
+def merge_change(base, changes, entry, protected=()):
+    """Add `entry` (from make_entry) to a change list on top of `base`.
+
+    When the entry rewrites or removes text that an earlier entry put in, the
+    earlier entry is updated in place (new text, author, reason and date)
+    instead, so out-of-date changes don't pile up. The merge is only used if
+    it gives exactly the same card as stacking would; otherwise the entry is
+    appended. Returns (changes, id of the entry that holds the change)."""
+    stacked = list(changes) + [entry]
+    index = _merge_target(changes, entry)
+    if index is None:
+        return stacked, entry["id"]
+    merged = _merged(changes, index, entry)
+    if merged is None:
+        return stacked, entry["id"]
+    expected, _ = apply_changes(base, stacked, protected)
+    result, warnings = apply_changes(base, merged, protected)
+    if warnings or result != expected:
+        return stacked, entry["id"]
+    if len(merged) < len(changes):
+        return merged, None  # it cancelled out the earlier change
+    return merged, changes[index].get("id", entry["id"])
+
+
+def write_card(path, data):
+    Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def record_changes(path, changes, consumed_notes=(), today=None):
-    """Append accepted changes to a card file and take handled notes out of
-    its inbox. Returns the ids given to the new changes."""
+    """Save accepted changes in a card file and take handled notes out of its
+    inbox. A change to text an earlier change put in updates that entry
+    (merge_change). Returns the ids of the entries that hold the changes
+    (None for a change that cancelled out an earlier one)."""
     path = Path(path)
     data = read_card(path)
-    existing = data.get("changes") or []
-    next_id = max([c.get("id", 0) for c in existing if isinstance(c.get("id"), int)] + [0]) + 1
+    existing = [c for c in data.get("changes") or []]
+    base = baseline(data)
+    pins = [text for text in data.get("pinned") or [] if isinstance(text, str)]
     date = (today or datetime.date.today()).isoformat()
     ids = []
     for change in changes:
-        by = change.get("by", "user")
-        entry = {
-            "id": next_id,
-            "by": by,
-            "pinned": change.get("pinned", by == "user"),
-            "field": change["field"],
-            "action": change.get("action", "add"),
-        }
-        if change.get("old"):
-            entry["old"] = change["old"]
-        entry["text"] = change.get("text", "")
-        if "trust" in change:
-            entry["trust"] = change["trust"]
-        if change.get("reason"):
-            entry["reason"] = change["reason"]
-        entry["date"] = date
-        existing.append(entry)
-        ids.append(next_id)
-        next_id += 1
+        entry = make_entry(change, next_change_id(existing), date)
+        existing, kept = merge_change(base, existing, entry, pins)
+        ids.append(kept)
 
     inbox = inbox_notes(data)
     for note in consumed_notes:
@@ -268,8 +401,84 @@ def record_changes(path, changes, consumed_notes=(), today=None):
             inbox.remove(note)
     data["inbox"] = inbox
     data["changes"] = existing
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_card(path, data)
     return ids
+
+
+# ----- /bake -----------------------------------------------------------------
+
+def _all_text(card):
+    parts = []
+    for key, value in card.items():
+        if isinstance(value, str):
+            parts.append(value)
+        elif isinstance(value, list):
+            parts.extend(item for item in value if isinstance(item, str))
+        elif key == "relationships" and isinstance(value, dict):
+            parts.extend(entry.get("note", "") for entry in value.values() if isinstance(entry, dict))
+    return "\n".join(parts)
+
+
+def bake_card(data, extra_changes=()):
+    """Fold a card's change list into its written fields, so the file reads
+    as the character is now. `extra_changes` (one playthrough's development,
+    from character_arcs.py) are folded in on top.
+
+    Returns (baked card data, differences), where differences lists
+    (field, before, after) for each field that changed. Raises CardEditError
+    if any change no longer fits, so nothing is dropped unseen. Pinned text
+    that is still in the card moves to the top-level "pinned" list, so /evolve
+    still can't touch it. The inbox is kept."""
+    card, warnings = effective_card(data)
+    pins = pinned_texts(data)
+    if extra_changes:
+        card, more = apply_changes(card, list(extra_changes), pins, lenient=True)
+        warnings += [f"playthrough {warning}" for warning in more]
+        pins += [c["text"] for c in extra_changes if is_pinned(c) and c.get("text")]
+    if warnings:
+        raise CardEditError("fix or delete these first: " + " ".join(warnings))
+
+    everything = _all_text(card)
+    kept_pins = []
+    for text in pins:
+        if text.strip() and text in everything and text not in kept_pins:
+            kept_pins.append(text)
+
+    baked = {}
+    for key, value in data.items():
+        if key == "changes":
+            baked[key] = []
+        elif key == "inbox":
+            baked[key] = value
+        elif key == "pinned":
+            continue
+        elif key in card:
+            baked[key] = card[key]
+    for key, value in card.items():
+        baked.setdefault(key, value)
+    baked.setdefault("inbox", [])
+    baked.setdefault("changes", [])
+    if kept_pins:
+        baked["pinned"] = kept_pins
+
+    differences = []
+    for key, after in card.items():
+        before = data.get(key)
+        if key == "relationships" and isinstance(after, dict):
+            before = before if isinstance(before, dict) else {}
+            for name, entry in after.items():
+                if before.get(name) != entry:
+                    differences.append((
+                        f"relationships.{name}",
+                        (before.get(name) or {}).get("note", ""),
+                        entry.get("note", "") + (
+                            f" (trust {entry.get('trust')})"
+                            if (before.get(name) or {}).get("trust") != entry.get("trust") else ""
+                        ),
+                    ))
+        elif before != after:
+            differences.append((key, before, after))
+    return baked, differences
 
 
 # ----- model calls -----------------------------------------------------------
@@ -435,8 +644,12 @@ FIELDS YOU MAY CHANGE:
 RULES:
 - Suggest 0 to {MAX_EVOLVE_CHANGES} changes. Only for real development shown by what the character
   said or did, ideally more than once. One mood or one scene is not enough.
+- Every change must come from something that happened in this story: what the
+  character did, or what someone did to them or with them. "reason" names it.
 - Keep their voice, edge and contradictions. Never make them nicer, blander or
-  more generic than the evidence shows.
+  more generic than the evidence shows. If ORIGINAL CARD is given, that is the
+  character as the author wrote them: change who they are only as far as the
+  story has earned, and keep the voice and the edge.
 - Prefer replacing one sentence or item over adding new ones.
 - Never change, reword or remove anything listed under PINNED.
 - For "replace" and "remove", copy the existing text exactly into "old".
@@ -456,19 +669,31 @@ def render_transcript(messages):
     )
 
 
-def propose_evolution(card, protected, messages, cast_names=(), ask=None):
+def propose_evolution(card, protected, messages, cast_names=(), ask=None, *,
+                      original=None, memories=()):
     """Ask the model for evidence-based card updates from recent messages.
+    `card` is the character as they are now; `original`, if it differs, is
+    the card as written, shown as an anchor against drift. `memories` are
+    lines the character remembers from earlier in the story (memory.py).
     Returns proposals with field, action, old, text, reason and problem."""
     ask = ask or _ask_model
-    others = [name for name in cast_names if name != card.get("name")]
+    name = card.get("name", "")
+    others = [other for other in cast_names if other != name]
     pinned = "\n".join(f"- {text}" for text in protected) or "(none)"
-    prompt = (
-        f"CHARACTER: {card.get('name', '')}\n"
-        f"OTHER CHARACTERS: {', '.join(others) or 'none'}\n\n"
-        f"CURRENT CARD:\n{_card_view(card)}\n\n"
-        f"PINNED (the author's own changes; never alter these):\n{pinned}\n\n"
-        f"RECENT STORY:\n{render_transcript(messages[-EVOLVE_MESSAGES:])}"
-    )
+    sections = [
+        f"CHARACTER: {name}\nOTHER CHARACTERS: {', '.join(others) or 'none'}",
+    ]
+    if original is not None and _card_view(original) != _card_view(card):
+        sections.append(f"ORIGINAL CARD (as the author wrote {name}):\n{_card_view(original)}")
+    sections += [
+        f"CURRENT CARD:\n{_card_view(card)}",
+        f"PINNED (the author's own changes; never alter these):\n{pinned}",
+    ]
+    if memories:
+        sections.append(f"WHAT {name.upper()} REMEMBERS FROM EARLIER:\n"
+                        + "\n".join(f"- {line}" for line in memories))
+    sections.append(f"RECENT STORY:\n{render_transcript(messages[-EVOLVE_MESSAGES:])}")
+    prompt = "\n\n".join(sections)
     reply = _json_object(ask(EVOLVE_SYSTEM, prompt))
     allowed = tuple(f for f in SORT_FIELDS if f not in ENGINE_LOCKED_FIELDS)
     proposals = []

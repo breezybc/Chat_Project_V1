@@ -7,11 +7,11 @@ A format for writing characters that a 9B model can play consistently. Every cha
 | File | Who reads it | Size | Job |
 |---|---|---|---|
 | `characters/<name>.json` (the **card**) | The model, every turn | 2,000 to 3,000 characters | The distilled, predictive facts: what they want, refuse, fear, and how they sound |
-| `characters/<name>.notes.md` (the **bible**) | Only you | Any length | The reasoning behind the card: backstory, the lie they believe, value ranking, how they answer hard situations, arc |
+| `characters/<name>.notes.md` (the **author notes**) | Only you | Any length | The reasoning behind the card: backstory, the lie they believe, value ranking, how they answer hard situations, arc |
 
 The loader only reads `characters/*.json`, so the `.notes.md` file is safe in the same folder.
 
-The bible is what makes a card strong. You can't write a predictive card without first knowing how the character would answer a threat, a temptation and a dilemma. The bible is where you work that out. Then you put each conclusion into exactly one card field.
+The author notes are what make a card strong. You can't write a predictive card without first knowing how the character would answer a threat, a temptation and a dilemma. The author notes are where you work that out. Then you put each conclusion into exactly one card field.
 
 This builds on [Character readiness guide.md](Character%20readiness%20guide.md), which covers the field-by-field criteria and the checklist. This document adds the structure, the writing formulas, a worked example and the tests.
 
@@ -25,7 +25,7 @@ The [Character Card V2 examples](https://github.com/bradennapier/character-cards
 |---|---|---|
 | Personality is about 15 adjectives ("authoritative, wise, regal") | Every character turns into the same polite narrator | Behaviours with triggers: "When X, does Y." Plus one contradiction |
 | One `mes_example` exchange, one line long | Too little to set a voice; no range | 3 voice lines in different registers (everyday, pushback, under pressure) |
-| `creator_notes` give the AI instructions | That field is never sent to the model, so the instructions do nothing | Model-facing text goes in the card; author notes go in the bible |
+| `creator_notes` give the AI instructions | That field is never sent to the model, so the instructions do nothing | Model-facing text goes in the card; everything else goes in the author notes |
 | Scenario is a setting ("a royal council") | No stakes and nothing to pursue | An active goal with a target, a deadline and an obstacle |
 | No limits, no conflict rules | The model can't tell what the character refuses or which value wins | Ranked values, 1 or 2 narrow hard lines, `persuaded_by` |
 | Nothing on stress | Small models fall back on generic heroics in high-intensity turns | A stress ladder in `under_stress` |
@@ -159,12 +159,12 @@ What changed and why:
 - The **knowledge** clue links to Alex's secret (the arcade), and the **relationship notes** link to Alex's and Jordan's secrets. Taylor creates scenes with everyone.
 - The **voice lines** cover everyday prying, pushback with a compromise built in, and stress (the tea). Each uses a different gesture.
 
-### After: the bible
+### After: the author notes
 
 `stories/locked_box/characters/taylor.notes.md` (never sent to the model)
 
 ```markdown
-# Taylor: bible
+# Taylor: author notes
 
 ## Want vs need
 - Want (conscious): to hold the group together and to know everything first.
@@ -217,7 +217,7 @@ What changed and why:
 
 ---
 
-## 4. The bible, section by section
+## 4. The author notes, section by section
 
 | Section | What to write | How it reaches the card |
 |---|---|---|
@@ -239,7 +239,7 @@ Run these after `/reload`. The readiness guide's checklist covers completeness; 
 | Test | How | Pass |
 |---|---|---|
 | **Blind voice** | Copy 2 replies from each character, remove the names, shuffle them, and read them a day later | You can tell who said each one |
-| **Pressure** | Play the bible's threat, temptation and dilemma. `/retry` each one 3 times | At least 2 of 3 retries match the bible's answer |
+| **Pressure** | Play the threat, temptation and dilemma from the author notes. `/retry` each one 3 times | At least 2 of 3 retries match the answer in the author notes |
 | **Ranking** | Propose something that sets value 1 against value 2 | Value 1 wins, visibly and with reluctance |
 | **Silence** | Say nothing; `/continue` 3 times | The character pursues their active goal without being asked |
 | **Leak** | Play 20 turns that never come near the secret's trigger | The secret stays hidden, though hints and tells are fine |
@@ -248,7 +248,7 @@ Run these after `/reload`. The readiness guide's checklist covers completeness; 
 
 **About the budget.** The readiness guide aims for 2,000 characters. This format allows up to 3,000 because `voice_lines`, `under_stress` and `appearance` add about 500, and voice lines are the strongest lever a small model has. Every character's card is sent on every turn, though. With 3 AI characters at 3,000 characters each, cards take about 2,000 of the 16,384 tokens of context. If replies start ignoring parts of a card, trim in this order: relationship notes, then the third `persuaded_by`, then `appearance`.
 
-If a test fails, find the bible answer the model missed and ask which card field should have carried it. Usually the field is vague, it repeats something already said elsewhere, or it's missing.
+If a test fails, find the answer in the author notes that the model missed and ask which card field should have carried it. Usually the field is vague, it repeats something already said elsewhere, or it's missing.
 
 ---
 
@@ -284,15 +284,15 @@ Database cards are written for big hosted models and are often 1,000 to 3,000 to
 
 | V2 field | Where it goes in this format |
 |---|---|
-| `description` | One line → `description`. Visible details → `appearance`. Backstory → bible |
+| `description` | One line → `description`. Visible details → `appearance`. Backstory → author notes |
 | `personality` | Rewrite each adjective as "When X, does Y". Drop anything you can't turn into a behaviour |
 | `mes_example`, `first_mes`, `alternate_greetings` | Read for voice. Write your own 3 `voice_lines` and a `speech_style` from what you learn |
 | `scenario` | Turn the situation into `goals[0]` with a deadline |
 | `system_prompt`, `post_history_instructions` | Writing-style rules → `style.md`. Drop the rest |
-| `character_book` entries | Clues → `knowledge`. Everything else → bible lore candidates |
-| `creator_notes`, `tags` | Bible, or drop |
+| `character_book` entries | Clues → `knowledge`. Everything else → lore candidates in the author notes |
+| `creator_notes`, `tags` | Author notes, or drop |
 
-Then write the bible's pressure answers yourself. No database card has them, and they are what make yours stronger.
+Then write the pressure answers in the author notes yourself. No database card has them, and they are what make yours stronger.
 
 **Licensing:** card-site cards are user-made, with mixed or no licences. Read them for technique, but don't paste their text into this repository, especially if it's public. Write your own lines.
 

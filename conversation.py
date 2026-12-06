@@ -1,5 +1,7 @@
+import copy
 from contextlib import contextmanager
 
+import character_arcs
 import context_budget
 
 from agency import Agency, stance
@@ -78,6 +80,9 @@ class Conversation:
     - "cleanup":      {"speaker", "narration", "removed"} unmarked narration
                       was separated from speech ("narration" is a count), or
                       lines given to other characters were dropped
+    - "milestone":    {"reason"} a natural break (a time skip, a chapter
+                      summary): a good moment to review how the characters
+                      have changed (/evolve). Only offered; nothing changes
     - "decision":     {"routine", "decisions", "softened", "withdrawn"} the
                       decision check's result for a user message (for debugging;
                       "decisions" lists {"id", "summary", "significance",
@@ -100,8 +105,14 @@ class Conversation:
         story = store.load_story(thread["story_id"])
         story["settings"] = story_settings(story["settings"])
         self.story = story
-        self.characters = story["characters"]           # the AI characters' card profiles
+        # The AI characters as they are in this playthrough: their cards plus
+        # how they've developed here (character_arcs.py). The cards as
+        # written stay in `card_profiles`. Everything below shares these
+        # dicts, which _apply_arcs updates in place.
+        self.characters = story["characters"]
+        self.card_profiles = {profile["name"]: copy.deepcopy(profile) for profile in self.characters}
         self.character_names = [profile["name"] for profile in self.characters]
+        self.arc_warnings = []
         self.user_character = story["user_character"]
 
         settings = thread["settings"]
@@ -111,6 +122,10 @@ class Conversation:
             self.length_mode = "auto"
         # None means "follow the story's setting".
         self._narrator_override = settings.get("narrator")
+        # Offer a character review at milestones, and how many messages the
+        # story had at the last review (so the offer doesn't come too often).
+        self.milestones = bool(settings.get("milestones", True))
+        self.last_review = int(settings.get("last_review", 0))
 
         self.turn_router = TurnRouter(self.characters)
         self.scene_manager = SceneManager(
@@ -143,6 +158,7 @@ class Conversation:
 
     def _restore_scene_from_history(self):
         """Scene and decision state as they stood after the latest message."""
+        self._apply_arcs()
         if self.history:
             self.scene_manager.restore(self.history[-1]["scene_state"])
             self.agency.restore(self.history[-1].get("agency_state"))
@@ -153,6 +169,70 @@ class Conversation:
             self.agency.reset()
             self.relationships.reset()
         self.memory.restore(self.history)
+
+    def _apply_arcs(self):
+        """Put this playthrough's character development on top of the cards.
+        The profile dicts are updated in place, so the router, agency and
+        relationships see the same version."""
+        arcs = self.store.load_arcs(self.thread_id)
+        self.arc_warnings = []
+        for profile in self.characters:
+            name = profile["name"]
+            changes = arcs.get(name, {}).get("changes") or []
+            evolved, warnings = character_arcs.evolve_profile(self.card_profiles[name], changes)
+            self.arc_warnings += [f"{name}: {warning}" for warning in warnings]
+            profile.clear()
+            profile.update(evolved)
+        self.turn_router.goals = {
+            profile["name"]: list(profile.get("goals") or []) for profile in self.characters
+        }
+
+    # ----- character development (character_arcs.py) -------------------------
+
+    def card_profile(self, name):
+        """`name` as the card describes them, before this playthrough."""
+        return self.card_profiles[name]
+
+    def profile(self, name):
+        """`name` as they are now, in this playthrough."""
+        return next(profile for profile in self.characters if profile["name"] == name)
+
+    def arc_changes(self, name):
+        return self.store.load_arcs(self.thread_id).get(name, {}).get("changes") or []
+
+    def remembered(self, name):
+        """What `name` remembers, for /evolve (empty if memory is off)."""
+        if not self.remember:
+            return []
+        return character_arcs.remembered_lines(self.store.load_memories(self.thread_id), name)
+
+    def accept_arc_changes(self, name, accepted):
+        """Make accepted /evolve changes part of `name` in this playthrough,
+        from the next message on. They hang off the newest message, so undo
+        takes them back with it. Returns the character's new change list."""
+        if not self.history:
+            raise ValueError("There is no story yet for a character to change in.")
+        with self._atomic():
+            changes = character_arcs.add_changes(
+                self.card_profiles[name], self.arc_changes(name), accepted)
+            self.store.save_arc(self.thread_id, name, changes, self.history[-1]["id"])
+            self._apply_arcs()
+        return changes
+
+    @property
+    def messages_since_review(self):
+        return max(0, len(self.history) - self.last_review)
+
+    def mark_reviewed(self):
+        self.last_review = len(self.history)
+        self._save_settings()
+
+    def set_milestones(self, enabled):
+        self.milestones = bool(enabled)
+        self._save_settings()
+
+    def _milestone(self, reason):
+        self._emit("milestone", reason=reason)
 
     @contextmanager
     def _atomic(self):
@@ -168,7 +248,12 @@ class Conversation:
             self.on_event({"type": event_type, **data})
 
     def _save_settings(self):
-        settings = {"thinking": self.thinking, "length_mode": self.length_mode}
+        settings = {
+            "thinking": self.thinking,
+            "length_mode": self.length_mode,
+            "milestones": self.milestones,
+            "last_review": self.last_review,
+        }
         if self._narrator_override is not None:
             settings["narrator"] = self._narrator_override
         self.store.update_thread_settings(self.thread_id, settings)
@@ -778,6 +863,8 @@ class Conversation:
         report = self.memory.update(self.history, self.scene_manager.same_place, generate_memory_response)
         if any(report.values()):
             self._emit("memory", **report)
+        if report.get("summary"):
+            self._milestone("the end of a chapter")
 
     def _update_relationships(self, turn, batch, include_user=False, focus_location=None):
         """Label and apply what happened between people in one batch (see
@@ -812,6 +899,7 @@ class Conversation:
         self.memory.advance(days)
         if self.track_relationships:
             self.relationships.advance(days=days)
+        self._milestone(f"a time skip to day {self.memory.day + 1}")
 
     def _check_decisions(self, segments, turn):
         """Run the decision check on a user message. Returns the characters

@@ -6,21 +6,24 @@ turns typed commands into engine calls. A web UI can replace this file.
 
 import logging
 import os
+import shutil
 
 from agency import LEVEL_NAMES
 from card_edits import (
     CARD_SIZE_GUIDE,
     EVOLVE_MIN_MESSAGES,
     CardEditError,
+    bake_card,
     card_size,
     effective_card,
     inbox_notes,
-    pinned_texts,
     propose_evolution,
     read_card,
     record_changes,
     sort_notes,
+    write_card,
 )
+from character_arcs import describe_changes
 from conversation import Conversation
 from length_profiles import LENGTH_MODES
 from storage import DEFAULT_DB_PATH, Store
@@ -52,7 +55,13 @@ Commands:
 /fork [turn]      - copy this conversation (optionally only up to a turn) and switch to it
 /reload           - re-read the story packs, and sort any notes in the cards' "inbox"
 /add <name>: <note> - add something to a character card; you approve where it goes
-/evolve [name]    - suggest card updates from the recent story; you approve each one
+/evolve [name]    - suggest how characters have changed in this playthrough; you
+                    accept, edit or reject each change (it applies here only)
+/milestones [on|off] - offer /evolve at time skips and chapter ends
+/card <name>      - show a character as they are in this playthrough, and what changed
+/bake <name> [playthrough] - fold a card's changes into its written fields; with
+                    "playthrough", this playthrough's changes too (every
+                    playthrough then starts from that version)
 /debug            - show why the router picks each speaker, each decision check,
                     relationship events and changes, new memories, and each fix to a reply
 /help             - show this list
@@ -81,10 +90,13 @@ class Renderer:
 
     def __init__(self):
         self.debug = False
+        self.milestone = None  # the latest milestone, until it's offered
 
     def __call__(self, event):
         kind = event["type"]
-        if kind == "message":
+        if kind == "milestone":
+            self.milestone = event["reason"]
+        elif kind == "message":
             print_segments(event["speaker"], event["segments"])
         elif kind == "route":
             if self.debug:
@@ -208,6 +220,8 @@ def open_conversation(store, thread_id, renderer, quiet=False):
     elif conversation.story.get("premise"):
         print(f"\n{conversation.story['premise']}")
     print_settings(conversation)
+    for warning in conversation.arc_warnings:
+        print(f"\n[Playthrough change warning: {warning}]")
     return conversation
 
 
@@ -375,14 +389,17 @@ def handle_add(packs, conversation, argument):
     return save_card_changes(card_name, path, accepted) if accepted else False
 
 
-def handle_evolve(packs, conversation, argument):
-    """/evolve [name]. Returns True if a card changed."""
+def find_character(conversation, name):
+    """An AI character's name in this story, matched case-insensitively."""
+    wanted = name.strip().casefold()
+    return next((n for n in conversation.character_names if n.casefold() == wanted), None)
+
+
+def handle_evolve(conversation, argument):
+    """/evolve [name]: changes to the characters in this playthrough only.
+    Returns True if anyone changed."""
     if not conversation.history:
         print("\nThere is no story yet to learn from.")
-        return False
-    pack = find_pack(packs, conversation)
-    if pack is None:
-        print("\nThis story's pack isn't loaded; try /reload.")
         return False
     if len(conversation.history) < EVOLVE_MIN_MESSAGES:
         print(
@@ -390,29 +407,32 @@ def handle_evolve(packs, conversation, argument):
             "Suggestions may read too much into a single scene; reject anything that isn't earned.]"
         )
     if argument:
-        card_name, _ = find_card(pack, argument)
-        if not card_name:
-            print(f"\nNo character called '{argument}' in this story.")
+        name = find_character(conversation, argument)
+        if not name:
+            print(f"\nNo AI character called '{argument}' in this story.")
             return False
-        names = [card_name]
+        names = [name]
     else:
-        names = [c["name"] for c in pack["characters"]]
+        names = list(conversation.character_names)
     changed = False
     for name in names:
         try:
-            changed = evolve_one(pack, conversation, name) or changed
+            changed = evolve_one(conversation, name) or changed
         except KeyboardInterrupt:
             print(f"\n[Stopped. Nothing more was saved for {name}.]")
             break
+    conversation.mark_reviewed()
     return changed
 
 
-def evolve_one(pack, conversation, name):
-    path = pack["card_files"][name]
-    data = read_card(path)
-    print(f"\n[Reviewing the recent story for changes to {name}...]")
+def evolve_one(conversation, name):
+    card = conversation.card_profile(name)
+    current = conversation.profile(name)
+    cast = conversation.character_names + [conversation.user_character["name"]]
+    print(f"\n[Reviewing the story for changes to {name}...]")
     proposals = propose_evolution(
-        effective_card(data)[0], pinned_texts(data), conversation.history, cast_names(pack)
+        current, card.get("pinned") or [], conversation.history, cast,
+        original=card, memories=conversation.remembered(name),
     )
     usable = [p for p in proposals if not p["problem"]]
     for proposal in proposals:
@@ -432,7 +452,110 @@ def evolve_one(pack, conversation, name):
         if choice == "e":
             edit_texts([proposal])
         accepted.append({**proposal, "by": "engine", "pinned": False})
-    return save_card_changes(name, path, accepted)
+    if not accepted:
+        return False
+    conversation.accept_arc_changes(name, accepted)
+    print(
+        f"\n[{name} has changed in this playthrough, from the next message on. "
+        "/undo of your last turn takes it back; other playthroughs and the card "
+        f"file are unchanged. /card {name} shows the result.]"
+    )
+    return True
+
+
+def offer_milestone(conversation, renderer):
+    """After a turn that reached a milestone, offer a character review."""
+    reason, renderer.milestone = renderer.milestone, None
+    if not reason or not conversation.milestones:
+        return
+    if conversation.messages_since_review < EVOLVE_MIN_MESSAGES:
+        return
+    print(f"\n[Milestone: {reason}. A good moment to see how the characters have changed.]")
+    try:
+        choice = ask_choice("Review now? (y)es, (n)ot now", ["y", "n"], "y")
+    except (EOFError, KeyboardInterrupt):
+        choice = "n"
+    if choice == "y":
+        run_engine_action(lambda: handle_evolve(conversation, ""))
+    else:
+        conversation.mark_reviewed()
+        print("[Skipped. /evolve any time; /milestones off stops these offers.]")
+
+
+def show_card(conversation, argument):
+    """/card <name>: the character as they are in this playthrough."""
+    name = find_character(conversation, argument) if argument else None
+    if not name:
+        print(f"\nUsage: /card <name>  ({', '.join(conversation.character_names)})")
+        return
+    profile = conversation.profile(name)
+    pinned = profile.get("pinned") or []
+
+    def mark(text):
+        return f"{text}  [pinned]" if any(p and p in text for p in pinned) else text
+
+    print(f"\n{name}, as they are in this playthrough:")
+    for field in ("description", "appearance", "personality", "under_stress", "speech_style"):
+        if profile.get(field):
+            print(f"  {field}: {mark(profile[field])}")
+    for field in ("voice_lines", "goals", "values", "fears", "hard_lines", "persuaded_by",
+                  "secrets", "knowledge"):
+        if profile.get(field):
+            print(f"  {field}:")
+            for item in profile[field]:
+                print(f"    - {mark(item)}")
+    for other, entry in (profile.get("relationships") or {}).items():
+        if entry.get("note"):
+            print(f"  relationships.{other}: {mark(entry['note'])}")
+    changes = conversation.arc_changes(name)
+    if changes:
+        print(f"\nChanged in this playthrough ({plural(len(changes), 'change')}):")
+        for line in describe_changes(changes):
+            print(line)
+    else:
+        print("\n[No changes in this playthrough yet.]")
+
+
+def handle_bake(packs, conversation, argument):
+    """/bake <name> [playthrough]. Returns True if the card file changed."""
+    words = argument.split()
+    with_playthrough = bool(words) and words[-1].lower() == "playthrough"
+    name_text = " ".join(words[:-1] if with_playthrough else words)
+    pack = find_pack(packs, conversation)
+    card_name, path = find_card(pack, name_text) if pack and name_text else (None, None)
+    if not card_name:
+        print("\nUsage: /bake <name> [playthrough]")
+        return False
+    if with_playthrough and card_name not in conversation.character_names:
+        print(f"\n{card_name} is your character; only AI characters change in a playthrough.")
+        return False
+    data = read_card(path)
+    extra = conversation.arc_changes(card_name) if with_playthrough else []
+    try:
+        baked, differences = bake_card(data, extra)
+    except CardEditError as error:
+        print(f"\n[Can't bake {card_name}: {error}]")
+        return False
+    if not differences and not data.get("changes"):
+        print(f"\n[{card_name}'s card has nothing to bake.]")
+        return False
+    print(f"\n{card_name}: the written fields will become:")
+    for field, before, after in differences:
+        print(f"  {field}")
+        print(f"    was: {before}")
+        print(f"    now: {after}")
+    print(
+        f"\nThis rewrites {path.name}: its change list is cleared and its pinned text moves "
+        f"to \"pinned\". Every playthrough of {conversation.story['title']} starts from this "
+        f"version. The old file is kept as {path.name}.bak."
+    )
+    if ask_choice("Bake? (y)es, (n)o", ["y", "n"], "n") != "y":
+        print("[Nothing changed.]")
+        return False
+    shutil.copyfile(path, path.with_name(path.name + ".bak"))
+    write_card(path, baked)
+    print(f"\n[Baked {card_name} into {path.name}.]")
+    return True
 
 
 def run_engine_action(action):
@@ -536,7 +659,9 @@ def main():
         argument = argument.strip()
 
         if not command.startswith("/"):
-            run_engine_action(lambda: conversation.user_message(user_input, think_once=think_once))
+            if run_engine_action(lambda: conversation.user_message(user_input, think_once=think_once)):
+                offer_milestone(conversation, renderer)
+            renderer.milestone = None
             continue
 
         if command == "/quit":
@@ -552,9 +677,13 @@ def main():
             )
             if result is False:
                 print("\nThere is no conversation to continue yet.")
+            elif result:
+                offer_milestone(conversation, renderer)
+            renderer.milestone = None
         elif command == "/retry":
             if run_engine_action(lambda: conversation.retry(think_once=think_once)) is False:
                 print("\nThere is nothing to retry yet.")
+            renderer.milestone = None
         elif command == "/undo":
             if conversation.undo_last_turn():
                 print(f"\nLast turn permanently deleted. Now at turn {conversation.current_turn}.")
@@ -615,11 +744,22 @@ def main():
             packs = sync_packs(store)
             print(f"\n[Reloaded {plural(len(packs), 'story pack')}.]")
             conversation = open_conversation(store, conversation.thread_id, renderer)
-        elif command in ("/add", "/evolve"):
-            handler = handle_add if command == "/add" else handle_evolve
+        elif command in ("/add", "/bake"):
+            handler = handle_add if command == "/add" else handle_bake
             if run_engine_action(lambda: handler(packs, conversation, argument)):
                 packs = sync_packs(store, review_inbox=False)
                 conversation = open_conversation(store, conversation.thread_id, renderer, quiet=True)
+        elif command == "/evolve":
+            run_engine_action(lambda: handle_evolve(conversation, argument))
+        elif command == "/card":
+            show_card(conversation, argument)
+        elif command == "/milestones":
+            value = parse_toggle(argument.lower(), conversation.milestones)
+            if value is None:
+                print("\nUsage: /milestones [on|off]")
+            else:
+                conversation.set_milestones(value)
+                print(f"\n[Milestone reviews {'on' if value else 'off'}.]")
         elif command == "/stories":
             print_stories(store, conversation.story["id"])
         elif command == "/story":

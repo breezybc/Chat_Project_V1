@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 # Millisecond timestamps, so "most recently used thread" is unambiguous.
 NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
@@ -107,12 +107,33 @@ CREATE INDEX knowers_by_message ON memory_knowers(via_message_id);
 
 SCHEMA += MEMORY_SCHEMA
 
+# How each character has developed in one playthrough (character_arcs.py).
+# Each row is a snapshot: the character's whole current change list, saved
+# when you accept /evolve's changes, hanging off the newest message at that
+# moment. The latest row per character is the one in force, so undoing that
+# message (or retrying its batch) brings back the version from before.
+ARC_SCHEMA = """
+CREATE TABLE character_arcs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id   INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+    character   TEXT NOT NULL,
+    changes     TEXT NOT NULL,                        -- JSON change list (card_edits.py format)
+    message_id  INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    created_at  TEXT NOT NULL DEFAULT {NOW}
+);
+CREATE INDEX arcs_by_thread ON character_arcs(thread_id, character, id);
+CREATE INDEX arcs_by_message ON character_arcs(message_id);
+""".replace("{NOW}", NOW)
+
+SCHEMA += ARC_SCHEMA
+
 # Upgrades from each older schema version to the next.
 MIGRATIONS = {
     1: "ALTER TABLE messages ADD COLUMN focus_location TEXT;",
     2: "ALTER TABLE messages ADD COLUMN agency_state TEXT;",
     3: "ALTER TABLE messages ADD COLUMN relationship_state TEXT;",
     4: "ALTER TABLE messages ADD COLUMN memory_state TEXT;" + MEMORY_SCHEMA,
+    5: ARC_SCHEMA,
 }
 
 
@@ -366,18 +387,57 @@ class Store:
                 (new_id, thread_id, limit),
             )
             self._copy_memories(thread_id, new_id)
+            self._copy_arcs(thread_id, new_id)
         return new_id
+
+    def _message_map(self, old_thread, new_thread):
+        """Old message id -> new, for a fork (messages were copied in id order)."""
+        def ids(thread):
+            return [row[0] for row in self.conn.execute(
+                "SELECT id FROM messages WHERE thread_id = ? ORDER BY id", (thread,))]
+        return dict(zip(ids(old_thread), ids(new_thread)))
+
+    def _copy_arcs(self, old_thread, new_thread):
+        """Copy character development whose message was copied."""
+        message_map = self._message_map(old_thread, new_thread)
+        for row in self.conn.execute(
+            "SELECT character, changes, message_id, created_at FROM character_arcs "
+            "WHERE thread_id = ? ORDER BY id", (old_thread,)
+        ).fetchall():
+            message_id = message_map.get(row["message_id"])
+            if message_id is not None:
+                self.conn.execute(
+                    "INSERT INTO character_arcs (thread_id, character, changes, message_id, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (new_thread, row["character"], row["changes"], message_id, row["created_at"]),
+                )
+
+    # ----- character development (character_arcs.py) --------------------------
+
+    def save_arc(self, thread_id, character, changes, message_id):
+        """Record `character`'s whole current change list in this thread, tied
+        to `message_id`. Returns the row id."""
+        return self.conn.execute(
+            "INSERT INTO character_arcs (thread_id, character, changes, message_id) VALUES (?, ?, ?, ?)",
+            (thread_id, character, _dumps(changes), message_id),
+        ).lastrowid
+
+    def load_arcs(self, thread_id):
+        """{character: {"changes": [...], "message_id": id}}: the latest
+        change list for each character in this thread."""
+        arcs = {}
+        for row in self.conn.execute(
+            "SELECT character, changes, message_id FROM character_arcs WHERE thread_id = ? ORDER BY id",
+            (thread_id,),
+        ):
+            arcs[row["character"]] = {"changes": json.loads(row["changes"]), "message_id": row["message_id"]}
+        return arcs
 
     def _copy_memories(self, old_thread, new_thread):
         """Copy the memories whose messages were copied, pointing them at the
         new message and memory ids. Messages were copied in id order, so the
         n-th old message is the n-th new one."""
-        def ids(thread):
-            return [row[0] for row in self.conn.execute(
-                "SELECT id FROM messages WHERE thread_id = ? ORDER BY id", (thread,))]
-
-        new_ids = ids(new_thread)
-        message_map = dict(zip(ids(old_thread), new_ids))
+        message_map = self._message_map(old_thread, new_thread)
         memory_map, replaced = {}, []
         rows = self.conn.execute(
             "SELECT * FROM memories WHERE thread_id = ? ORDER BY id", (old_thread,)
