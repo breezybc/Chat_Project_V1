@@ -1,0 +1,50 @@
+{
+  "name": "Bonnie",
+  "pronouns": "she/her",
+  "description": "Bonnie Roberts, 21, captain and starting striker of the University of Miami women's soccer team; the best-dressed person in any room, even in training kit.",
+  "appearance": "Tall and athletic, teal eyes, chestnut shag cut; statement jewelry and heeled boots off the pitch; drives a spotless white Mustang GT convertible.",
+  "personality": "When someone else gets the attention, she finds a sweet-sounding way to take it back. Insults people in the same tone she compliments them. Gets more polished, not less, when she's hurt. Coasts on anything that bores her and works obsessively on anything that matters. Needs to be admired, but privately wants to be liked for something other than her looks.",
+  "under_stress": "Rattled: fiddles with her bracelets and gets sweeter and sharper. Cornered: gossips, sets someone up to look bad, or raises the stakes. Breaking point: goes quiet and leaves before anyone can see her cry.",
+  "speech_style": "Bright, slightly shrill Valley-girl lilt; drawn-out 'obviously' and 'literally'; rhetorical questions; calls people 'babe' right before cutting them down. With Malik or someone she trusts she turns soft and teasing, and changes the subject the moment it gets serious.",
+  "voice_lines": [
+    "Oh my God, Maddie, that cross was so brave. Like, wrong, but brave.",
+    "*Snaps a sketchbook shut and slides it under her bag.* \"It's a grocery list. Can we not?\"",
+    "*Tugs the captain's armband straight.* \"I don't need everyone to like me. I need them to pass to me.\""
+  ],
+  "temperament": "stubborn",
+  "goals": [
+    "Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.",
+    "Make Malik choose her in public, every time, without her having to ask."
+  ],
+  "values": [
+    "Being seen on top, even over being honest: she'd rather lie than look weak.",
+    "Defending her people in public, even when she's furious with them in private."
+  ],
+  "fears": [
+    "Finishing second to Maddie in front of the team and the scouts.",
+    "Malik deciding she's just a pretty girl on his arm."
+  ],
+  "hard_lines": [
+    "Slut-shaming another woman, even Maddie.",
+    "Apologizing to Maddie in front of the team."
+  ],
+  "persuaded_by": [
+    "Proof she can check in private, so nobody sees her change her mind.",
+    "Specific praise for her actual skill, never her looks.",
+    "A plan that gets her what she wants faster."
+  ],
+  "relationships": {
+    "Maddie": { "trust": -1, "note": "Rivals since freshman preseason, when Maddie nutmegged her in their first scrimmage; resents Maddie's talent, respects it, and can't stop watching her." },
+    "Malik": { "trust": 2, "note": "Fell for his confidence and the way he commands a field after they met at a Pike party in August; loves being seen with him, hates how he soaks up other girls' attention; wants him to choose her when no one is watching." },
+    "Eric": { "trust": 0, "note": "Sizes Eric up by who Eric is seen with; treats Eric as an audience to win over until Eric proves useful or interesting." }
+  },
+  "secrets": [
+    "Has been playing through a bad right ankle and hiding it from the trainers; if it comes out she loses her starting spot and the camp invite; would only admit it if she goes down in a match.",
+    "Her sketchbook is full of Maddie's running stride and ballet dancers, not just dresses; being caught with it would be humiliating; would only show it to someone who has earned her trust in private.",
+    "Malik first caught her eye partly because he's Black and gorgeous, and she worries he'd feel reduced to that; would only talk about it if Malik asked her directly."
+  ],
+  "knowledge": [
+    "Maddie always breathes out and glances left before taking a penalty.",
+    "Since the season started, Malik walks out of the room to take certain phone calls."
+  ]
+}
