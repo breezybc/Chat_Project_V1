@@ -1,0 +1,220 @@
+﻿"""Offline tests for reply_cleanup.py and its use in the engine."""
+
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import conversation as conversation_module  # noqa: E402
+from reply_cleanup import (  # noqa: E402
+    find_user_control,
+    remove_narration,
+    repair_segments,
+    tidy_dialogue,
+)
+from test_persistence import EngineTestCase  # noqa: E402
+
+OTHERS = ["Bonnie", "Malik", "Eric"]
+
+
+def d(text):
+    return {"type": "dialogue", "text": text}
+
+
+def n(text):
+    return {"type": "narration", "text": text}
+
+
+def repair(*segments, speaker="Maddie"):
+    return repair_segments(list(segments), speaker, OTHERS)[0]
+
+
+class RepairTests(unittest.TestCase):
+    def test_unmarked_narration_before_speech(self):
+        result = repair(d('Maddie crosses her arms, glaring at Bonnie. "Housemates? Please."'))
+        self.assertEqual(result, [n("Maddie crosses her arms, glaring at Bonnie."), d('"Housemates? Please."')])
+
+    def test_unmarked_narration_after_speech(self):
+        result = repair(d('"Hold that thought." He pushes off the gate.'), speaker="Malik")
+        self.assertEqual(result, [d('"Hold that thought."'), n("He pushes off the gate.")])
+
+    def test_speech_tags_stay_with_their_quote(self):
+        for text in (
+            '"Fine," she says. "Go."',
+            '"Fine." she mutters.',
+            'She says, "Fine."',
+            '"Fine," Maddie snaps, pointing at the tablet.',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(repair(d(text)), [d(text)])
+
+    def test_tag_then_narration_splits(self):
+        result = repair(d('"Fine," she says. She turns away.'))
+        self.assertEqual(result, [d('"Fine," she says.'), n("She turns away.")])
+
+    def test_narration_inside_quotes(self):
+        result = repair(d('"Maddie crosses her arms and smirks at Bonnie." "Durham?"'))
+        self.assertEqual(result, [n("Maddie crosses her arms and smirks at Bonnie."), d('"Durham?"')])
+
+    def test_speech_that_names_the_speaker_is_kept(self):
+        text = '"Maddie! Over here!"'
+        self.assertEqual(repair(d(text)), [d(text)])
+
+    def test_line_tagged_to_another_character_is_dropped(self):
+        segments, report = repair_segments(
+            [d('"Obviously." "You were slow," Malik calls out. "Anyway."')], "Bonnie", ["Maddie", "Malik", "Eric"]
+        )
+        self.assertEqual(segments, [d('"Obviously." "Anyway."')])
+        self.assertEqual(report["removed"], ['"You were slow," Malik calls out.'])
+
+    def test_line_given_to_the_user_is_dropped(self):
+        segments, report = repair_segments([d('"Deal?" "Deal," Eric says.')], "Maddie", OTHERS)
+        self.assertEqual(segments, [d('"Deal?"')])
+        self.assertTrue(report["removed"])
+
+    def test_lead_in_tag_for_another_character(self):
+        segments = repair(d('"Move." Malik says, "Not now."'))
+        self.assertEqual(segments, [d('"Move."')])
+
+    def test_dialogue_without_quotes_is_left_alone(self):
+        text = "Maddie shrugs. Fine by me."
+        self.assertEqual(repair(d(text)), [d(text)])
+
+    def test_report_counts_narration(self):
+        _, report = repair_segments([d('Maddie shrugs. "Fine."')], "Maddie", OTHERS)
+        self.assertEqual(report, {"narration": 1, "removed": []})
+
+
+class TidyTests(unittest.TestCase):
+    def test_dangling_tag_after_token_cut(self):
+        self.assertEqual(tidy_dialogue([d('"Keep it on the pitch," she')]), [d('"Keep it on the pitch."')])
+        self.assertEqual(
+            tidy_dialogue([d('"Keep it on the pitch," she adds, loud enough to carry,')]),
+            [d('"Keep it on the pitch."')],
+        )
+
+    def test_lone_lead_in_is_dropped(self):
+        segments = [d('"Go ice it." "Besides,"')]
+        self.assertEqual(tidy_dialogue(segments), [d('"Go ice it."')])
+        self.assertEqual(tidy_dialogue([d('"Fine," she')]), [d('"Fine."')])
+
+    def test_orphan_tag_segment_is_dropped(self):
+        self.assertEqual(tidy_dialogue([n("Maddie shrugs."), d("she")]), [n("Maddie shrugs.")])
+
+    def test_comma_kept_when_the_next_segment_is_the_tag(self):
+        segments = [d('"Exactly,"'), n("she adds, loud enough for the cameras.")]
+        self.assertEqual(tidy_dialogue(segments), segments)
+
+    def test_complete_lines_are_unchanged(self):
+        segments = [d('"One." "Two."'), d('"Fine," she says.'), d("Plain speech without quotes.")]
+        self.assertEqual(tidy_dialogue(segments), segments)
+
+    def test_never_empties_a_reply(self):
+        segments = [d("she")]
+        self.assertEqual(tidy_dialogue(segments), segments)
+
+
+class UserControlTests(unittest.TestCase):
+    def test_reactions_are_found(self):
+        for sentence in (
+            "Maddie grins as Eric flinches.",
+            "She laughs at Eric's flustered face.",
+            "Eric's cheeks redden under her stare.",
+            "She winks at a flustered Eric.",
+            "Bonnie's jab makes Eric visibly stiffen.",
+            "Eric looks away first.",
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(find_user_control([n(sentence)], "Eric"), [sentence])
+
+    def test_ordinary_mentions_pass(self):
+        for sentence in (
+            "She taps Eric's tablet.",
+            "She glances at Eric's hands.",
+            "Eric holds the GPS vests, so she grabs one.",
+            "She waits for Eric to answer.",
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(find_user_control([n(sentence)], "Eric"), [])
+
+    def test_dialogue_is_not_checked(self):
+        self.assertEqual(find_user_control([d('"Eric blushes at everything."')], "Eric"), [])
+
+    def test_reaction_the_user_already_wrote_may_be_restated(self):
+        reply = [n("Maddie catches the vest as Eric laughs.")]
+        self.assertEqual(find_user_control(reply, "Eric", "*Eric laughs and tosses Maddie a vest.*"), [])
+
+    def test_remove_narration(self):
+        segments = [n("Maddie grins. Eric flinches."), d('"Too slow."'), n("Eric blushes.")]
+        result = remove_narration(segments, ["Eric flinches.", "Eric blushes."])
+        self.assertEqual(result, [n("Maddie grins."), d('"Too slow."')])
+
+
+class EngineCleanupTests(EngineTestCase):
+    """Jordan's replies come from `self.jordan_replies`."""
+
+    def setUp(self):
+        super().setUp()
+        self.jordan_replies = []
+        self.prompts = []
+        patch = mock.patch.object(conversation_module, "generate_response", self.character)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def character(self, system_prompt, prompt, *, think=False, num_predict=0):
+        self.prompts.append(prompt)
+        name = re.search(r"Write (\w+)'s next turn", prompt).group(1)
+        return self.jordan_replies.pop(0) if name == "Jordan" else '*Alex nods.* "Sure."'
+
+    def reply(self):
+        return self.conv.history[-1]["segments"]
+
+    def of_kind(self, kind):
+        return [event for event in self.events if event["type"] == kind]
+
+    def test_emphasis_inside_a_quote_stays_speech(self):
+        parse = self.conv.parse_segments
+        self.assertEqual(
+            parse('*Bonnie smirks.* "Unlike *some people*, I win."'),
+            [n("Bonnie smirks."), d('"Unlike some people, I win."')],
+        )
+        # A full narration beat between quotes is still narration.
+        self.assertEqual(
+            parse('"Fine." *She turns away.* "Go."'),
+            [d('"Fine."'), n("She turns away."), d('"Go."')],
+        )
+
+    def test_unmarked_narration_is_saved_as_narration(self):
+        self.jordan_replies = ['Jordan crosses her arms. "Six is too early. Make it seven."']
+        self.say("We leave at six.", "Jordan")
+        self.assertEqual(self.reply(), [n("Jordan crosses her arms."), d('"Six is too early. Make it seven."')])
+        self.assertEqual(self.of_kind("cleanup")[0]["narration"], 1)
+
+    def test_user_reaction_is_regenerated(self):
+        self.jordan_replies = ['*Jordan grins as Eric blushes.* "Gotcha."', '*Jordan grins.* "Gotcha."']
+        self.say("Very funny.", "Jordan")
+        self.assertEqual(self.reply(), [n("Jordan grins."), d('"Gotcha."')])
+        self.assertIn("decided how Eric reacts", self.prompts[-1])
+        self.assertIn('"Jordan grins as Eric blushes."', self.prompts[-1])
+        self.assertEqual([e["action"] for e in self.of_kind("control")], ["retried"])
+
+    def test_user_reaction_is_cut_if_the_retry_repeats_it(self):
+        self.jordan_replies = [
+            '*Jordan grins as Eric blushes.* "Gotcha."',
+            '*Jordan grins as Eric blushes.* "Got you."',
+        ]
+        self.say("Very funny.", "Jordan")
+        self.assertEqual(self.reply(), [d('"Got you."')])
+        self.assertEqual([e["action"] for e in self.of_kind("control")], ["retried", "removed"])
+
+    def test_turn_prompt_reminds_about_the_user(self):
+        self.jordan_replies = ['*Jordan grins.* "Sure."']
+        self.say("Hi.", "Jordan")
+        self.assertIn("Don't describe Eric's reactions or feelings.", self.prompts[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

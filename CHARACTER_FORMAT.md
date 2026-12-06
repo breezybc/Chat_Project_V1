@@ -38,7 +38,7 @@ Kept from the Animaya guide: **wants, not traits**; **a way of talking, includin
 
 ## 2. The card (sent to the model)
 
-Status: **Live** means `story_pack.py` and `prompts.py` already use the field. **Needs loader** means the field is dropped silently until you add it to `CHARACTER_TEXT_FIELDS` / `CHARACTER_LIST_FIELDS` in `story_pack.py` and add a line for it in `prompts.py` (see section 7).
+Status: **Live** means `story_pack.py` and `prompts.py` use the field. Every field below is live (see section 7 for where each one goes in the prompt).
 
 ```json
 {
@@ -70,11 +70,11 @@ Status: **Live** means `story_pack.py` and `prompts.py` already use the field. *
 |---|---|---|---|
 | `pronouns` | Live | Always filled in | `"they/them"` |
 | `description` | Live | Role in the story + one visible detail. One line. The narrator's cast list uses it | "Weekend barista at the harbour café; knows everyone's business without seeming to ask." |
-| `appearance` | Needs loader | 2 or 3 details the narration can reuse, including one movement or habit | "Sleeves shoved past the elbow, a steam burn on one wrist, hums when thinking." |
+| `appearance` | Live | 2 or 3 details the narration can reuse, including one movement or habit | "Sleeves shoved past the elbow, a steam burn on one wrist, hums when thinking." |
 | `personality` | Live | 4 or 5 sentences of **"When [trigger], [behaviour]."** End with one contradiction: **"[X], but [Y]."** | "When an argument starts, cracks a joke to stop it, then takes a side later in private." |
-| `under_stress` | Needs loader | A ladder: **"Rattled: … Cornered: … Breaking point: …"** | "Rattled: makes tea nobody asked for. Cornered: lies smoothly and in detail. Breaking point: drops the jokes and says everything at once." |
+| `under_stress` | Live | A ladder: **"Rattled: … Cornered: … Breaking point: …"** | "Rattled: makes tea nobody asked for. Cornered: lies smoothly and in detail. Breaking point: drops the jokes and says everything at once." |
 | `speech_style` | Live | Rhythm + vocabulary + one verbal habit + **how emotion shows in their speech** | "Unhurried; answers questions with questions; calls people 'love' when worried; goes formal and uses full names when angry." |
-| `voice_lines` | Needs loader | 3 lines: everyday, pushback, under pressure. Write them at the length you want real turns to be, and use a different gesture in each | See section 3 |
+| `voice_lines` | Live | 3 lines: everyday, pushback, under pressure. Write them at the length you want real turns to be, and use a different gesture in each | See section 3 |
 | `temperament` | Live | Pick it to contrast with the rest of the cast | |
 | `goals` | Live | Active goal first: **target + deadline + obstacle**. Second goal pulls against someone | "Find who is sending the letters before Friday's post, without the others finding out there are letters." |
 | `values` | Live | **Ranked.** Write each one as **"[A], even over [B]"** so the model knows which value wins a clash | "Keeping the four of them together, even over telling the truth." |
@@ -298,14 +298,16 @@ Then write the bible's pressure answers yourself. No database card has them, and
 
 ---
 
-## 7. Engine support needed
+## 7. Engine support
 
-The format works today with the Live fields. Three fields need a loader change before the model sees them:
+All three newer fields are loaded and used:
 
-| Field | `story_pack.py` | `prompts.py` | Until then |
-|---|---|---|---|
-| `appearance` | Add to `CHARACTER_TEXT_FIELDS` | `Appearance:` line in the profile block | Put one detail in `description` |
-| `under_stress` | Add to `CHARACTER_TEXT_FIELDS` | `Under stress:` line | Add it as the last sentence of `personality` |
-| `voice_lines` | Add to `CHARACTER_LIST_FIELDS` | `HOW {NAME} SOUNDS:` bullet list | Put the best line in `speech_style` |
+| Field | Where the model sees it | For the user's character |
+|---|---|---|
+| `appearance` | An `Appearance:` line in the character's own profile block, and `Looks:` in the narrator's cast list | Shown, so other characters can see what they look like |
+| `under_stress` | A `{NAME} UNDER PRESSURE` section, told to use the matching rung instead of generic bravery | Not shown: the model never writes the user's feelings |
+| `voice_lines` | A `HOW {NAME} SOUNDS` list, labelled as samples to match, never to reuse | Not shown: the model never writes the user's lines |
+
+The engine also checks every reply against the character's own `voice_lines`. A reply that copies a voice line word for word is regenerated, the same as one that repeats a recent line (see "Echo guard" in [STORY_PACKS.md](STORY_PACKS.md)). So write voice lines that show a voice, not lines you want said in the story.
 
 The readiness guide's other changes (warn on unknown keys, hide `fixed_facts` from characters, a `speaker:` line on examples) also make cards in this format work better.

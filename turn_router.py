@@ -23,13 +23,36 @@ def _normalise_focus(value):
     return value if value in FOCUS_LEVELS else DEFAULT_FOCUS
 
 
+def _match_voice(value, voices):
+    """The name of the supporting cast entry `value` refers to, or None."""
+    label = str(value or "").strip().casefold()
+    if not label or label in ("null", "none"):
+        return None
+    for person in voices:
+        if label in (name.casefold() for name in [person["name"], *person.get("aliases", [])]):
+            return person["name"]
+    return None
+
+
+def _match_role(value, roles):
+    """The walk-on role label `value` refers to, or None."""
+    label = str(value or "").strip().casefold()
+    if not label or label in ("null", "none"):
+        return None
+    for role in roles:
+        if role["role"].casefold() == label:
+            return role["role"]
+    for role in roles:
+        if label in role["role"].casefold() or role["role"].casefold() in label:
+            return role["role"]
+    return None
+
+
 class TurnRouter:
     def __init__(self, characters):
-        self.character_names = [character.name for character in characters]
-        self.goals = {
-            character.name: list(getattr(character, "goals", []) or [])
-            for character in characters
-        }
+        """`characters` are the AI characters' profiles (card dicts)."""
+        self.character_names = [profile["name"] for profile in characters]
+        self.goals = {profile["name"]: list(profile.get("goals") or []) for profile in characters}
 
     def _goals_section(self, names):
         lines = [
@@ -54,10 +77,24 @@ class TurnRouter:
         quiet_messages=0,
         stalled=False,
         decision_note="",
+        voices=None,
+        walk_on_roles=None,
+        walk_on_hint=None,
     ):
         """Return the next speaker (a character, the Narrator, or END) plus
         two ratings used to size replies: intensity (low/medium/high) and
         focus (dialogue/action/mixed).
+
+        `voices` are supporting cast entries the Narrator may speak for this
+        time (named since the user's latest message). Choosing the Narrator
+        with "voice" set to one of them returns "voice": that person's name;
+        this works even when narration beats are off.
+
+        `walk_on_hint` is a list of hint lines from role cues in the latest
+        message. `walk_on_roles` are the story's walk-on roles: choosing the Narrator
+        with "walk_on" set to one returns "walk_on" (the role) and
+        "walk_on_name" (a name the message used, if any) so the narrator can
+        bring in a one-off person someone spoke to.
 
         `eligible_names` are normally in the active scene. `addressable_names`
         may also include characters outside the scene or marked silent; they
@@ -86,8 +123,10 @@ class TurnRouter:
             and name not in already_responded
         ]
         narrator = narrator_available and NARRATOR_NAME not in used
+        voices = [] if NARRATOR_NAME in used else list(voices or [])
+        roles = [] if NARRATOR_NAME in used else list(walk_on_roles or [])
 
-        if not eligible and not addressable_only:
+        if not eligible and not addressable_only and not voices and not roles:
             return self._result(
                 END_INTERACTION, "No characters are currently eligible to participate."
             )
@@ -115,7 +154,10 @@ Choose the next speaker, or END if the interaction should stop.
 
         rejection = None
         for _ in range(ROUTING_ATTEMPTS):
-            system_prompt = self._system_prompt(eligible, addressable_only, narrator, **context)
+            system_prompt = self._system_prompt(
+                eligible, addressable_only, narrator, voices=voices, roles=roles,
+                hint=walk_on_hint if roles else None, **context
+            )
             prompt = user_prompt
             if rejection:
                 prompt += (
@@ -124,7 +166,7 @@ Choose the next speaker, or END if the interaction should stop.
                 )
             result, rejected_name = self._ask(
                 system_prompt, prompt, user_character_name,
-                eligible, addressable_only, narrator,
+                eligible, addressable_only, narrator, voices, roles,
             )
             if rejected_name is None:
                 return result
@@ -136,7 +178,7 @@ Choose the next speaker, or END if the interaction should stop.
         return result
 
     def _ask(self, system_prompt, user_prompt, user_character_name,
-             eligible, addressable_only, narrator):
+             eligible, addressable_only, narrator, voices=(), roles=()):
         """One routing call. Returns (result, rejected_name); rejected_name is
         set when the pick was invalid and worth one retry."""
         raw_response = generate_router_response(system_prompt, user_prompt)
@@ -153,7 +195,29 @@ Choose the next speaker, or END if the interaction should stop.
         reason = str(decision.get("reason", "No reason supplied."))
         intensity = _normalise_intensity(decision.get("intensity"))
         focus = _normalise_focus(decision.get("focus"))
-        candidate_names = eligible + addressable_only + ([NARRATOR_NAME] if narrator else [])
+        candidate_names = eligible + addressable_only + (
+            [NARRATOR_NAME] if narrator or voices or roles else []
+        )
+
+        if next_speaker == NARRATOR_NAME and (voices or roles):
+            voice = _match_voice(decision.get("voice"), voices)
+            if voice:
+                result = self._result(NARRATOR_NAME, reason, intensity, focus)
+                result["voice"] = voice
+                return result, None
+            role = _match_role(decision.get("walk_on"), roles)
+            if role:
+                result = self._result(NARRATOR_NAME, reason, intensity, focus)
+                result["walk_on"] = role
+                result["walk_on_name"] = decision.get("walk_on_name")
+                return result, None
+            if not narrator:
+                return self._result(
+                    END_INTERACTION,
+                    f'The router chose "{NARRATOR_NAME}" without a valid "voice"; plain '
+                    "narration isn't available right now.",
+                    intensity, focus,
+                ), NARRATOR_NAME
 
         if next_speaker == END_INTERACTION:
             return self._result(END_INTERACTION, reason, intensity, focus), None
@@ -188,7 +252,7 @@ Choose the next speaker, or END if the interaction should stop.
 
     def _system_prompt(self, eligible, addressable_only, narrator, *, user_character_name,
                        scene_state, user_present, quiet_messages, stalled,
-                       decision_note=""):
+                       decision_note="", voices=(), roles=(), hint=None):
         sections = [f"""You are the turn router for a fictional multi-character storytelling app.
 Your ONLY task is to decide who, if anyone, speaks next. Do not write dialogue
 or narration.
@@ -212,6 +276,46 @@ ROUTING CONSTRAINTS:
 - You may select "{NARRATOR_NAME}" for a scene transition, time passing, a change
   in the surroundings, or an event in the wider world that no character would
   naturally describe. Never select "{NARRATOR_NAME}" for ordinary conversation.""")
+
+        if voices:
+            people = "\n".join(
+                f"- {person['name']}"
+                + (f" (also {', '.join(person['aliases'])})" if person.get("aliases") else "")
+                + (f", the {person['role']} who spoke earlier" if person.get("role") else "")
+                + (f": {person['description']}" if person.get("description") else "")
+                for person in voices
+            )
+            sections.append(f"""SUPPORTING CAST WHO MAY ANSWER (side characters named just now or who spoke
+recently; they are not AI characters, and the narrator speaks for them):
+{people}
+- If the latest message speaks directly to one of them (by name, or as "the
+  defender from earlier" and so on), asks them something, or tells someone
+  to ask them, select "{NARRATOR_NAME}" and set "voice" to that person's
+  name, so they answer. Do this before other speakers.
+- If a character in this batch asked them something directly, you may do
+  the same.
+- Merely mentioning or talking about them ("Coach will kill us") is NOT a
+  reason. Don't use "voice" for anyone else.""")
+
+        if roles:
+            role_lines = "\n".join(
+                f"- {role['role']}" + (f": {role['description']}" if role.get("description") else "")
+                for role in roles
+            )
+            hint_line = "".join(f"\n- HINT: {line}." for line in hint or [])
+            sections.append(f"""WALK-ONS (one-off people the narrator can speak for):
+{role_lines}
+- Anyone in the story world CAN answer, even if they are not an AI
+  character: the narrator speaks for them. So when the latest message (or a
+  character in this batch) speaks directly to someone who is NOT an AI
+  character and not in any list above ("one of the freshmen", "*Eric asks a
+  defender*", "hey, you with the camera"), select "{NARRATOR_NAME}" and set
+  "walk_on" to the closest role above. If the message gives that person a
+  name, put it in "walk_on_name". Do this before other speakers.
+- Example: "*Eric sits next to one of the defenders.* How long have you
+  played here?" -> {{"next_speaker": "{NARRATOR_NAME}", "walk_on": "<closest role>", "walk_on_name": null, ...}}
+- Only when someone is actually spoken to and should answer; not for crowds
+  in the background, and never for anyone already listed.{hint_line}""")
 
         if not user_present:
             sections.append(f"""OFF-SCREEN SCENE:
@@ -262,7 +366,7 @@ Rate what kind of moment it is ("focus"):
 
 OUTPUT:
 Return valid JSON only, with exactly these keys:
-{{"next_speaker": "name or END", "directly_addressed": true or false, "intensity": "low|medium|high", "focus": "dialogue|action|mixed", "reason": "brief explanation"}}
+{{"next_speaker": "name or END", "directly_addressed": true or false, "intensity": "low|medium|high", "focus": "dialogue|action|mixed", "reason": "brief explanation"{', "voice": "supporting character name or null"' if voices else ''}{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}
 Use an exact name from the candidate lists, or END.
 Set "directly_addressed" to true only if the latest user message speaks
 directly to the chosen character or explicitly instructs them to respond.""")

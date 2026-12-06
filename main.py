@@ -8,7 +8,21 @@ import logging
 import os
 
 from agency import LEVEL_NAMES
-from conversation import Conversation, LENGTH_MODES
+from card_edits import (
+    CARD_SIZE_GUIDE,
+    EVOLVE_MIN_MESSAGES,
+    CardEditError,
+    card_size,
+    effective_card,
+    inbox_notes,
+    pinned_texts,
+    propose_evolution,
+    read_card,
+    record_changes,
+    sort_notes,
+)
+from conversation import Conversation
+from length_profiles import LENGTH_MODES
 from storage import DEFAULT_DB_PATH, Store
 from story_pack import STORIES_DIR, load_all_packs
 
@@ -25,17 +39,22 @@ Commands:
 /undo             - permanently delete your last turn and every reply to it
 /scene            - show tracked character locations and participation
 /decisions        - show open decisions and where each character stands
+/relationships [name] - how each AI character feels about everyone, and why
+/memories [name]  - what the story remembers and who knows it (or what one person knows)
 /think [on|off]   - toggle thinking
 /length <mode>    - auto | low | medium | high  (aliases: /auto, /brief, /long)
-/narrator [on|off]- toggle the narrator for this conversation
+/narrator [on|off]- toggle narration beats (side characters still answer)
 /stories          - list stories
 /story <id|title> - switch to a story (resumes its latest conversation)
 /threads          - list saved conversations
 /new [name]       - start a new conversation in this story (/reset does the same)
 /load <id>        - switch to a saved conversation
 /fork [turn]      - copy this conversation (optionally only up to a turn) and switch to it
-/reload           - re-read the story packs (after editing style or examples)
-/debug            - show why the router picks each speaker, and each decision check
+/reload           - re-read the story packs, and sort any notes in the cards' "inbox"
+/add <name>: <note> - add something to a character card; you approve where it goes
+/evolve [name]    - suggest card updates from the recent story; you approve each one
+/debug            - show why the router picks each speaker, each decision check,
+                    relationship events and changes, new memories, and each fix to a reply
 /help             - show this list
 /quit             - exit
 
@@ -44,7 +63,12 @@ Ctrl+C while characters are replying cancels the turn without saving it."""
 
 
 def print_segments(speaker, segments):
-    print(f"\n{speaker}:")
+    voiced = next((segment for segment in segments if segment.get("voice")), None)
+    if voiced:
+        role = f", {voiced['role']}" if voiced.get("role") else ""
+        print(f"\n{speaker} (as {voiced['voice']}{role}):")
+    else:
+        print(f"\n{speaker}:")
     for segment in segments:
         if segment["type"] == "narration":
             print(f"*{segment['text']}*")
@@ -64,8 +88,9 @@ class Renderer:
             print_segments(event["speaker"], event["segments"])
         elif kind == "route":
             if self.debug:
+                who = event["speaker"] + (f" as {event['voice']}" if event.get("voice") else "")
                 print(
-                    f"\n[router: {event['speaker']} ({event['intensity']}, {event['focus']}) "
+                    f"\n[router: {who} ({event['intensity']}, {event['focus']}) "
                     f"- {event['reason']}]"
                 )
         elif kind == "batch_status":
@@ -91,6 +116,50 @@ class Renderer:
         elif kind == "decision":
             if self.debug:
                 print_decision_event(event)
+        elif kind == "echo":
+            if self.debug:
+                what = "regenerating" if event["action"] == "retried" else "cut from the reply"
+                copied = "; ".join(
+                    f'"{line}"' + (f" ({source})" if source else " (voice line)")
+                    for line, source in zip(event["lines"], event["sources"])
+                )
+                print(f"\n[echo: {event['speaker']} repeated {copied}; {what}]")
+        elif kind == "control":
+            if self.debug:
+                what = "regenerating" if event["action"] == "retried" else "cut from the reply"
+                lines = "; ".join(f'"{line}"' for line in event["lines"])
+                print(f"\n[{event['speaker']} described your reaction: {lines}; {what}]")
+        elif kind == "relationships":
+            if self.debug:
+                for item in event["events"]:
+                    seen = "public" if item["public"] else "private"
+                    print(f"\n[relationship event: {item['actor']} {item['type']} {item['target']} "
+                          f"({seen}, matters {item['matters']}) - {item['reason']}]")
+                by_pair = {}
+                for change in event["changes"]:
+                    key = f"{change['viewer']} -> {change['other']}"
+                    by_pair.setdefault(key, []).append(f"{change['dimension']} {change['change']:+d}")
+                for key, parts in by_pair.items():
+                    print(f"[  {key}: {', '.join(parts)}]")
+        elif kind == "memory":
+            if self.debug:
+                for item in event["added"]:
+                    print(f"\n[memory ({item['kind']}, importance {item['importance']}): {item['text']} "
+                          f"- known by {', '.join(item['knowers'])}]")
+                for item in event["resolved"]:
+                    print(f"[promise {item['status']}: {item['text']}]")
+                for item in event["shared"]:
+                    print(f"[{', '.join(item['with'])} learned: {item['text']}]")
+                if event["summary"]:
+                    print(f"[chapter summary of {event['summary']['merged']} memories: {event['summary']['text']}]")
+        elif kind == "cleanup":
+            if self.debug:
+                parts = []
+                if event["narration"]:
+                    parts.append(f"moved {plural(event['narration'], 'unmarked narration sentence')} out of speech")
+                if event["removed"]:
+                    parts.append("dropped lines written for others: " + "; ".join(event["removed"]))
+                print(f"\n[cleanup: {event['speaker']}: {', '.join(parts)}]")
 
 
 def print_decision_event(event):
@@ -122,8 +191,10 @@ def print_settings(conversation):
     )
 
 
-def open_conversation(store, thread_id, renderer):
+def open_conversation(store, thread_id, renderer, quiet=False):
     conversation = Conversation(store, thread_id, on_event=renderer)
+    if quiet:
+        return conversation
     print(
         f"\n=== {conversation.story['title']} | {conversation.thread_title} "
         f"(#{thread_id}) | turn {conversation.current_turn} ==="
@@ -140,14 +211,228 @@ def open_conversation(store, thread_id, renderer):
     return conversation
 
 
-def sync_packs(store):
-    """Import every story pack. Returns the loaded packs."""
+def sync_packs(store, review_inbox=True):
+    """Import every story pack, first sorting any notes waiting in the cards'
+    inboxes (you approve each one). Returns the loaded packs."""
     packs, errors = load_all_packs()
+    if review_inbox and review_inboxes(packs):
+        packs, errors = load_all_packs()
     for error in errors:
         print(f"\n[Story pack problem: {error}]")
     for pack in packs:
+        for warning in pack.get("warnings", []):
+            print(f"\n[Card warning ({pack['title']}): {warning}]")
         store.sync_pack(pack)
     return packs
+
+
+# ----- card edits: inbox, /add and /evolve -----------------------------------
+
+def ask_choice(question, options, default):
+    """Ask until one of `options` (single letters) is typed; Enter = default."""
+    while True:
+        answer = input(f"{question} [{default}]: ").strip().lower()[:1] or default
+        if answer in options:
+            return answer
+        print(f"  Type one of: {', '.join(options)}")
+
+
+def show_change(change):
+    print(f"  {change['field'] or '?'} | {change['action']}")
+    if change.get("old"):
+        print(f"    - {change['old']}")
+    if change.get("text"):
+        print(f"    + {change['text']}")
+    if change.get("reason"):
+        print(f"    why: {change['reason']}")
+    if change.get("conflict"):
+        print(f"    ! {change['conflict']}")
+    if change.get("problem"):
+        print(f"    ! can't use this: {change['problem']}")
+
+
+def edit_texts(changes):
+    for change in changes:
+        if change["action"] == "remove":
+            continue
+        new = input(f"  New text for {change['field']} (Enter keeps it): ").strip()
+        if new:
+            change["text"] = new
+
+
+def review_note(name, result, from_inbox):
+    """Review the model's placement of one note. Returns (accepted changes,
+    whether the note is handled and can leave the inbox)."""
+    print(f"\n{name}: \"{result['note']}\"")
+    for change in result["changes"]:
+        show_change(change)
+    usable = [c for c in result["changes"] if c["action"] != "none" and not c["problem"]]
+    keep = ["k"] if from_inbox else []
+    if not usable:
+        if not from_inbox:
+            print("  Nothing to add.")
+            return [], True
+        choice = ask_choice("  (r)emove the note from the inbox, (k)eep it for later", ["r", "k"], "k")
+        return [], choice == "r"
+    labels = "(a)ccept, (e)dit text, (r)eject" + (", (k)eep in inbox for later" if keep else "")
+    choice = ask_choice(f"  {labels}", ["a", "e", "r"] + keep, "a")
+    if choice == "k":
+        return [], False
+    if choice == "r":
+        return [], True
+    if choice == "e":
+        edit_texts(usable)
+    accepted = [
+        {**change, "by": "user", "pinned": True, "reason": f"your note: \"{result['note']}\""}
+        for change in usable
+    ]
+    return accepted, True
+
+
+def save_card_changes(name, path, changes, consumed=()):
+    if not changes and not consumed:
+        return False
+    ids = record_changes(path, changes, consumed)
+    if ids:
+        listed = ", ".join(f"#{i}" for i in ids)
+        print(
+            f"\n[{name}: saved change {listed} in {path.name}. It applies from the next "
+            "message, in every conversation of this story. To take a change back, delete "
+            "it from \"changes\" in the card and /reload.]"
+        )
+    size = card_size(effective_card(read_card(path))[0])
+    if size > CARD_SIZE_GUIDE:
+        print(f"[{name}'s card is now {size} characters; the guide is about {CARD_SIZE_GUIDE}.]")
+    return True
+
+
+def cast_names(pack):
+    return [c["name"] for c in pack["characters"]] + [pack["user_character"]["name"]]
+
+
+def review_inboxes(packs):
+    """Sort and review every card's inbox. Returns True if any card changed."""
+    changed = False
+    for pack in packs:
+        for name, path in pack.get("card_files", {}).items():
+            try:
+                data = read_card(path)
+            except CardEditError:
+                continue  # the pack loader reports broken files
+            notes = inbox_notes(data)
+            if not notes:
+                continue
+            print(f"\n[{name} has {len(notes)} note(s) in the inbox. Sorting...]")
+            try:
+                results = sort_notes(effective_card(data)[0], notes, cast_names(pack))
+            except KeyboardInterrupt:
+                print("\n[Cancelled. The notes stay in the inbox.]")
+                return changed
+            except Exception as error:
+                print(f"\n[Couldn't sort {name}'s inbox ({error}). The notes stay there.]")
+                continue
+            accepted, consumed = [], []
+            try:
+                for result in results:
+                    changes, handled = review_note(name, result, from_inbox=True)
+                    accepted.extend(changes)
+                    if handled:
+                        consumed.append(result["note"])
+            except (EOFError, KeyboardInterrupt):
+                print("\n[Stopped reviewing. Nothing more is saved for this card.]")
+                return save_card_changes(name, path, accepted, consumed) or changed
+            changed = save_card_changes(name, path, accepted, consumed) or changed
+    return changed
+
+
+def find_pack(packs, conversation):
+    return next((p for p in packs if p["title"] == conversation.story["title"]), None)
+
+
+def find_card(pack, name):
+    wanted = name.strip().casefold()
+    for card_name, path in pack["card_files"].items():
+        if card_name.casefold() == wanted:
+            return card_name, path
+    return None, None
+
+
+def handle_add(packs, conversation, argument):
+    """/add <name>: <note>. Returns True if a card changed."""
+    name, sep, note = argument.partition(":")
+    if not sep or not name.strip() or not note.strip():
+        print("\nUsage: /add <name>: <what to add>   e.g. /add Bonnie: terrified of deep water")
+        return False
+    pack = find_pack(packs, conversation)
+    card_name, path = find_card(pack, name) if pack else (None, None)
+    if not card_name:
+        print(f"\nNo character called '{name.strip()}' in this story.")
+        return False
+    data = read_card(path)
+    print(f"\n[Sorting your note into {card_name}'s card...]")
+    result = sort_notes(effective_card(data)[0], [note.strip()], cast_names(pack))[0]
+    accepted, _ = review_note(card_name, result, from_inbox=False)
+    return save_card_changes(card_name, path, accepted) if accepted else False
+
+
+def handle_evolve(packs, conversation, argument):
+    """/evolve [name]. Returns True if a card changed."""
+    if not conversation.history:
+        print("\nThere is no story yet to learn from.")
+        return False
+    pack = find_pack(packs, conversation)
+    if pack is None:
+        print("\nThis story's pack isn't loaded; try /reload.")
+        return False
+    if len(conversation.history) < EVOLVE_MIN_MESSAGES:
+        print(
+            f"\n[Only {plural(len(conversation.history), 'message')} of story so far. "
+            "Suggestions may read too much into a single scene; reject anything that isn't earned.]"
+        )
+    if argument:
+        card_name, _ = find_card(pack, argument)
+        if not card_name:
+            print(f"\nNo character called '{argument}' in this story.")
+            return False
+        names = [card_name]
+    else:
+        names = [c["name"] for c in pack["characters"]]
+    changed = False
+    for name in names:
+        try:
+            changed = evolve_one(pack, conversation, name) or changed
+        except KeyboardInterrupt:
+            print(f"\n[Stopped. Nothing more was saved for {name}.]")
+            break
+    return changed
+
+
+def evolve_one(pack, conversation, name):
+    path = pack["card_files"][name]
+    data = read_card(path)
+    print(f"\n[Reviewing the recent story for changes to {name}...]")
+    proposals = propose_evolution(
+        effective_card(data)[0], pinned_texts(data), conversation.history, cast_names(pack)
+    )
+    usable = [p for p in proposals if not p["problem"]]
+    for proposal in proposals:
+        if proposal["problem"]:
+            print(f"\n{name} (skipped):")
+            show_change(proposal)
+    if not usable:
+        print(f"[No changes suggested for {name}.]")
+        return False
+    accepted = []
+    for proposal in usable:
+        print(f"\n{name}:")
+        show_change(proposal)
+        choice = ask_choice("  (a)ccept, (e)dit text, (r)eject", ["a", "e", "r"], "a")
+        if choice == "r":
+            continue
+        if choice == "e":
+            edit_texts([proposal])
+        accepted.append({**proposal, "by": "engine", "pinned": False})
+    return save_card_changes(name, path, accepted)
 
 
 def run_engine_action(action):
@@ -283,6 +568,28 @@ def main():
                 print("\nCharacter agency is off for this story.")
             else:
                 print(f"\n{conversation.agency.describe()}")
+        elif command == "/relationships":
+            if not conversation.track_relationships:
+                print("\nRelationship tracking is off for this story.")
+            else:
+                names = {name.casefold(): name for name in conversation.relationships.viewers}
+                name = names.get(argument.strip().casefold()) if argument.strip() else None
+                if argument.strip() and name is None:
+                    print(f"\nNo AI character called '{argument.strip()}'. "
+                          f"Try: {', '.join(conversation.relationships.viewers)}.")
+                else:
+                    print(f"\n{conversation.relationships.describe(name)}")
+        elif command == "/memories":
+            if not conversation.remember:
+                print("\nMemory is off for this story.")
+            else:
+                people = conversation.memory.people
+                names = {name.casefold(): name for name in people}
+                name = names.get(argument.strip().casefold()) if argument.strip() else None
+                if argument.strip() and name is None:
+                    print(f"\nNo one called '{argument.strip()}'. Try: {', '.join(people)}.")
+                else:
+                    print(f"\n{conversation.memory.describe(name)}")
         elif command == "/think":
             value = parse_toggle(argument.lower(), conversation.thinking)
             if value is None:
@@ -308,6 +615,11 @@ def main():
             packs = sync_packs(store)
             print(f"\n[Reloaded {plural(len(packs), 'story pack')}.]")
             conversation = open_conversation(store, conversation.thread_id, renderer)
+        elif command in ("/add", "/evolve"):
+            handler = handle_add if command == "/add" else handle_evolve
+            if run_engine_action(lambda: handler(packs, conversation, argument)):
+                packs = sync_packs(store, review_inbox=False)
+                conversation = open_conversation(store, conversation.thread_id, renderer, quiet=True)
         elif command == "/stories":
             print_stories(store, conversation.story["id"])
         elif command == "/story":

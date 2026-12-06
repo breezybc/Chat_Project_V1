@@ -11,13 +11,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from conversation import ACTION_PROFILES, MOMENTUM_THRESHOLD, build_profile  # noqa: E402
+from conversation import MOMENTUM_THRESHOLD  # noqa: E402
+from length_profiles import ACTION_PROFILES, build_profile  # noqa: E402
 from prompts import (  # noqa: E402
     build_character_system_prompt,
     build_narrator_system_prompt,
     build_turn_prompt,
 )
-from storage import Store  # noqa: E402
+from storage import SCHEMA_VERSION, Store  # noqa: E402
 from story_pack import (  # noqa: E402
     STORIES_DIR,
     StoryPackError,
@@ -313,10 +314,14 @@ class MigrationTests(unittest.TestCase):
 
         store = Store(path)
         self.addCleanup(store.close)
-        self.assertEqual(store.conn.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(store.conn.execute("PRAGMA user_version").fetchone()[0], SCHEMA_VERSION)
         messages = store.load_messages(1)
         self.assertEqual(len(messages), 1)
         self.assertIsNone(messages[0]["focus_location"])
+        self.assertIsNone(messages[0]["agency_state"])
+        self.assertIsNone(messages[0]["relationship_state"])
+        self.assertIsNone(messages[0]["memory_state"])
+        self.assertEqual(store.load_memories(1), [])
 
 
 if __name__ == "__main__":

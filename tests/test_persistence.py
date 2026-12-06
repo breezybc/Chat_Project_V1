@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import agency as agency_module  # noqa: E402
 import conversation as conversation_module  # noqa: E402
 import scene_manager  # noqa: E402
 import turn_router  # noqa: E402
@@ -35,6 +36,24 @@ class FakeModels:
         self.replies = 0
         self.router_prompts = []       # system prompts the router received
         self.turn_prompts = []         # (system prompt, turn prompt, num_predict)
+        self.relationship_events = []  # one list of events per relationship call
+        self.relationship_prompts = []
+        self.memory_replies = []       # one dict per memory call (extraction or summary)
+        self.memory_prompts = []       # (system prompt, prompt)
+
+    def memory(self, system_prompt, user_prompt):
+        self.memory_prompts.append((system_prompt, user_prompt))
+        reply = self.memory_replies.pop(0) if self.memory_replies else {}
+        return json.dumps(reply)
+
+    def agency(self, system_prompt, user_prompt, num_predict=0):
+        return json.dumps({"proposal": {"found": False}, "revisits": [], "withdrawn": [],
+                           "days_passed": 0, "circumstances_changed": []})
+
+    def relationships(self, system_prompt, user_prompt):
+        self.relationship_prompts.append(user_prompt)
+        events = self.relationship_events.pop(0) if self.relationship_events else []
+        return json.dumps({"events": events})
 
     def router(self, system_prompt, user_prompt):
         self.router_prompts.append(system_prompt)
@@ -66,6 +85,9 @@ class EngineTestCase(unittest.TestCase):
             mock.patch.object(turn_router, "generate_router_response", self.models.router),
             mock.patch.object(conversation_module, "generate_response", self.models.character),
             mock.patch.object(scene_manager, "generate_scene_update", self.models.scene),
+            mock.patch.object(agency_module, "generate_agency_response", self.models.agency),
+            mock.patch.object(conversation_module, "generate_relationship_response", self.models.relationships),
+            mock.patch.object(conversation_module, "generate_memory_response", self.models.memory),
         ]
         for patch in patches:
             patch.start()

@@ -1,4 +1,4 @@
-"""SQLite persistence for stories, characters, threads and messages.
+"""SQLite persistence for stories, characters, threads, messages and memories.
 
 One database file holds everything. A *thread* is one playthrough of a story.
 Each message row stores the scene state as it stood after that message, so
@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 5
 
 # Millisecond timestamps, so "most recently used thread" is unambiguous.
 NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
@@ -65,15 +65,54 @@ CREATE TABLE messages (
     scene_state  TEXT NOT NULL,                      -- JSON snapshot after this message
     created_at   TEXT NOT NULL DEFAULT {NOW},
     focus_location TEXT,                             -- off-screen scene location, NULL = with the user
-    agency_state TEXT                                -- JSON snapshot of open decisions after this message
+    agency_state TEXT,                               -- JSON snapshot of open decisions after this message
+    relationship_state TEXT,                         -- JSON snapshot of relationship changes after this message
+    memory_state TEXT                                -- JSON: messages covered by memories, story day
 );
 CREATE INDEX messages_by_thread ON messages(thread_id, id);
 """.replace("{NOW}", NOW)
+
+# Memories (memory.py). Every row hangs off the newest message it came from,
+# so deleting that message (undo, retry) deletes the memory too. A summary
+# or a resolved promise marks the rows it replaces; deleting it clears the
+# mark (SET NULL), so they come back. Knowing something hangs off the message
+# where the character learned it, so undoing a telling takes it back.
+MEMORY_SCHEMA = """
+CREATE TABLE memories (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id        INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+    kind             TEXT NOT NULL CHECK (kind IN ('event', 'fact', 'promise', 'secret', 'summary', 'arc_change')),
+    text             TEXT NOT NULL,
+    participants     TEXT NOT NULL DEFAULT '[]',      -- JSON list of names
+    location         TEXT,
+    story_day        INTEGER NOT NULL DEFAULT 0,
+    importance       INTEGER NOT NULL DEFAULT 2 CHECK (importance BETWEEN 1 AND 5),
+    status           TEXT CHECK (status IN ('open', 'kept', 'broken')),
+    first_message_id INTEGER,
+    last_message_id  INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    replaced_by      INTEGER REFERENCES memories(id) ON DELETE SET NULL
+);
+CREATE INDEX memories_by_thread ON memories(thread_id, id);
+CREATE INDEX memories_by_message ON memories(last_message_id);
+CREATE INDEX memories_by_replacement ON memories(replaced_by);
+
+CREATE TABLE memory_knowers (
+    memory_id      INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+    character      TEXT NOT NULL,
+    via_message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    PRIMARY KEY (memory_id, character)
+);
+CREATE INDEX knowers_by_message ON memory_knowers(via_message_id);
+"""
+
+SCHEMA += MEMORY_SCHEMA
 
 # Upgrades from each older schema version to the next.
 MIGRATIONS = {
     1: "ALTER TABLE messages ADD COLUMN focus_location TEXT;",
     2: "ALTER TABLE messages ADD COLUMN agency_state TEXT;",
+    3: "ALTER TABLE messages ADD COLUMN relationship_state TEXT;",
+    4: "ALTER TABLE messages ADD COLUMN memory_state TEXT;" + MEMORY_SCHEMA,
 }
 
 
@@ -315,17 +354,67 @@ class Store:
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, created_at,
-                                      focus_location, agency_state)
+                                      focus_location, agency_state, relationship_state,
+                                      memory_state)
                 SELECT ?, turn, batch, speaker, message_type,
                        segments, tier, scene_state, created_at, focus_location,
-                       agency_state
+                       agency_state, relationship_state, memory_state
                 FROM messages
                 WHERE thread_id = ? AND turn <= ?
                 ORDER BY id
                 """,
                 (new_id, thread_id, limit),
             )
+            self._copy_memories(thread_id, new_id)
         return new_id
+
+    def _copy_memories(self, old_thread, new_thread):
+        """Copy the memories whose messages were copied, pointing them at the
+        new message and memory ids. Messages were copied in id order, so the
+        n-th old message is the n-th new one."""
+        def ids(thread):
+            return [row[0] for row in self.conn.execute(
+                "SELECT id FROM messages WHERE thread_id = ? ORDER BY id", (thread,))]
+
+        new_ids = ids(new_thread)
+        message_map = dict(zip(ids(old_thread), new_ids))
+        memory_map, replaced = {}, []
+        rows = self.conn.execute(
+            "SELECT * FROM memories WHERE thread_id = ? ORDER BY id", (old_thread,)
+        ).fetchall()
+        for row in rows:
+            last = message_map.get(row["last_message_id"])
+            if last is None:
+                continue
+            memory_map[row["id"]] = self.conn.execute(
+                """
+                INSERT INTO memories (thread_id, kind, text, participants, location, story_day,
+                                      importance, status, first_message_id, last_message_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (new_thread, row["kind"], row["text"], row["participants"], row["location"],
+                 row["story_day"], row["importance"], row["status"],
+                 message_map.get(row["first_message_id"]), last),
+            ).lastrowid
+            if row["replaced_by"] is not None:
+                replaced.append((row["id"], row["replaced_by"]))
+        for old_id, old_replacement in replaced:
+            if old_replacement in memory_map:
+                self.conn.execute(
+                    "UPDATE memories SET replaced_by = ? WHERE id = ?",
+                    (memory_map[old_replacement], memory_map[old_id]),
+                )
+        for old_id, new_memory in memory_map.items():
+            for knower in self.conn.execute(
+                "SELECT character, via_message_id FROM memory_knowers WHERE memory_id = ? ORDER BY rowid",
+                (old_id,)
+            ).fetchall():
+                via = message_map.get(knower["via_message_id"])
+                if via is not None:
+                    self.conn.execute(
+                        "INSERT INTO memory_knowers (memory_id, character, via_message_id) VALUES (?, ?, ?)",
+                        (new_memory, knower["character"], via),
+                    )
 
     # ----- messages ---------------------------------------------------------
 
@@ -345,27 +434,109 @@ class Store:
                 "scene_state": json.loads(row["scene_state"]),
                 "focus_location": row["focus_location"],
                 "agency_state": _loads(row["agency_state"], None),
+                "relationship_state": _loads(row["relationship_state"], None),
+                "memory_state": _loads(row["memory_state"], None),
             }
             for row in rows
         ]
 
     def add_message(self, thread_id, turn, batch, speaker, message_type,
                     segments, scene_state, tier=None, focus_location=None,
-                    agency_state=None):
+                    agency_state=None, relationship_state=None, memory_state=None):
+        def optional(value):
+            return None if value is None else _dumps(value)
+
         with self.transaction():
             message_id = self.conn.execute(
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, focus_location,
-                                      agency_state)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                      agency_state, relationship_state, memory_state)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (thread_id, turn, batch, speaker, message_type,
                  _dumps(segments), tier, _dumps(scene_state), focus_location,
-                 None if agency_state is None else _dumps(agency_state)),
+                 optional(agency_state), optional(relationship_state), optional(memory_state)),
             ).lastrowid
             self.touch_thread(thread_id)
         return message_id
+
+    def update_relationship_state(self, message_id, relationship_state):
+        """Replace a message's relationship snapshot. Used after a batch's
+        relationship events are applied, on the batch's last message."""
+        self.conn.execute(
+            "UPDATE messages SET relationship_state = ? WHERE id = ?",
+            (_dumps(relationship_state), message_id),
+        )
+
+    def mark_memory_covered(self, thread_id, from_message_id, covered):
+        """Record that the first `covered` messages have been turned into
+        memories, on every message from `from_message_id` (the last one
+        covered) to the newest. Each keeps its own story day."""
+        self.conn.execute(
+            "UPDATE messages SET memory_state = json_set(COALESCE(memory_state, '{}'), '$.covered', ?) "
+            "WHERE thread_id = ? AND id >= ?",
+            (covered, thread_id, from_message_id),
+        )
+
+    # ----- memories ---------------------------------------------------------
+
+    def add_memory(self, thread_id, kind, text, last_message_id, knowers=(), *,
+                   participants=(), location=None, story_day=0, importance=2,
+                   status=None, first_message_id=None, via_message_id=None):
+        """Add one memory and who knows it (learned at `via_message_id`,
+        default the memory's own last message). Returns the memory id."""
+        with self.transaction():
+            memory_id = self.conn.execute(
+                """
+                INSERT INTO memories (thread_id, kind, text, participants, location, story_day,
+                                      importance, status, first_message_id, last_message_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (thread_id, kind, text, _dumps(list(participants)), location, story_day,
+                 importance, status, first_message_id, last_message_id),
+            ).lastrowid
+            for name in knowers:
+                self.add_knower(memory_id, name, via_message_id or last_message_id)
+        return memory_id
+
+    def add_knower(self, memory_id, character, via_message_id):
+        """`character` learns a memory at `via_message_id`. Knowing it
+        already (from an earlier message) is kept as it is."""
+        return self.conn.execute(
+            "INSERT OR IGNORE INTO memory_knowers (memory_id, character, via_message_id) VALUES (?, ?, ?)",
+            (memory_id, character, via_message_id),
+        ).rowcount
+
+    def replace_memories(self, memory_ids, replacement_id):
+        self.conn.executemany(
+            "UPDATE memories SET replaced_by = ? WHERE id = ?",
+            [(replacement_id, memory_id) for memory_id in memory_ids],
+        )
+
+    def load_memories(self, thread_id, include_replaced=False):
+        """Memories in creation order, each with its knowers (a list)."""
+        where = "" if include_replaced else " AND replaced_by IS NULL"
+        rows = self.conn.execute(
+            f"SELECT * FROM memories WHERE thread_id = ?{where} ORDER BY id", (thread_id,)
+        ).fetchall()
+        knowers = {}
+        for row in self.conn.execute(
+            """
+            SELECT k.memory_id, k.character FROM memory_knowers k
+            JOIN memories m ON m.id = k.memory_id
+            WHERE m.thread_id = ? ORDER BY k.rowid
+            """,
+            (thread_id,),
+        ):
+            knowers.setdefault(row["memory_id"], []).append(row["character"])
+        memories = []
+        for row in rows:
+            memory = dict(row)
+            memory["participants"] = _loads(row["participants"], [])
+            memory["knowers"] = knowers.get(row["id"], [])
+            memories.append(memory)
+        return memories
 
     def delete_turn(self, thread_id, turn):
         """Permanently delete every message in one turn."""

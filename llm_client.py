@@ -33,6 +33,13 @@ def _chat(system_prompt, conversation_prompt, *, think, json_mode, temperature, 
             "%s output hit a token limit (prompt=%s, output=%s)",
             label, response.prompt_eval_count, response.eval_count
         )
+    prompt_tokens = getattr(response, "prompt_eval_count", None) or 0
+    if prompt_tokens >= NUM_CTX * 0.9:
+        # Past NUM_CTX, Ollama silently drops text from the front of the prompt.
+        logger.warning(
+            "%s prompt used %s of %s context tokens; older text may have been cut",
+            label, prompt_tokens, NUM_CTX
+        )
     return response.message.content or ""
 
 
@@ -59,15 +66,34 @@ def generate_response(
 
 
 def generate_router_response(system_prompt: str, conversation_prompt: str) -> str:
-    """Generate a short routing decision."""
+    """Generate a short routing decision. 250 tokens cut off some decisions
+    once the router could also name a voice and a walk-on, forcing a retry."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
-                 temperature=0.2, num_predict=250, label="router")
+                 temperature=0.2, num_predict=400, label="router")
 
 
 def generate_agency_response(system_prompt: str, conversation_prompt: str, *, num_predict: int = 400) -> str:
     """Detect or evaluate a proposal that other characters must decide on."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
                  temperature=0.1, num_predict=num_predict, label="agency")
+
+
+def generate_card_edit_response(system_prompt: str, conversation_prompt: str) -> str:
+    """Sort inbox notes into card fields, or propose /evolve card updates."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.2, num_predict=1200, label="card")
+
+
+def generate_relationship_response(system_prompt: str, conversation_prompt: str) -> str:
+    """Label what happened between people in a batch (relationships.py)."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.1, num_predict=500, label="relationships")
+
+
+def generate_memory_response(system_prompt: str, conversation_prompt: str) -> str:
+    """Write down what a scene leaves behind, or merge old memories (memory.py)."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.1, num_predict=900, label="memory")
 
 
 def generate_scene_update(system_prompt: str, conversation_prompt: str) -> str:

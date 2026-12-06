@@ -1,0 +1,477 @@
+"""Clean up formatting slips in a character's reply.
+
+Small models often blur narration and speech. This module fixes what can be
+fixed with plain text rules, so the engine never has to guess:
+
+- repair_segments (before trimming): narration written without asterisks
+  next to quoted speech, or inside quotation marks, becomes narration; lines
+  the reply puts in another character's mouth ('"...," Malik says.') are
+  dropped. Speech tags ('she says') stay with their quote.
+- tidy_dialogue (after trimming): drops a speech tag left dangling when the
+  trimmer or the token limit cut the text ('"Fine," she'), and closes a quote
+  that ends on a comma.
+- find_user_control: narration that decides the user character's reactions
+  ("Eric flinches", "Eric's flustered face"), which the engine regenerates.
+- parse_segments: splits any message into narration (*asterisks*) and
+  dialogue segments.
+- trim_segments: enforces a length tier's limits (length_profiles.py) when
+  the model runs long.
+"""
+
+import re
+
+from text_utils import split_sentences
+
+_QUOTE = re.compile(r'"[^"]*(?:"|\Z)|“[^”]*(?:”|\Z)')
+_TERMINAL = re.compile(r"[.!?…][\"'”’)\]]*$")
+# A quote ending on one of these continues into a speech tag: '"Fine," she says.'
+_OPEN_ENDINGS = (",", "—", "–", "-", "…", "...")
+SPEECH_VERBS = (
+    "says", "said", "asks", "asked", "adds", "added", "calls", "called", "shouts",
+    "shouted", "snaps", "snapped", "replies", "replied", "mutters", "muttered",
+    "yells", "yelled", "whispers", "whispered", "answers", "answered", "cuts in",
+    "fires back", "shoots back", "counters", "countered", "murmurs", "murmured",
+    "laughs", "growls", "drawls", "teases", "interrupts", "chimes in", "repeats",
+    "repeated", "insists", "insisted", "admits", "admitted", "continues", "offers",
+    "protests", "argues", "warns", "explains", "retorts", "scoffs", "jokes",
+    "grumbles", "mumbles", "points out", "tells", "told", "sighs",
+)
+
+
+# Words that only lead into the rest of a line; alone, they say nothing.
+LEAD_INS = {
+    "besides", "and", "but", "also", "plus", "look", "listen", "anyway", "so",
+    "and another thing", "oh", "well", "still", "then", "and besides", "except",
+}
+
+
+def _pieces(text):
+    """[(kind, text)] where kind is "quote" or "plain", in order."""
+    pieces, position = [], 0
+    for match in _QUOTE.finditer(text):
+        if match.start() > position:
+            pieces.append(["plain", text[position:match.start()]])
+        pieces.append(["quote", match.group()])
+        position = match.end()
+    if position < len(text):
+        pieces.append(["plain", text[position:]])
+    return [piece for piece in pieces if piece[1].strip()]
+
+
+def _inner(quote):
+    return quote.strip().strip('"“”').strip()
+
+
+def _has_quote(text):
+    return '"' in text or "“" in text
+
+
+def _starts_with_name(text, names):
+    for name in names:
+        match = re.match(rf"{re.escape(name)}\b('s)?\s+(\w+)", text)
+        if match and match.group(2)[0].islower():
+            return True
+    return False
+
+
+def _speech_tag_for(text, names):
+    """The name that `text` (a speech tag) gives the line to, if one of `names`."""
+    lowered = text.lower()
+    for name in names:
+        if lowered.startswith(name.lower() + " "):
+            rest = lowered[len(name) + 1:]
+            if rest.startswith(SPEECH_VERBS) or re.match(r"\w+ly (" + "|".join(SPEECH_VERBS) + ")", rest):
+                return name
+    return None
+
+
+def repair_segments(segments, speaker, others=()):
+    """Separate unmarked narration from speech, and drop lines given to
+    `others` (the rest of the cast, the user character, and the supporting
+    cast's names and aliases).
+
+    Returns (segments, report) where report is {"narration": n, "removed": [lines]}.
+    Dialogue segments with no quotation marks are left alone: without quotes
+    there's no telling speech from narration.
+    """
+    report = {"narration": 0, "removed": []}
+    repaired = []
+    for segment in segments:
+        if segment["type"] != "dialogue" or not _has_quote(segment["text"]):
+            repaired.append(segment)
+            continue
+        parts = _classify(_pieces(segment["text"]), speaker, others, report)
+        if parts is None:
+            repaired.append(segment)
+        else:
+            repaired.extend({"type": kind, "text": text} for kind, text in parts)
+    return repaired, report
+
+
+def _classify(pieces, speaker, others, report):
+    """Turn a dialogue segment's pieces into [(type, text)], or None if
+    nothing needed changing."""
+    changed = False
+    labelled = []          # [type, text] with type dialogue / narration / drop
+    for index, (kind, text) in enumerate(pieces):
+        stripped = text.strip()
+        if kind == "dropped":      # a quote given to another character
+            continue
+        if kind == "quote":
+            inner = _inner(stripped)
+            if len(inner.split()) >= 5 and _starts_with_name(inner, [speaker]):
+                labelled.append(["narration", inner])
+                changed = True
+            else:
+                labelled.append(["dialogue", stripped])
+            continue
+
+        previous = pieces[index - 1] if index > 0 else None
+        following = pieces[index + 1] if index + 1 < len(pieces) else None
+        after_open_quote = (
+            previous is not None and previous[0] == "quote"
+            and _inner(previous[1]).endswith(_OPEN_ENDINGS)
+        )
+        sentences = split_sentences(stripped)
+        for position, sentence in enumerate(sentences):
+            first, last = position == 0, position == len(sentences) - 1
+            is_tag = (
+                sentence[0].islower()
+                or (first and after_open_quote)
+                or not _TERMINAL.search(sentence)
+            )
+            owner = _speech_tag_for(sentence, others)
+            leads_in = last and following is not None and sentence.rstrip().endswith((",", ":"))
+            if owner and leads_in:
+                # 'Malik says, "Not now."': the next quote is Malik's.
+                report["removed"].append(f"{sentence} {following[1].strip()}")
+                labelled.append(["drop", sentence])
+                pieces[index + 1] = ["dropped", following[1]]
+                changed = True
+                continue
+            if owner and first and previous is not None and previous[0] == "quote" \
+                    and labelled and labelled[-1][0] == "dialogue":
+                # '"You were slow," Malik calls out.': the last quote is Malik's.
+                report["removed"].append(f"{labelled[-1][1]} {sentence}")
+                labelled[-1][0] = "drop"
+                labelled.append(["drop", sentence])
+                changed = True
+                continue
+            if is_tag:
+                labelled.append(["dialogue", sentence])
+            else:
+                labelled.append(["narration", sentence])
+                changed = True
+    if not changed:
+        return None
+
+    parts = []
+    for kind, text in labelled:
+        if kind == "drop":
+            continue
+        if kind == "narration":
+            report["narration"] += 1
+            text = text.strip().strip("*").strip()
+        if parts and parts[-1][0] == kind:
+            parts[-1][1] += " " + text
+        else:
+            parts.append([kind, text])
+    return [(kind, text) for kind, text in parts if text.strip()]
+
+
+_PRONOUN_TAG = re.compile(
+    r"^\W*(?:he|she|they)\s+(?:\w+ly\s+)?(?:" + "|".join(re.escape(verb) for verb in SPEECH_VERBS) + r")\b",
+    re.I,
+)
+
+
+def _first_named(text, labels):
+    """For the person named first in `text`: True if it's the voiced one,
+    False if someone else, None if nobody is named."""
+    best = None
+    for label, is_voice in labels:
+        match = re.search(rf"(?<!\w){re.escape(label)}(?!\w)", text)
+        if match and (best is None or match.start() < best[0]):
+            best = (match.start(), is_voice)
+    return best[1] if best else None
+
+
+def keep_voice(segments, voice_labels, other_labels):
+    """When the narrator speaks for one side character, drop quotes with a
+    pronoun tag ('"Log it," he says.') that points at someone else, judged
+    by who the sentence before them is about. Lines tagged by name are
+    handled by repair_segments. Returns (segments, removed lines)."""
+    labels = [(label, True) for label in voice_labels] + [(label, False) for label in other_labels]
+    removed, result, subject = [], [], None
+    for segment in segments:
+        if segment["type"] != "dialogue":
+            sentences = split_sentences(segment["text"])
+            if sentences:
+                found = _first_named(sentences[-1], labels)
+                subject = subject if found is None else found
+            result.append(segment)
+            continue
+        pieces = _pieces(segment["text"])
+        kept = []
+        for index, (kind, text) in enumerate(pieces):
+            following = pieces[index + 1] if index + 1 < len(pieces) else None
+            if kind == "quote":
+                tag = following[1] if following and following[0] == "plain" else ""
+                if subject is False and _PRONOUN_TAG.match(tag):
+                    sentences = split_sentences(tag.strip())
+                    removed.append(f"{text.strip()} {sentences[0]}")
+                    pieces[index + 1] = ["plain", " ".join(sentences[1:])]
+                    continue
+                kept.append(text)
+                continue
+            if not _PRONOUN_TAG.match(text):
+                found = _first_named(text, labels)
+                subject = subject if found is None else found
+            kept.append(text)
+        text = " ".join(" ".join(piece.split()) for piece in kept if piece.strip())
+        if text == " ".join(segment["text"].split()):
+            result.append(segment)
+        elif text:
+            result.append({"type": "dialogue", "text": text})
+    return result, removed
+
+
+def tidy_dialogue(segments):
+    """Remove speech-tag fragments left at the end of dialogue, and close a
+    final quote that ends on a comma. Keeps the reply if tidying empties it."""
+    tidied = []
+    for index, segment in enumerate(segments):
+        if segment["type"] != "dialogue":
+            tidied.append(segment)
+            continue
+        text = segment["text"].strip()
+        if not _has_quote(text):
+            # An orphaned tag such as "she" or "she adds, loud enough to carry,".
+            if text[:1].islower() and not _TERMINAL.search(text):
+                continue
+            tidied.append(segment)
+            continue
+        # Cut an unfinished tag after the last quote: '"Fine," she adds, turning'.
+        last_quote = list(_QUOTE.finditer(text))[-1]
+        tail = text[last_quote.end():]
+        if tail.strip() and not _TERMINAL.search(tail.strip()):
+            text = text[:last_quote.end()]
+        # A final quote ending on a comma now leads nowhere, unless the next
+        # segment carries its tag ('"Fine," *she says, turning away.*'). A
+        # bare connector ('"Besides,"') is dropped; anything else is closed.
+        following = segments[index + 1] if index + 1 < len(segments) else None
+        last_quote = list(_QUOTE.finditer(text))[-1]
+        if not (following and following["text"][:1].islower()) \
+                and re.search(r",\s*[\"”]$", last_quote.group()):
+            if _inner(last_quote.group()).rstrip(",").lower() in LEAD_INS:
+                text = text[:last_quote.start()].rstrip()
+                if not text:
+                    continue
+            else:
+                text = re.sub(r",(\s*[\"”])$", r".\1", text)
+        tidied.append(segment if text == segment["text"].strip() else {"type": "dialogue", "text": text})
+    return tidied or segments
+
+
+# ----- the user character's reactions ---------------------------------------
+
+REACTION_VERBS = (
+    "flinch", "blush", "flush", "redden", "freeze", "froze", "stiffen", "tense",
+    "gasp", "wince", "swallow", "gulp", "stammer", "stutter", "splutter",
+    "sputter", "falter", "hesitate", "gape", "squirm", "fidget", "shiver",
+    "tremble", "shudder", "laugh", "chuckle", "smile", "grin", "smirk", "nod",
+    "shrug", "sigh", "frown", "scowl", "groan", "panic", "relent", "agree",
+    "give in", "gives in", "back down", "backs down", "back away", "backs away",
+    "step back", "steps back", "look away", "looks away", "look down", "looks down",
+    "feel", "felt", "realize", "realise", "decide", "wonder", "turn red", "turns red",
+    "go red", "goes red", "go pale", "goes pale", "go quiet", "goes quiet",
+    "fall silent", "falls silent", "fell silent",
+)
+FEELING_WORDS = (
+    "flustered", "embarrassed", "nervous", "startled", "stunned", "shocked",
+    "surprised", "flushed", "reddening", "blushing", "pale", "guilty", "sheepish",
+    "wounded", "panicked", "worried", "confused", "terrified", "scared",
+    "frightened", "awkward", "uncomfortable", "reaction", "expression",
+    "embarrassment", "discomfort", "surprise", "shock", "confusion", "panic",
+    "nerves", "blush", "flinch", "wince",
+)
+BODY_WORDS = ("face", "cheeks", "ears", "jaw", "eyes", "voice", "hands", "neck")
+BODY_CHANGES = (
+    "flush", "redden", "burn", "go red", "goes red", "turn red", "turns red",
+    "tighten", "drop", "widen", "crack", "shake", "tremble", "pale", "harden",
+    "soften", "light up", "lights up", "fall", "falls",
+)
+
+
+def _alternatives(words):
+    return "|".join(re.escape(word) for word in sorted(words, key=len, reverse=True))
+
+
+def _user_patterns(user_name):
+    name = re.escape(user_name)
+    verbs = _alternatives(REACTION_VERBS)
+    return [
+        # "Eric flinches", "makes Eric blush", "Eric visibly stiffens"
+        re.compile(rf"\b{name}\b(?!'s)\s+(?:\w+ly\s+)?(?:{verbs})(?:s|es|ed|d|ing)?\b", re.I),
+        # "Eric's flustered face", "Eric's reaction"
+        re.compile(rf"\b{name}['’]s\s+(?:\w+\s+)?(?:{_alternatives(FEELING_WORDS)})\b", re.I),
+        # "Eric's cheeks redden"
+        re.compile(
+            rf"\b{name}['’]s\s+(?:{_alternatives(BODY_WORDS)})\s+(?:\w+ly\s+)?"
+            rf"(?:{_alternatives(BODY_CHANGES)})(?:s|es|ed|d|ing)?\b",
+            re.I,
+        ),
+        # "a flustered Eric", "Eric, flustered,"
+        re.compile(rf"\b(?:{_alternatives(FEELING_WORDS[:18])})\s+{name}\b", re.I),
+        re.compile(rf"\b{name},\s+(?:{_alternatives(FEELING_WORDS[:18])})\b", re.I),
+    ]
+
+
+def find_user_control(segments, user_name, latest_user_message=""):
+    """Narration sentences that decide `user_name`'s reactions or feelings.
+
+    A reaction the user already narrated ("*Eric laughs*") may be restated.
+    Returns the offending sentences.
+    """
+    patterns = _user_patterns(user_name)
+    user_text = latest_user_message.lower()
+    found = []
+    for segment in segments:
+        if segment["type"] != "narration":
+            continue
+        for sentence in split_sentences(segment["text"]):
+            for pattern in patterns:
+                match = pattern.search(sentence)
+                if not match:
+                    continue
+                stem = match.group(0).split()[-1].lower()[:5]
+                if f"{user_name.lower()} {stem}" in user_text:
+                    continue
+                found.append(sentence)
+                break
+    return found
+
+
+def remove_narration(segments, unwanted):
+    """Drop the `unwanted` narration sentences; empty beats go too."""
+    unwanted = set(unwanted)
+    kept_segments = []
+    for segment in segments:
+        if segment["type"] != "narration":
+            kept_segments.append(segment)
+            continue
+        sentences = split_sentences(segment["text"])
+        kept = [sentence for sentence in sentences if sentence not in unwanted]
+        if len(kept) == len(sentences):
+            kept_segments.append(segment)
+        elif kept:
+            kept_segments.append({"type": "narration", "text": " ".join(kept)})
+    return kept_segments
+
+
+# ----- parsing and trimming -------------------------------------------------------
+
+_QUOTED_LINE = re.compile(r'"[^"\n]*"|“[^”\n]*”')
+_EMPHASIS = re.compile(r"(?<!\*)\*(?!\*)([^*\n]+?)(?<!\*)\*(?!\*)")
+
+
+def _unstar_emphasis(text):
+    """Remove the asterisks from short emphasis inside closed quotations.
+    Only words without closing punctuation count, so a narration beat
+    caught between unbalanced quotes ('*She waves.*') is left alone."""
+    def unstar(match):
+        inner = match.group(1)
+        if len(inner.split()) <= 4 and not _TERMINAL.search(inner.strip()):
+            return inner
+        return match.group(0)
+
+    return _QUOTED_LINE.sub(lambda quote: _EMPHASIS.sub(unstar, quote.group(0)), text)
+
+
+def parse_segments(text):
+    """Separate single-asterisk narration from ordinary dialogue.
+
+    Short *emphasis* inside a quotation ('"Unlike *some people*, I..."')
+    is speech, not narration: its asterisks are dropped first."""
+    text = _unstar_emphasis(text)
+    segments = []
+    pattern = r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)"
+    last_position = 0
+
+    for match in re.finditer(pattern, text, re.DOTALL):
+        dialogue = text[last_position:match.start()].strip()
+        if dialogue:
+            segments.append({"type": "dialogue", "text": dialogue})
+
+        narration = match.group(1).strip()
+        if narration:
+            segments.append({"type": "narration", "text": narration})
+
+        last_position = match.end()
+
+    remaining = text[last_position:].strip()
+    if remaining:
+        segments.append({"type": "dialogue", "text": remaining})
+
+    if not segments and text.strip():
+        segments.append({"type": "dialogue", "text": text.strip()})
+
+    return segments
+
+
+def _balance_quotes(text):
+    """Close a quotation left open when trimming cut through a quote."""
+    if text.count('"') % 2:
+        text += '"'
+    if text.count("“") > text.count("”"):
+        text += "”"
+    return text
+
+
+def trim_segments(segments, profile):
+    """Enforce a tier's length limits on parsed segments.
+
+    This is a backstop for when the model ignores the length instruction.
+    Narration beats beyond the limit are dropped, each beat is cut to the
+    sentence limit, and dialogue stops once the sentence budget is spent.
+    An unfinished fragment at the very end of the response (from hitting
+    the token limit) is dropped when other content exists.
+    """
+    narration_left = profile["narration_beats"]
+    dialogue_left = profile["dialogue_sentences"]
+    trimmed = []
+    last_index = len(segments) - 1
+
+    for index, segment in enumerate(segments):
+        sentences = split_sentences(segment["text"])
+        original_count = len(sentences)
+        if (
+            index == last_index
+            and sentences
+            and not _TERMINAL.search(sentences[-1])
+            and (len(sentences) > 1 or (segment["type"] == "dialogue" and trimmed))
+        ):
+            sentences = sentences[:-1]
+
+        if segment["type"] == "narration":
+            if narration_left <= 0:
+                continue
+            kept = sentences[:profile["narration_sentences"]]
+            narration_left -= 1
+        else:
+            if dialogue_left <= 0:
+                continue
+            kept = sentences[:dialogue_left]
+            dialogue_left -= len(kept)
+
+        if kept:
+            # Keep the original text (and its line breaks) when nothing was cut.
+            text = (
+                segment["text"]
+                if len(kept) == original_count
+                else _balance_quotes(" ".join(kept))
+            )
+            trimmed.append({"type": segment["type"], "text": text})
+
+    # Never trim a non-empty response down to nothing.
+    return trimmed or segments[:1]

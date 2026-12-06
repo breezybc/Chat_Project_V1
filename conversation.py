@@ -1,16 +1,36 @@
-import re
 from contextlib import contextmanager
 
+import context_budget
+
 from agency import Agency, stance
-from character import Character
-from llm_client import generate_response, CHARACTER_THINKING
+from echo_guard import ECHO_WINDOW, dialogue_sentences, find_echoes, remove_sentences
+from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
+from llm_client import (
+    CHARACTER_THINKING, generate_memory_response, generate_relationship_response, generate_response,
+)
+from memory import Memory
 from prompts import (
     build_character_system_prompt,
     build_narrator_system_prompt,
     build_turn_prompt,
 )
+from relationships import Relationships
+from reply_cleanup import (
+    find_user_control,
+    keep_voice,
+    parse_segments,
+    remove_narration,
+    repair_segments,
+    tidy_dialogue,
+    trim_segments,
+)
+import walk_ons
 from scene_manager import SceneManager
-from story_pack import INTENSITY_LEVELS, NARRATOR_NAME, select_example, story_settings
+from story_pack import (
+    NARRATOR_NAME, find_supporting, mentioned_supporting, select_example,
+    story_settings, supporting_names,
+)
+from text_utils import time_skip_days
 from turn_router import TurnRouter, END_INTERACTION
 
 
@@ -20,210 +40,15 @@ MAX_RESPONSES_PER_BATCH = 3
 # characters are nudged to move the story forward.
 MOMENTUM_THRESHOLD = 6
 
-# Response-length tiers. The router rates each batch's intensity (unless the
-# user forces a tier with /length), and the tier controls the instruction
-# given to the character, the visible-token budget, the hard trim applied
-# afterwards, and how many characters may respond in one batch.
-LENGTH_PROFILES = {
-    "low": {
-        "label": "BRIEF",
-        "guidance": (
-            "This is everyday dialogue or scene progression. Keep it to a single "
-            "beat. You may still make a decision or take a small action that "
-            "moves the story, in a sentence or two."
-        ),
-        "narration_beats": 1,
-        "narration_sentences": 1,
-        "dialogue_sentences": 2,
-        "num_predict": 150,
-        "max_speakers": 2,
-    },
-    "medium": {
-        "label": "STANDARD",
-        "guidance": (
-            "Something notable is happening: a disagreement, new information, "
-            "or a decision. Respond to it directly, but stay focused on one "
-            "clear point."
-        ),
-        "narration_beats": 2,
-        "narration_sentences": 1,
-        "dialogue_sentences": 3,
-        "num_predict": 260,
-        "max_speakers": 3,
-    },
-    "high": {
-        "label": "EXTENDED",
-        "guidance": (
-            "This is a pivotal moment: a confrontation, revelation, emotional "
-            "turning point, or danger. You may write up to two short "
-            "paragraphs and give the moment weight, but do not resolve the "
-            "whole situation in one turn."
-        ),
-        "narration_beats": 3,
-        "narration_sentences": 2,
-        "dialogue_sentences": 6,
-        "num_predict": 500,
-        "max_speakers": 3,
-    },
-}
-
-# When the router rates a moment as physical ("action"), narration takes over
-# from speech. These values replace the matching tier's.
-ACTION_PROFILES = {
-    "low": {
-        "label": "BRIEF ACTION",
-        "guidance": (
-            "A small physical moment. Show it through one or two quick, concrete "
-            "actions. Speech, if any, is a word or a short line."
-        ),
-        "narration_beats": 2,
-        "narration_sentences": 1,
-        "dialogue_sentences": 1,
-        "num_predict": 180,
-    },
-    "medium": {
-        "label": "STANDARD ACTION",
-        "guidance": (
-            "Physical action is driving this moment. Show movement and contact "
-            "clearly and concretely, with only short bursts of speech."
-        ),
-        "narration_beats": 3,
-        "narration_sentences": 2,
-        "dialogue_sentences": 2,
-        "num_predict": 330,
-    },
-    "high": {
-        "label": "EXTENDED ACTION",
-        "guidance": (
-            "A major physical event: danger, a fight, a chase, an accident. "
-            "Narrate it vividly and concretely: movement, contact, sound and "
-            "consequence. Keep speech to short, urgent lines. Do not resolve the "
-            "whole situation in one turn."
-        ),
-        "narration_beats": 4,
-        "narration_sentences": 3,
-        "dialogue_sentences": 2,
-        "num_predict": 600,
-    },
-}
-
-NARRATOR_GUIDANCE = {
-    "low": "Narrate a quick transition or small change in the scene. Keep it short.",
-    "medium": "Narrate a transition, the passing of time, a change in the surroundings, or an event that moves the story.",
-    "high": "Narrate a significant event or change. Give it weight and vivid detail, but do not resolve the whole situation.",
-}
-
-LENGTH_MODES = ("auto",) + INTENSITY_LEVELS
+# Spoken sentences the narrator may give a supporting character it speaks for.
+VOICED_SENTENCES = 2
+# A walk-on who spoke within this many messages can be talked to again
+# without being named ("the defender from earlier").
+RECENT_WALK_ON_MESSAGES = 12
 
 
-def build_profile(tier, focus, narrator=False):
-    """The length profile for one turn: the intensity tier, adjusted for an
-    action-focused moment and for the narrator (who writes no dialogue)."""
-    profile = dict(LENGTH_PROFILES[tier])
-    if focus == "action":
-        profile.update(ACTION_PROFILES[tier])
-    if narrator:
-        profile.update(
-            label=f"{profile['label']} NARRATION",
-            guidance=NARRATOR_GUIDANCE[tier],
-            narration_beats=max(2, profile["narration_beats"]),
-            narration_sentences=max(2, profile["narration_sentences"]),
-            dialogue_sentences=0,
-        )
-    return profile
-
-
-# A sentence ends at terminal punctuation (plus any closing quotes/brackets)
-# followed by the end of the text or whitespace and a non-lowercase
-# character, so "Wait... what?" and '"Really?" she said.' stay whole.
-# A trailing fragment with no terminal punctuation is its own "sentence".
-_SENTENCE_PATTERN = re.compile(
-    r".+?(?:[.!?…]+[\"'”’)\]]*(?=\s+[^a-z\s]|\s*$)|$)",
-    re.DOTALL
-)
-_TERMINAL_PATTERN = re.compile(r"[.!?…][\"'”’)\]]*$")
-
-
-# Words whose full stop doesn't end a sentence ("Mr. Hale", "St. Ives").
-ABBREVIATIONS = {
-    "mr.", "mrs.", "ms.", "dr.", "st.", "prof.", "sr.", "jr.", "mt.",
-    "vs.", "etc.", "e.g.", "i.e.", "no.", "lt.", "capt.", "sgt.",
-}
-
-
-def split_sentences(text):
-    pieces = [
-        sentence.strip()
-        for sentence in _SENTENCE_PATTERN.findall(text.strip())
-        if sentence.strip()
-    ]
-    sentences = []
-    for piece in pieces:
-        if sentences:
-            last_word = sentences[-1].split()[-1].lstrip("\"'“‘(").lower()
-            if last_word in ABBREVIATIONS:
-                sentences[-1] = f"{sentences[-1]} {piece}"
-                continue
-        sentences.append(piece)
-    return sentences
-
-
-def _balance_quotes(text):
-    """Close a quotation left open when trimming cut through a quote."""
-    if text.count('"') % 2:
-        text += '"'
-    if text.count("“") > text.count("”"):
-        text += "”"
-    return text
-
-
-def trim_segments(segments, profile):
-    """Enforce a tier's length limits on parsed segments.
-
-    This is a backstop for when the model ignores the length instruction.
-    Narration beats beyond the limit are dropped, each beat is cut to the
-    sentence limit, and dialogue stops once the sentence budget is spent.
-    An unfinished fragment at the very end of the response (from hitting
-    the token limit) is dropped when other content exists.
-    """
-    narration_left = profile["narration_beats"]
-    dialogue_left = profile["dialogue_sentences"]
-    trimmed = []
-    last_index = len(segments) - 1
-
-    for index, segment in enumerate(segments):
-        sentences = split_sentences(segment["text"])
-        original_count = len(sentences)
-        if (
-            index == last_index
-            and sentences
-            and not _TERMINAL_PATTERN.search(sentences[-1])
-            and (len(sentences) > 1 or (segment["type"] == "dialogue" and trimmed))
-        ):
-            sentences = sentences[:-1]
-
-        if segment["type"] == "narration":
-            if narration_left <= 0:
-                continue
-            kept = sentences[:profile["narration_sentences"]]
-            narration_left -= 1
-        else:
-            if dialogue_left <= 0:
-                continue
-            kept = sentences[:dialogue_left]
-            dialogue_left -= len(kept)
-
-        if kept:
-            # Keep the original text (and its line breaks) when nothing was cut.
-            text = (
-                segment["text"]
-                if len(kept) == original_count
-                else _balance_quotes(" ".join(kept))
-            )
-            trimmed.append({"type": segment["type"], "text": text})
-
-    # Never trim a non-empty response down to nothing.
-    return trimmed or segments[:1]
+def _clip(text, limit=240):
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
 
 
 class Conversation:
@@ -239,6 +64,20 @@ class Conversation:
     - "end":          {"reason"}  the router chose to stop
     - "limit":        {"count", "tier"}  the batch hit its speaker limit
     - "notice":       {"text"}  anything else worth telling the user
+    - "echo":         {"speaker", "lines", "sources", "action"} a reply repeated
+                      earlier lines; "action" is "retried" (regenerated) or
+                      "removed" (the retry repeated too, so the lines were cut)
+    - "control":      {"speaker", "lines", "action"} a reply's narration decided
+                      the user character's reactions; same actions as "echo"
+    - "relationships": {"events", "changes"} what happened between people in a
+                      batch, and the relationship changes it made (relationships.py)
+    - "memory":       {"added", "resolved", "shared", "summary"} memories written
+                      at a scene's end (memory.py): new notes, promises kept or
+                      broken, who was told what, and a chapter summary if one
+                      was made
+    - "cleanup":      {"speaker", "narration", "removed"} unmarked narration
+                      was separated from speech ("narration" is a count), or
+                      lines given to other characters were dropped
     - "decision":     {"routine", "decisions", "softened", "withdrawn"} the
                       decision check's result for a user message (for debugging;
                       "decisions" lists {"id", "summary", "significance",
@@ -261,7 +100,8 @@ class Conversation:
         story = store.load_story(thread["story_id"])
         story["settings"] = story_settings(story["settings"])
         self.story = story
-        self.characters = [Character(profile) for profile in story["characters"]]
+        self.characters = story["characters"]           # the AI characters' card profiles
+        self.character_names = [profile["name"] for profile in self.characters]
         self.user_character = story["user_character"]
 
         settings = thread["settings"]
@@ -274,10 +114,24 @@ class Conversation:
 
         self.turn_router = TurnRouter(self.characters)
         self.scene_manager = SceneManager(
-            [character.name for character in self.characters],
+            self.character_names,
             self.user_character["name"]
         )
         self.agency = Agency(story["characters"], self.user_character)
+        relationship_settings = story["settings"]["relationships"]
+        self.relationships = Relationships(
+            story["characters"], self.user_character, relationship_settings["pace"]
+        )
+        self.track_relationships = bool(relationship_settings["track"])
+        if self.track_relationships:
+            # Agency reads live trust, and weighs arguments by respect.
+            self.agency.trust_lookup = lambda name, other: self.relationships.band(name, other, "trust")
+            self.agency.respect_lookup = lambda name, other: self.relationships.band(name, other, "respect")
+        self.remember = bool(story["settings"]["memory"])
+        self.memory = Memory(
+            store, thread_id, story["characters"], self.user_character,
+            supporting_names(story["settings"]),
+        )
         self._reload()
 
     # ----- state ------------------------------------------------------------
@@ -292,9 +146,13 @@ class Conversation:
         if self.history:
             self.scene_manager.restore(self.history[-1]["scene_state"])
             self.agency.restore(self.history[-1].get("agency_state"))
+            # Threads from before relationship tracking start from the cards.
+            self.relationships.restore(self.history[-1].get("relationship_state"))
         else:
             self.scene_manager.reset()
             self.agency.reset()
+            self.relationships.reset()
+        self.memory.restore(self.history)
 
     @contextmanager
     def _atomic(self):
@@ -346,30 +204,9 @@ class Conversation:
     # ----- messages ---------------------------------------------------------
 
     def parse_segments(self, text):
-        """Separate single-asterisk narration from ordinary dialogue."""
-        segments = []
-        pattern = r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)"
-        last_position = 0
-
-        for match in re.finditer(pattern, text, re.DOTALL):
-            dialogue = text[last_position:match.start()].strip()
-            if dialogue:
-                segments.append({"type": "dialogue", "text": dialogue})
-
-            narration = match.group(1).strip()
-            if narration:
-                segments.append({"type": "narration", "text": narration})
-
-            last_position = match.end()
-
-        remaining = text[last_position:].strip()
-        if remaining:
-            segments.append({"type": "dialogue", "text": remaining})
-
-        if not segments and text.strip():
-            segments.append({"type": "dialogue", "text": text.strip()})
-
-        return segments
+        """Split a message into narration (*asterisks*) and dialogue
+        segments (see reply_cleanup.parse_segments)."""
+        return parse_segments(text)
 
     def add_message(self, speaker, segments, turn, batch, message_type,
                     tier=None, focus_location=None, frozen=()):
@@ -380,9 +217,12 @@ class Conversation:
         changes = self.scene_manager.process_message(speaker, segments, frozen)
         scene_state = self.scene_manager.snapshot()
         agency_state = self.agency.snapshot()
+        relationship_state = self.relationships.snapshot()
+        memory_state = self.memory.snapshot()
         message_id = self.store.add_message(
             self.thread_id, turn, batch, speaker, message_type,
-            segments, scene_state, tier, focus_location, agency_state
+            segments, scene_state, tier, focus_location, agency_state, relationship_state,
+            memory_state,
         )
         self.history.append({
             "id": message_id,
@@ -395,19 +235,15 @@ class Conversation:
             "scene_state": scene_state,
             "focus_location": focus_location,
             "agency_state": agency_state,
+            "relationship_state": relationship_state,
+            "memory_state": memory_state,
         })
         return changes
 
-    def get_transcript(self):
-        transcript = ""
-        for entry in self.history:
-            transcript += f"\n{entry['speaker']}:\n"
-            for segment in entry["segments"]:
-                if segment["type"] == "narration":
-                    transcript += f"*{segment['text']}*\n"
-                else:
-                    transcript += f"{segment['text']}\n"
-        return transcript
+    def get_transcript(self, token_budget=None):
+        """The story so far: the newest messages that fit `token_budget`
+        (see context_budget.py), or the whole story if it's None."""
+        return context_budget.transcript(self.history, token_budget)
 
     def recent_messages(self, count):
         return self.history[-count:] if count > 0 else []
@@ -431,6 +267,185 @@ class Conversation:
                 break
             names.append(entry["speaker"])
         return list(dict.fromkeys(names))
+
+    def _said_since_user(self):
+        """AI messages since the latest user message, oldest first."""
+        entries = []
+        for entry in reversed(self.history):
+            if entry["message_type"] == "user":
+                break
+            entries.append(entry)
+        return entries[::-1]
+
+    def _voiced_note(self):
+        """Router note after a side character spoke: the exchange isn't over
+        just because nobody new was addressed."""
+        if not self.history:
+            return ""
+        voice = next((s["voice"] for s in self.history[-1]["segments"] if s.get("voice")), None)
+        if not voice:
+            return ""
+        return (
+            f"A SIDE CHARACTER JUST SPOKE: {voice} (spoken for by the narrator). Characters "
+            f"present who are affected by what {voice} said, or who were talked about, "
+            "usually react. Choose END only if nobody has a reason to."
+        )
+
+    def _walk_on_hints(self, voices):
+        """Router hints from role cues in the latest user message: a recent
+        walk-on with that role is probably who's meant; otherwise a new one."""
+        hints = []
+        for role, cue in walk_ons.cued_roles(self.story["settings"], self._latest_user_message()):
+            known = [person for person in voices if person.get("role") == role]
+            if known:
+                hints.append(
+                    f'the latest message (it says "{cue}") probably means {known[-1]["name"]}, '
+                    f'the {role} who spoke earlier: if so, use "voice": "{known[-1]["name"]}"'
+                )
+            else:
+                hints.append(f'the latest message mentions a possible walk-on: {role} (it says "{cue}")')
+        return hints
+
+    def _voices(self):
+        """Supporting cast and walk-ons the narrator may speak for now: those
+        named since the latest user message (by anyone), and named again
+        after their last answer, so one question gets one answer. Walk-ons
+        who spoke recently are offered without being named, since the user
+        may not know their name."""
+        supporting = (
+            (self.story["settings"].get("supporting_cast") or [])
+            + walk_ons.appeared(self.history, self.story["settings"])
+        )
+        if not supporting:
+            return []
+        since = []
+        for entry in reversed(self.history):
+            since.append(entry)
+            if entry["message_type"] == "user":
+                break
+        since.reverse()
+        def spoke(person, entries):
+            return any(
+                segment.get("voice") == person["name"]
+                for entry in entries for segment in entry["segments"]
+            )
+
+        recent = self.history[-RECENT_WALK_ON_MESSAGES:]
+        voices = []
+        for person in supporting:
+            later = since
+            for index, entry in enumerate(since):
+                if spoke(person, [entry]):
+                    later = since[index + 1:]
+            text = "\n".join(segment["text"] for entry in later for segment in entry["segments"])
+            if mentioned_supporting({"supporting_cast": [person]}, text):
+                voices.append(person)
+            elif person.get("role") and spoke(person, recent) and not spoke(person, since):
+                # A walk-on from just now, whose name the user may not know
+                # ("the defender from earlier").
+                voices.append(person)
+        return voices
+
+    def _side_names(self, exclude=None):
+        """Names and aliases of the supporting cast and of every walk-on so
+        far (but `exclude`'s)."""
+        names = supporting_names(self.story["settings"], exclude=exclude)
+        for person in walk_ons.appeared(self.history, self.story["settings"]):
+            if person["name"] != exclude:
+                names += [person["name"], *person["aliases"]]
+        return names
+
+    def _find_voice(self, label):
+        """The supporting character or earlier walk-on `label` names."""
+        person = find_supporting(self.story["settings"], label)
+        if person or not label:
+            return person
+        label = str(label).strip().casefold()
+        for person in walk_ons.appeared(self.history, self.story["settings"]):
+            if label in (name.casefold() for name in [person["name"], *person["aliases"]]):
+                return person
+        return None
+
+    def _bring_on(self, role_label, name=None):
+        """A new walk-on for the role the router chose, or None."""
+        role = walk_ons.find_role(self.story["settings"], role_label)
+        if role is None:
+            return None
+        taken = {name.casefold() for name in self.character_names}
+        taken.add(self.user_character["name"].casefold())
+        taken.update(label.casefold() for label in self._side_names())
+        person = walk_ons.new_walk_on(role, taken, name)
+        if person is None:
+            self._emit("notice", text=f"No unused names left for a walk-on {role['role']}; add more to story.json.")
+            return None
+        return {**person, "new": True}
+
+    def _clean_reply(self, speaker, segments, length_profile, others=None, voice_labels=None):
+        """Separate unmarked narration from speech and drop lines given to
+        other characters, then trim to the length profile and tidy the cut.
+        `voice_labels` (the narrator speaking for a side character) also
+        drops lines a pronoun tag gives someone else."""
+        if others is None:
+            others = (
+                [name for name in self.character_names if name != speaker]
+                + [self.user_character["name"]]
+                + self._side_names()
+            )
+        segments, report = repair_segments(segments, speaker, others)
+        if voice_labels:
+            segments, removed = keep_voice(segments, voice_labels, others)
+            report["removed"] += removed
+        if report["narration"] or report["removed"]:
+            self._emit("cleanup", speaker=speaker, narration=report["narration"], removed=report["removed"])
+        if not segments:
+            return []
+        # Tidy before trimming too, so a line cut off mid-tag by the token
+        # limit ('"Fine," she') is kept instead of dropped as unfinished.
+        return tidy_dialogue(trim_segments(tidy_dialogue(segments), length_profile))
+
+    def _check_reply(self, speaker, segments, character_profile, produce):
+        """Catch a reply that repeats a recent line (find_echoes) or decides
+        the user character's reactions (find_user_control). It gets one
+        regeneration naming the problem lines; whatever is still wrong after
+        that is cut."""
+        user_name = self.user_character["name"]
+        latest = self._latest_user_message()
+        recent = self.recent_messages(ECHO_WINDOW)
+        earlier = [(entry["speaker"], entry["segments"]) for entry in recent]
+        # Opening lines of recent replies, the speaker's own included.
+        openers = [
+            (entry["speaker"], dialogue_sentences(entry["segments"])[0])
+            for entry in recent
+            if entry["message_type"] == "character" and dialogue_sentences(entry["segments"])
+        ]
+        voice_lines = character_profile.get("voice_lines", [])
+
+        def problems(reply):
+            return (
+                find_echoes(reply, earlier, openers, voice_lines),
+                find_user_control(reply, user_name, latest),
+            )
+
+        def report(echoes, control, action):
+            if echoes:
+                self._emit("echo", speaker=speaker, lines=[s for s, _ in echoes],
+                           sources=[source for _, source in echoes], action=action)
+            if control:
+                self._emit("control", speaker=speaker, lines=control, action=action)
+
+        echoes, control = problems(segments)
+        if not echoes and not control:
+            return segments
+        report(echoes, control, "retried")
+        retry = produce([s for s, _ in echoes] or None, control or None)
+        if retry:
+            echoes, control = problems(retry)
+            if not echoes and not control:
+                return retry
+            segments = retry
+        report(echoes, control, "removed")
+        segments = remove_sentences(segments, [s for s, _ in echoes])
+        return remove_narration(segments, control)
 
     def _last_batch_number(self, turn):
         return max(
@@ -477,9 +492,8 @@ class Conversation:
 
         if self.scene_manager.eligible_characters()[0]:
             return None
-        names = {character.name for character in self.characters}
         for entry in reversed(self.history):
-            if entry["speaker"] not in names:
+            if entry["speaker"] not in self.character_names:
                 continue
             place = self.scene_manager.location_of(entry["speaker"])
             if not place or (user_location and self.scene_manager.same_place(place, user_location)):
@@ -519,7 +533,7 @@ class Conversation:
         """
         think = self.thinking if think is None else think
         user_name = self.user_character["name"]
-        character_by_name = {character.name: character for character in self.characters}
+        profile_by_name = {profile["name"]: profile for profile in self.characters}
         used_this_batch = []
         tier = focus = None
         max_speakers = MAX_RESPONSES_PER_BATCH
@@ -531,7 +545,7 @@ class Conversation:
             last_speaker = self.history[-1]["speaker"] if self.history else None
             responded = self._responders_since_latest_user_message()
             decision = self.turn_router.decide_next_speaker(
-                transcript=self.get_transcript(),
+                transcript=self.get_transcript(context_budget.ROUTER_TRANSCRIPT_TOKENS),
                 user_character_name=user_name,
                 used_this_batch=used_this_batch,
                 eligible_names=eligible_names,
@@ -543,10 +557,32 @@ class Conversation:
                 user_present=focus_location is None,
                 quiet_messages=quiet,
                 stalled=stalled,
-                decision_note=self.agency.router_note(turn, eligible_names, responded),
+                decision_note="\n\n".join(note for note in (
+                    self._voiced_note(),
+                    self.agency.router_note(turn, eligible_names, responded),
+                    self.relationships.router_note(
+                        eligible_names, eligible_names + ([user_name] if focus_location is None else [])
+                    ) if self.track_relationships else "",
+                ) if note),
+                voices=(voices := self._voices()),
+                walk_on_roles=self.story["settings"]["walk_ons"]["roles"],
+                walk_on_hint=self._walk_on_hints(voices),
             )
 
             speaker = decision["next_speaker"]
+            voiced = self._find_voice(decision.get("voice"))
+            hook = None
+            if decision.get("walk_on"):
+                # The pack's cues outrank the router's guess: "one of the
+                # defenders" is a teammate even if the router says otherwise.
+                cued = [role for role, _ in walk_ons.cued_roles(
+                    self.story["settings"], self._latest_user_message())]
+                role = decision["walk_on"] if not cued or decision["walk_on"] in cued else cued[0]
+                voiced = self._bring_on(role, decision.get("walk_on_name"))
+                if voiced is None:
+                    self._emit("end", reason="No walk-on could be brought in.")
+                    return
+                hook = walk_ons.next_hook(self.story["settings"], self.history)
             if speaker == END_INTERACTION:
                 self._emit("end", reason=decision.get("reason", ""))
                 return
@@ -554,6 +590,7 @@ class Conversation:
             self._emit(
                 "route",
                 speaker=speaker,
+                voice=voiced["name"] if voiced else None,
                 reason=decision.get("reason", ""),
                 intensity=decision.get("intensity"),
                 focus=decision.get("focus"),
@@ -573,49 +610,133 @@ class Conversation:
                 )
 
             is_narrator = speaker == NARRATOR_NAME
+            if not is_narrator:
+                voiced = None
             profile = build_profile(tier, focus, narrator=is_narrator)
+            if voiced:
+                # Speaking for a side character: a beat plus their answer.
+                profile.update(
+                    label=f"{profile['label']} + {voiced['name'].upper()}",
+                    dialogue_sentences=VOICED_SENTENCES,
+                )
+            # Everyone in the scene, for feelings and memories.
+            people_here = list(eligible_names) + ([user_name] if focus_location is None else [])
+            place = focus_location or self.scene_manager.active_location()
             if is_narrator:
                 system_prompt = build_narrator_system_prompt(
-                    self.user_character, self.story, self.story["characters"]
+                    self.user_character, self.story, self.story["characters"], voice=voiced, hook=hook
                 )
                 example = None
                 decisions = None
+                feelings = None
+                memories = self.memory.narrator_block(
+                    people_here, place, self.history, self.scene_manager.same_place,
+                    offscreen=focus_location is not None,
+                ) if self.remember else None
             else:
                 system_prompt = build_character_system_prompt(
-                    character_by_name[speaker].profile, self.user_character, self.story
+                    profile_by_name[speaker], self.user_character, self.story
                 )
                 example = select_example(self.story["settings"]["examples"], focus, tier)
                 decisions = self.agency.speaker_note(
                     speaker, turn, fresh=speaker not in responded
                 )
-            prompt = build_turn_prompt(
-                speaker,
-                self.get_transcript(),
-                self.scene_manager.describe(),
-                profile,
-                user_name=user_name,
-                offscreen_location=focus_location,
-                stalled=stalled,
-                example=example,
-                decisions=decisions,
-            )
+                # Feelings toward everyone else in the scene, the user included.
+                feelings = (
+                    self.relationships.feelings_block(
+                        speaker, [name for name in people_here if name != speaker])
+                    if self.track_relationships else None
+                )
+                memories = self.memory.block(
+                    speaker, people_here + [speaker], place, self.history, self.scene_manager.same_place,
+                ) if self.remember else None
+            already_said = [] if is_narrator and not voiced else [
+                (entry["speaker"], _clip(" ".join(dialogue_sentences(entry["segments"]))))
+                for entry in self._said_since_user()
+                if dialogue_sentences(entry["segments"])
+            ]
 
-            segments = self._generate(speaker, system_prompt, prompt, think, profile)
+            def produce(avoid=None, took_control=None):
+                """Generate a reply and clean it up (see reply_cleanup.py)."""
+                def turn_prompt(transcript):
+                    return build_turn_prompt(
+                        speaker,
+                        transcript,
+                        self.scene_manager.describe(),
+                        profile,
+                        user_name=user_name,
+                        offscreen_location=focus_location,
+                        stalled=stalled,
+                        example=example,
+                        decisions=decisions,
+                        already_said=already_said[-4:],
+                        avoid=avoid,
+                        took_control=took_control,
+                        feelings=feelings,
+                        voicing=voiced["name"] if voiced else None,
+                        memories=memories,
+                    )
+
+                # Fit the story so far into what the context window has left.
+                reply_tokens = context_budget.output_tokens(profile["num_predict"], think)
+                budget = context_budget.transcript_budget(
+                    system_prompt + turn_prompt(""), reply_tokens
+                )
+                prompt = turn_prompt(self.get_transcript(budget))
+                context_budget.check_fits(speaker, system_prompt + prompt, reply_tokens)
+                segments = self._generate(speaker, system_prompt, prompt, think, profile)
+                if voiced:
+                    # Only the voiced person may speak: lines tagged to the
+                    # cast, the user or another side character are dropped.
+                    others = (
+                        self.character_names + [user_name]
+                        + self._side_names(exclude=voiced["name"])
+                    )
+                    return self._clean_reply(
+                        voiced["name"], segments, profile, others,
+                        voice_labels=[voiced["name"], *voiced.get("aliases", [])],
+                    )
+                if is_narrator:
+                    # The narrator writes narration only, even without asterisks.
+                    segments = [{"type": "narration", "text": s["text"]} for s in segments]
+                    return trim_segments(segments, profile)
+                return self._clean_reply(speaker, segments, profile)
+
+            segments = produce()
             if not segments:
                 self._emit("notice", text=f"{speaker} generated an empty response; ending this batch.")
                 return
-            if is_narrator:
-                # The narrator writes narration only, even without asterisks.
-                segments = [{"type": "narration", "text": s["text"]} for s in segments]
-
-            segments = trim_segments(segments, profile)
+            if not is_narrator or voiced:
+                voice_profile = voiced if voiced else profile_by_name[speaker]
+                segments = self._check_reply(speaker, segments, voice_profile, produce)
+                if not segments:
+                    self._emit(
+                        "notice",
+                        text=f"{speaker}'s reply had nothing left after removing repeated lines "
+                             f"and {user_name}'s reactions; ending this batch.",
+                    )
+                    return
+            if voiced:
+                # Mark whose words these are, for the transcript and display.
+                # A walk-on's lines also carry their role, and the first line
+                # carries the hook they passed on; walk_ons.py reads both back.
+                # Narration is marked too, so a walk-on whose lines were all
+                # cut still counts as having appeared.
+                mark = {"voice": voiced["name"]}
+                if voiced.get("role"):
+                    mark["role"] = voiced["role"]
+                segments = [{**segment, **mark} for segment in segments]
+                if hook and walk_ons.hook_used(hook, segments):
+                    first = next(i for i, s in enumerate(segments) if s["type"] == "dialogue")
+                    segments[first] = {**segments[first], "hook": hook}
             self.add_message(speaker, segments, turn, batch, "character", tier, focus_location)
             self._emit(
                 "message",
                 speaker=speaker,
                 segments=segments,
                 message_type="character",
-                turn=turn
+                turn=turn,
+                voice=voiced["name"] if voiced else None,
             )
             used_this_batch.append(speaker)
 
@@ -633,10 +754,64 @@ class Conversation:
             return False
         with self._atomic():
             turn = self.current_turn + 1
-            frozen = self._check_decisions(segments, turn) if self.agency_enabled else set()
+            if self.agency_enabled:
+                frozen = self._check_decisions(segments, turn)
+            else:
+                # No decision check to spot time skips: use the text rules.
+                frozen = set()
+                self._pass_time(time_skip_days(" ".join(
+                    segment["text"] for segment in segments if segment["type"] == "narration")))
             self.add_message(self.user_character["name"], segments, turn, 0, "user", frozen=frozen)
             self._run_response_batch(turn, 1, think=True if think_once else None)
+            self._after_batch(turn, 1, include_user=True)
         return True
+
+    def _after_batch(self, turn, batch, include_user=False, focus_location=None):
+        """Bookkeeping once a batch is written, inside its transaction."""
+        self._update_relationships(turn, batch, include_user, focus_location)
+        self._update_memory()
+
+    def _update_memory(self):
+        """Write memories for any scene that just ended (see memory.py)."""
+        if not self.remember:
+            return
+        report = self.memory.update(self.history, self.scene_manager.same_place, generate_memory_response)
+        if any(report.values()):
+            self._emit("memory", **report)
+
+    def _update_relationships(self, turn, batch, include_user=False, focus_location=None):
+        """Label and apply what happened between people in one batch (see
+        relationships.py), and save the result on the batch's last message,
+        so undo and retry restore the state from before it.
+
+        `include_user` counts the turn's user message too: its snapshot was
+        taken before this turn's events, so it hasn't been counted yet."""
+        if not self.track_relationships:
+            return
+        new = [
+            entry for entry in self.history
+            if entry["turn"] == turn and (entry["batch"] == batch or (include_user and entry["batch"] == 0))
+        ]
+        if not new:
+            return
+        earlier = [entry for entry in self.history if entry["id"] < new[0]["id"]]
+        present = self.scene_manager.eligible_characters(focus_location)[0]
+        report = self.relationships.process_batch(new, earlier, present, generate_relationship_response)
+        snapshot = self.relationships.snapshot()
+        self.store.update_relationship_state(new[-1]["id"], snapshot)
+        new[-1]["relationship_state"] = snapshot
+        if report["events"] or report["changes"]:
+            self._emit("relationships", events=report["events"], changes=report["changes"])
+
+    def _pass_time(self, days):
+        """A time skip, before the user message is saved: a new story day
+        (and scene) for memory, and tension fades. Both land in the user
+        message's snapshot, so undo takes them back."""
+        if not days:
+            return
+        self.memory.advance(days)
+        if self.track_relationships:
+            self.relationships.advance(days=days)
 
     def _check_decisions(self, segments, turn):
         """Run the decision check on a user message. Returns the characters
@@ -671,6 +846,13 @@ class Conversation:
                 softened=report["softened"],
                 withdrawn=report["withdrawn"],
             )
+        self._pass_time(report["days_passed"])
+        if self.track_relationships:
+            # Persuasion moves trust. It lands in the user message's
+            # snapshot, so undo takes it back.
+            changes = self.relationships.apply_persuasion(report["persuasion"])
+            if changes:
+                self._emit("relationships", events=[], changes=changes)
         return report["frozen"]
 
     def continue_conversation(self, think_once=False, location=None):
@@ -690,6 +872,7 @@ class Conversation:
             self._run_response_batch(
                 turn, batch, think=True if think_once else None, focus_location=focus_location
             )
+            self._after_batch(turn, batch, focus_location=focus_location)
         return True
 
     def retry(self, think_once=False):
@@ -705,6 +888,9 @@ class Conversation:
             turn = self.current_turn
             batch = self._last_batch_number(turn)
             focus_location = None
+            # Retrying the first batch re-counts the user's message, unless it
+            # had no replies: then its own snapshot already holds its events.
+            include_user = batch == 1
             if batch == 0:
                 batch = 1
             else:
@@ -719,6 +905,7 @@ class Conversation:
             self._run_response_batch(
                 turn, batch, think=True if think_once else None, focus_location=focus_location
             )
+            self._after_batch(turn, batch, include_user, focus_location)
         return True
 
     def undo_last_turn(self):

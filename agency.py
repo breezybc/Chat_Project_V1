@@ -35,6 +35,7 @@ import copy
 import json
 
 from llm_client import generate_agency_response
+from text_utils import as_bool, clamp_int
 
 
 SIGNIFICANCE_COST = {"routine": 0, "significant": 1, "major": 2}
@@ -148,20 +149,6 @@ def soften(position, index):
     return True
 
 
-def _int(value, low, high, default=0):
-    try:
-        number = int(value)
-    except (TypeError, ValueError):
-        return default
-    return max(low, min(high, number))
-
-
-def _bool(value):
-    if isinstance(value, str):
-        return value.strip().lower() == "true"
-    return value is True
-
-
 def _text(value, limit=200):
     return " ".join(str(value or "").split())[:limit]
 
@@ -195,6 +182,10 @@ class Agency:
         self.profiles = {profile["name"]: profile for profile in characters}
         self.user = user
         self.state = empty_state()
+        # Live relationship bands (-2..2) from relationships.py, when tracked:
+        # (name, other) -> band. Without them, trust comes from the card.
+        self.trust_lookup = None
+        self.respect_lookup = None
 
     # ----- state ------------------------------------------------------------
 
@@ -216,8 +207,22 @@ class Agency:
         )
 
     def trust(self, name, other):
+        if self.trust_lookup is not None:
+            return clamp_int(self.trust_lookup(name, other), -2, 2)
         relationship = (self.profiles.get(name, {}).get("relationships") or {}).get(other)
-        return _int((relationship or {}).get("trust", 0), -2, 2)
+        return clamp_int((relationship or {}).get("trust", 0), -2, 2)
+
+    def weigh_argument(self, name, proposer, strength):
+        """Arguments count for more from someone the character rates highly,
+        and for less from someone they have no respect for."""
+        if self.respect_lookup is None or strength <= 0:
+            return strength
+        respect = self.respect_lookup(name, proposer)
+        if respect >= 2:
+            return min(2, strength + 1)
+        if respect <= -2:
+            return strength - 1
+        return strength
 
     @staticmethod
     def _refresh_status(decision):
@@ -238,10 +243,15 @@ class Agency:
              "touched": [decision, ...]   decisions created or argued this turn,
              "softened": [(decision id, name), ...],
              "withdrawn": [decision id, ...],
-             "frozen": {names}            characters this message can't move}
+             "frozen": {names}            characters this message can't move,
+             "days_passed": n             in-story days the message skips,
+             "persuasion": [(name, proposer, outcome)]  outcome is "convinced"
+                                          (won over fairly), "pressured" (gave in
+                                          reluctantly) or "dug_in" (turned firm)}
         """
         user_name = self.user["name"]
-        report = {"routine": None, "touched": [], "softened": [], "withdrawn": [], "frozen": set()}
+        report = {"routine": None, "touched": [], "softened": [], "withdrawn": [], "frozen": set(),
+                  "days_passed": 0, "persuasion": []}
 
         # Decisions settled or dropped on earlier turns no longer matter.
         self.state["decisions"] = self.open_decisions()
@@ -260,14 +270,15 @@ class Agency:
             values = detected.get(key) or []
             if not isinstance(values, list):
                 return []
-            return [i for i in (_int(v, 0, 10 ** 9, -1) for v in values) if i in open_ids]
+            return [i for i in (clamp_int(v, 0, 10 ** 9, -1) for v in values) if i in open_ids]
 
         for decision_id in ids("withdrawn"):
             self._decision(decision_id)["status"] = "withdrawn"
             report["withdrawn"].append(decision_id)
 
         # Time and changed circumstances soften positions before anything is argued.
-        days = _int(detected.get("days_passed"), 0, 3650)
+        days = clamp_int(detected.get("days_passed"), 0, 3650)
+        report["days_passed"] = days
         changed = set(ids("circumstances_changed"))
         for decision in self.open_decisions():
             for name, position in decision["positions"].items():
@@ -317,7 +328,7 @@ class Agency:
         rated = {}
         for item in arguments:
             if isinstance(item, dict):
-                key = (_int(item.get("decision"), 0, 10 ** 9, -1), str(item.get("character", "")))
+                key = (clamp_int(item.get("decision"), 0, 10 ** 9, -1), str(item.get("character", "")))
                 rated[key] = item
         by_position = len(arguments) == len(to_argue)
         for position_index, (decision, name) in enumerate(to_argue):
@@ -328,14 +339,23 @@ class Agency:
                 item = item if isinstance(item, dict) else {}
             position = decision["positions"][name]
             before = (position["level"], position["locked"])
+            meets_condition = as_bool(item.get("meets_condition"))
             apply_argument(
                 position,
-                _int(item.get("argument_strength"), 0, 2),
-                _bool(item.get("meets_condition")),
+                self.weigh_argument(name, decision["proposer"], clamp_int(item.get("argument_strength"), 0, 2)),
+                meets_condition,
                 index,
             )
             position["touched_turn"] = turn
             position["changed"] = (position["level"], position["locked"]) != before
+            if before[0] > 0 and position["level"] == 0:
+                # Getting their condition met, or a strong argument, is winning
+                # them over; giving in reluctantly is being pressured.
+                fair = meets_condition or position["accepted"] == STANCE_AGREE
+                outcome = "convinced" if fair else "pressured"
+                report["persuasion"].append((name, decision["proposer"], outcome))
+            elif position["locked"] and not before[1]:
+                report["persuasion"].append((name, decision["proposer"], "dug_in"))
         for decision in revisits:
             decision["updated_turn"] = turn
             self._refresh_status(decision)
@@ -354,7 +374,7 @@ class Agency:
         return report
 
     def _parse_proposal(self, proposal, present):
-        if not isinstance(proposal, dict) or ("found" in proposal and not _bool(proposal["found"])):
+        if not isinstance(proposal, dict) or ("found" in proposal and not as_bool(proposal["found"])):
             return None
         summary = _text(proposal.get("summary"), 120)
         if not summary:
@@ -381,13 +401,13 @@ class Agency:
         for name in proposal["affected"]:
             rating = ratings.get(name)
             rating = rating if isinstance(rating, dict) else {}
-            motive_fit = _int(rating.get("motive_fit"), -2, 2)
+            motive_fit = clamp_int(rating.get("motive_fit"), -2, 2)
             level = initial_level(
                 motive_fit,
                 self.trust(name, proposer),
                 proposal["significance"],
                 self.profiles[name].get("temperament") or "steady",
-                _bool(rating.get("crosses_hard_line")),
+                as_bool(rating.get("crosses_hard_line")),
             )
             positions[name] = new_position(
                 level, index=index, motive_fit=motive_fit,

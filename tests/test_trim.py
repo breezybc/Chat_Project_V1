@@ -6,7 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from conversation import LENGTH_PROFILES, split_sentences, trim_segments  # noqa: E402
+from length_profiles import LENGTH_PROFILES  # noqa: E402
+from reply_cleanup import trim_segments  # noqa: E402
+from text_utils import split_sentences  # noqa: E402
 
 LOW = LENGTH_PROFILES["low"]
 HIGH = LENGTH_PROFILES["high"]

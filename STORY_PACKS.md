@@ -20,6 +20,10 @@ stories/locked_box/
   "premise": "Two or three sentences that set up the story.",
   "narration": { "person": "third", "tense": "present" },
   "narrator": true,
+  "relationships": { "track": true, "pace": "normal" },
+  "supporting_cast": [
+    { "name": "Coach Elena Reyes", "aliases": ["Coach", "Reyes"], "description": "Head coach. Blunt; rewards leadership over flair." }
+  ],
   "plot": {
     "outline": ["Where the story stands and what's in play."],
     "fixed_facts": ["Truths the story must never contradict."]
@@ -32,6 +36,74 @@ stories/locked_box/
 - **narrator** turns the optional Narrator on by default. `/narrator on|off` overrides it for one conversation.
 - **plot.fixed_facts** are true in the story even when the characters don't know them, such as a hidden culprit or where a key is. The characters won't contradict them, but they can still be surprised by them.
 - **agency** (default `true`) lets characters accept, negotiate or refuse what you propose. Set it to `false` to treat your narration as fact for everyone, as before.
+- **memory** (default `true`): when a scene ends, the story writes down what happened and who saw it, and each character's prompt gets the memories they know. Set it to `false` to turn it off. `/memories` shows what's stored.
+- **relationships** (optional): `track` (default `true`) turns relationship tracking on. `pace` is `slow`, `normal` (the default) or `fast`, and sets how quickly feelings move. See [Relationships that change](#relationships-that-change).
+- **supporting_cast** (optional) lists side characters who live in the story but aren't played, such as a coach, a trainer or a best friend.
+  - **Fields:** each has a `name`, optional `aliases` (other names the story uses for them), a one-line `description`, and optionally `speech_style` and a couple of `voice_lines`. Names and aliases can't match a character's name or each other.
+  - **In prompts:** they're listed in every prompt, so the characters know who they are.
+  - **Who speaks for them:** when you or a character talk to one of them ("Priya, back me up", "Coach, now or after film?"), the **Narrator** answers for them with a short beat and at most two lines. This works even with `/narrator off`, which only turns off narration beats.
+  - **Main characters never voice them:** a main character's line tagged to one of them ('"Again!" Coach shouts.') is dropped.
+  - **In your own narration:** you can narrate what side characters do or say in `*asterisks*`, and it stands as part of the world.
+- **walk_ons** (optional) covers everyone else: one-off people nobody has named. See [Walk-ons](#walk-ons-one-off-people).
+
+## Walk-ons: one-off people
+
+When you or a character talk to someone who isn't in the cast or the supporting cast ("*Eric asks one of the defenders*", "hey, you with the camera"), the Narrator brings in a **walk-on** and answers for them.
+
+```json
+"walk_ons": {
+  "roles": [
+    {
+      "role": "teammate",
+      "description": "A player outside the main cast. Hears all the locker-room gossip.",
+      "speech_style": "Quick and gossipy; picks a side, then pretends she didn't.",
+      "voice_lines": ["Okay, I didn't hear this from me, but...", "If Coach asks, I was stretching."],
+      "cues": ["player", "defender", "keeper"],
+      "names": ["Jess Alvarez", "Kayla Brooks", "Tori Nguyen"]
+    }
+  ],
+  "hooks": [
+    "A U-23 national-team scout is supposed to be at the Duke game, and nobody knows who invited them."
+  ]
+}
+```
+
+How it works:
+1. **Picking a role:** the router picks the closest **role** for the person spoken to. **cues** are words that point at a role ("defender", "keeper" for a teammate). When your message contains one, the router is told which role it suggests, and the cue wins if the router picks a different role. Without cues, a small model often misses that "one of the defenders" means "teammate". Keep each cue specific to one role.
+2. **Naming them:** the engine names them from that role's **names** pool. If your message used a name ("Lena, got a second?"), it uses that name instead. Names can't clash with the cast or the supporting cast.
+3. **Their first lines:** the narrator introduces them with their name and one visible detail, and speaks for them in the role's **speech_style**, using its **voice_lines** as samples.
+4. **Hooks:** a brand-new walk-on is offered the next unused **hook**, which they may let slip if it fits what was asked. A hook counts as used once a reply repeats enough of its key words, and it's never offered again. A hook the walk-on didn't use stays available.
+5. **Remembering them:** they stay the same person. Talk to them by name later ("Jess, what did you mean?") and the narrator speaks for the same Jess, as with a supporting character. For 12 messages after they speak, you can also reach them without their name ("the defender from earlier"). Their lines are saved with their name, role and any hook, so `/undo` forgets them and puts the hook back, and `/fork` keeps them.
+6. **Main characters never voice them**, just like supporting characters.
+
+If a role's name pool runs out, the turn ends with a notice to add more names.
+
+### Writing walk-ons that move the plot
+
+A walk-on gets one or two lines, so every line has to carry something. Write roles and hooks with that in mind.
+
+- **Roles are vantage points, not people.** Choose roles that **see something the main cast doesn't**:
+  - the student trainer sees who limps;
+  - the camera operator knows what Dana wants to catch;
+  - the football player hears what Malik won't say.
+  
+  A role whose description says what it can see gives the model something to work with. "A fan" alone gives it nothing.
+- **Give each role an angle on the main conflict.** "Picks a side, then pretends she didn't" gives a teammate a reason to talk about the feud. Without an angle, walk-ons answer politely and say nothing.
+- **Voice lines show a voice, not a script.** The narrator sees them as lines the person has already said. A walk-on has little else to go on, and the small model copied them word for word when they were labelled samples. The echo guard regenerates any copy, even one buried inside a longer sentence. Aim for:
+  - three lines per role, each in a different mood: gossip, nerves, a joke;
+  - short lines (walk-ons are brief) in plain everyday words;
+  - lines that don't belong to a particular scene, since walk-ons turn up anywhere;
+  - no main character's pet phrases.
+- **Hooks are where the plot moves.** Each hook is one piece of news or a rumor that creates pressure without resolving anything:
+  - something coming ("a scout at the Duke game");
+  - something being watched ("Coach asked for every injury log");
+  - something odd ("Malik took a call in the parking lot").
+  
+  Make each one concrete, with a name, a place or a time, so the main characters have something to react to and argue about. Keep hooks consistent with `plot.fixed_facts`.
+- **Mind your secrets.** A hook that points at a main character's secret, like the sketchbook on the bus, moves that thread toward discovery. That's fine if you want pressure on it, but never write a hook that *reveals* the secret outright. A walk-on spilling it would take the reveal away from the characters.
+- **Order hooks by when you want them.** They're used in order, so put the gentle ones first and the sharper ones later.
+- **Name pools fit the setting.** Give 4 to 8 names per role, varied, with no two sharing a first name with each other or with the cast. A walk-on can be called by their first name later.
+- **Promote anyone who keeps coming back.** If a walk-on becomes important, move them into `supporting_cast` with their own description and lines, and write voice lines in their own voice.
 
 ## Characters
 
@@ -40,8 +112,11 @@ stories/locked_box/
   "name": "Jordan",
   "pronouns": "",
   "description": "One line on who they are.",
+  "appearance": "2 or 3 visible details the narration can reuse.",
   "personality": "How they think and behave. Required.",
+  "under_stress": "Rattled: ... Cornered: ... Breaking point: ...",
   "speech_style": "How they talk.",
+  "voice_lines": ["2 or 3 sample lines in their voice. Samples, not script."],
   "goals": ["What they want. Goals drive the decisions they make on their own."],
   "secrets": ["What they hide. Revealed only when the story gives a strong reason."],
   "knowledge": ["Things they know that others may not."],
@@ -52,8 +127,8 @@ stories/locked_box/
   "hard_lines": ["Things they will never agree to."],
   "persuaded_by": ["What tends to change their mind: evidence, loyalty, a dare..."],
   "relationships": {
-    "Eric": { "trust": 1, "note": "Trusts Eric's judgement more than Alex's." },
-    "Alex": { "trust": -1, "note": "Loves Alex like a sibling; trusts Alex's plans not at all." }
+    "Eric": { "trust": 1, "familiarity": 10, "note": "Trusts Eric's judgement more than Alex's." },
+    "Alex": { "trust": -1, "warmth": 2, "respect": 1, "familiarity": 90, "note": "Loves Alex like a sibling; trusts Alex's plans not at all." }
   }
 }
 ```
@@ -61,6 +136,18 @@ stories/locked_box/
 Exactly one character has `"is_user": true`; that's you. Only `name` and `personality` are required.
 
 Fill in `pronouns` for every character, yours included; otherwise the model guesses and may switch between replies. Good goals give characters something to do when you're quiet: "Find out who sent the letters" drives more story than "Be curious."
+
+**voice_lines** are the strongest lever for keeping characters from sounding alike on a small model. The model is told to match their rhythm and attitude but never reuse them, and a reply that copies one is regenerated, so write lines that show a voice rather than lines you want said. **under_stress** is used when the character is scared, cornered or hurt, instead of generic bravery. **appearance** also goes into the narrator's cast list. For your own character only `appearance` is used; the model never writes your lines or feelings.
+
+### Echo guard
+
+Every reply is checked against the last 8 messages and the speaker's own voice lines. A reply that repeats an earlier line (most of a message, a sentence of 4 or more words, or the same opening line as a recent reply) is regenerated once with the copied lines named. If the retry copies too, the copied sentences are cut and the rest is kept. Short common openers ("Yeah.", "Seriously?") are allowed to repeat. Turn on `/debug` to see each catch.
+
+Narration that decides how your character reacts or feels ("Eric flinches", "Eric's flustered face") is handled the same way: one regeneration, then the sentence is cut. A reaction you narrated yourself may be restated.
+
+### Reply clean-up
+
+Before a reply is trimmed and saved, `reply_cleanup.py` fixes the model's formatting slips. Narration written without asterisks next to quoted speech, or inside quotation marks, becomes narration; speech tags ("she says") stay with their quote. Lines the reply gives to another character or to you ('"Deal," Eric says.') are dropped. After trimming, a dangling tag (`"Fine," she`) is cut and the quote closed, and a lone lead-in ("Besides,") is dropped. This works best when your example turns keep narration in *asterisks* and speech in "quotes", so the model copies that habit.
 
 ### How characters decide
 
@@ -82,6 +169,77 @@ The second group of fields decides how a character reacts when you propose somet
 After two unsuccessful attempts, a low or medium position becomes firm. Every position softens one level after about 20 messages, after the story skips ahead three days, or when the situation behind it changes.
 
 Positions only show through what the characters say and do. `/debug` shows each decision check as it happens, and `/decisions` lists where everyone stands.
+
+### Relationships that change
+
+A relationship entry sets where a relationship starts. The story moves it from there. All fields except `note` are optional:
+
+| Field | Range | Meaning |
+|---|---|---|
+| `trust` | -2 to 2 | Can rely on them and believe them. Used when deciding on their proposals |
+| `warmth` | -2 to 2 | Liking, affection |
+| `respect` | -2 to 2 | Rates their ability or strength. At ±2, their arguments count for more or less |
+| `attraction` | -2 to 2 | Romantic interest. **Tracked only if the entry sets it**, even to 0, so romance stays opt-in per pair |
+| `familiarity` | 0 to 100 | How well they know each other. Default 40 when the entry exists, 0 for someone with no entry. Feelings can't rise past familiarity + 20, so strangers don't become close in a day |
+| `tension` | 0 to 100 | Heat between them right now. Usually left at 0; it rises after conflict and fades by itself |
+
+After each batch of replies, one model call labels what happened between people (helped, mocked, kept a secret, humiliated in public…), and the engine works out the changes. Characters who saw something happen in public change their view too, at half strength. Being won over fairly raises trust; being pressured into agreeing costs it. Each character's prompt gets a short "feelings right now" summary in words, never numbers. `/relationships [name]` shows the current state, and `/debug` shows each change as it happens. Only the AI characters' feelings are tracked, never yours.
+
+### Editing cards: inbox, changes, /add and /evolve
+
+Every card can have two extra keys. The fields you wrote stay as they are (the baseline), and edits are applied on top of them each time the pack loads:
+
+```json
+"inbox": [
+  "Terrified of deep water since a rafting trip flipped when she was 12"
+],
+"changes": [
+  {
+    "id": 1,
+    "by": "user",
+    "pinned": true,
+    "field": "fears",
+    "action": "add",
+    "text": "Deep water, since a rafting trip flipped when she was 12.",
+    "reason": "your note: \"Terrified of deep water since a rafting trip flipped when she was 12\"",
+    "date": "2026-12-05"
+  },
+  {
+    "id": 2,
+    "by": "engine",
+    "pinned": false,
+    "field": "relationships.Maddie",
+    "action": "replace",
+    "old": "can't stop watching her.",
+    "text": "can't stop watching her, and has started saying so in private.",
+    "reason": "Praised Maddie after the Duke match and again on the bus home.",
+    "date": "2026-12-05"
+  }
+]
+```
+
+**inbox**: write notes in your own words, then `/reload`. The model files each note into the right field and rewrites it in card style, then shows you the result. You choose (a)ccept, (e)dit the text, (r)eject (drops the note) or (k)eep it in the inbox for later. Accepted notes become changes and leave the inbox. `/add Bonnie: <note>` does the same for one note without editing the file.
+
+**changes**: one entry per edit, applied in order.
+
+| Key | Meaning |
+|---|---|
+| `by` | `user` for your changes, `engine` for ones from `/evolve`. **This is how your changes are marked.** |
+| `pinned` | Defaults to true for yours. `/evolve` can't reword or remove pinned text. Set it to `false` if you want the engine free to revise one |
+| `field` | `personality`, `speech_style`, `description`, `goals`, `values`, `fears`, `hard_lines`, `persuaded_by`, `secrets`, `knowledge`, or `relationships.<Name>` (that relationship's note; add `"trust": -2..2` to change trust too) |
+| `action` | `add` appends a sentence or list item; `replace` swaps `old` for `text`; `remove` deletes `old` |
+| `old` | For `replace` and `remove`: the exact text, as it currently reads in the card |
+| `reason`, `date`, `id` | A record of why and when, filled in for you |
+
+- **Writing a change by hand:** only `field` and `text` are needed, and it counts as yours.
+- **Taking a change back:** delete its entry and `/reload`. The baseline was never altered, so nothing else moves.
+- **Changes that no longer fit:** if you edit the baseline so a change's `old` text is gone, that change is skipped and the app prints a warning on load.
+
+**/evolve [name]** reviews the last 40 messages and suggests up to 3 updates per character (or only the one you name), each with the reason it saw in the story. You accept, edit or reject each one. It never changes `description`, `appearance` or your pinned text. It works best after a few scenes; with fewer than 20 messages it warns you that it may read too much into one scene.
+
+**When edits take effect:** from the next message, in **every** conversation of this story, because they live in the card file. `/undo` doesn't remove them.
+
+The app also gives the edited card's size after each edit, and warns above about 4,500 characters.
 
 ## style.md
 

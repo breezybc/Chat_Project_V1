@@ -1,6 +1,6 @@
 # Roadmap
 
-Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style similar to Harry Potter. Narration carries the important scenes; everyday scenes use light dialogue and move fast. Everything runs locally on Ollama (`qwen3.5:9b`). A web UI or app is the eventual front end.
+Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style similar to Harry Potter. Characters have detailed relationships with the user's character and with each other, and those relationships, along with the characters' memories and personalities, evolve as the story goes on. Narration carries the important scenes; everyday scenes use light dialogue and move fast. Everything runs locally on Ollama (`qwen3.5:9b`). A web UI or app is the eventual front end.
 
 ✅ marks work that is built.
 
@@ -12,20 +12,47 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 | User input | Text inside `*asterisks*` is the user's narration. Text outside asterisks is the user character's speech; the user character is a main character whose words shape the story. Narration is canon for the user character's own actions and for world events ("*the lights go out*"). Anything that decides another character's choice ("*we head out to eat*") is a proposal that character can accept, negotiate or refuse. |
 | Showing positions | A character's position shows only through their natural dialogue and behaviour. `/debug` and `/decisions` are for looking behind the scenes. |
 | Resistance | Low: hesitation, easily reconsidered or won by a compromise. Medium: opposition, needs a convincing argument. High: firm refusal, conflicts with a value or hard line, can't be argued away in the short term. Low and medium turn firm after two failed attempts; high is firm at once. Every position softens one level as circumstances change or time passes (about 20 messages or a few in-story days). |
-| Narrator | Optional. Used for transitions and time skips, not as the main plot driver. |
+| Narrator | A third party, not a character. It has two jobs. **Narration beats** (transitions, time skips, the wider world) are optional (`/narrator on\|off`) and never the main plot driver. **Speaking for side characters** (the supporting cast) happens whenever someone talks to one of them, even with narration beats off. Main characters never voice side characters. |
+| Your asterisks | `*text*` from you is **your** narration, not the Narrator's. It is canon for your character's own actions and for world events, and side characters count as part of the world: what you narrate Coach doing or saying happens. Anything that decides a main character's choice or feelings is a proposal they can refuse. To hear a side character answer, talk to them; the Narrator replies for them. |
 | Plot | Characters control their own decisions and can change the story's direction from their own motives. The user guides and persuades but doesn't override. |
 | Responses per batch | Up to 3. `/continue` runs another batch when the user has nothing to add. |
-| Undo | Permanently deletes the last turn, its scene snapshots and any memory built from it. No redo. |
-| Other history tools | `/retry` regenerates the last batch. `/fork` copies a conversation into a new, independent one. No branching tree. |
+| Character files | Two files per character: a short card the model sees (`<name>.json`, at most about 3,000 characters) and author notes it never sees (`<name>.notes.md`). See [CHARACTER_FORMAT.md](CHARACTER_FORMAT.md). |
+| Relationships | Directed (A→B is separate from B→A) and multi-dimensional: trust, warmth, respect, optional attraction, familiarity, tension. The model labels what happened; Python does the arithmetic. Prompts get words, not numbers. Only the AI characters' views are tracked, never the user character's feelings. See [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). |
+| Who knows what | A character's prompt contains only memories and secrets that character witnessed or was told. |
+| Personality change | A card's written fields are its baseline and are never rewritten. Edits are stored as a `changes` list inside the card file and applied on load. Your own edits (from the `inbox` or `/add`) are pinned; engine edits (`/evolve`) need your approval and can't touch pinned text. Card edits apply to every conversation of the story and aren't removed by `/undo`; delete the entry and `/reload` to take one back. Mood, intentions and arc changes (Phase 4) sit on top, in per-message state. |
+| Undo | Permanently deletes the last turn and everything derived from it: scene, decisions, relationships, character state and memories. No redo. **Rule:** derived state lives either in a snapshot column on the message row it followed, or in a row that references its newest source message `ON DELETE CASCADE`. |
+| Other history tools | `/retry` regenerates the last batch. `/fork` copies a conversation, and its derived state, into a new, independent one. No branching tree. |
 | Style examples | Original passages written in the target style. No copyrighted excerpts (the repo is public). |
 | Storage | SQLite (`data/stories.db`, git-ignored) with plain SQL, so a later move to PostgreSQL stays easy. |
 
 ## Status
 
-Phases 0, 1 and 2 are built, and so are Phase 3's decisions and persuasion. Next: finalize the character files against the new fields, then build character initiative (the rest of Phase 3). Style tuning in the story packs (see [STORY_PACKS.md](STORY_PACKS.md)) can continue alongside.
+Phases 0, 1 and 2 are built, and so are Phase 3's decisions and persuasion. The Pitch Rivals pack (Bonnie, Maddie, Malik, Eric) plays live. Card editing is built: the card `inbox` and `changes` list, `/add` and `/evolve` (Phase 4.4). The card fields `appearance`, `under_stress` and `voice_lines` are loaded, an echo guard stops characters repeating each other's lines, and replies are cleaned up before they're saved (Phase 3, below). Phase 4.1 (context budget) and 4.2 (relationship state) are built (Dec 6), and so is 4.3 (memory, Dec 6).
+
+**Next, in order:**
+1. **Housekeeping** (below): fix the GitHub layout and recover the missing agency tests.
+2. **Pitch Rivals examples:** example turns, including a refusal and a negotiation.
+3. **Phase 4:** side characters as relationship targets (4.6 step 6), then character state and the automatic evolving system (4.4).
+
+**Change of order:** character initiative was next. It now comes after relationships and memory (Phase 4.4), because detailed relationships are the main goal and initiative's hidden actions need memory anyway.
+
+## Housekeeping
+
+- **GitHub layout (checked Dec 5).** `pitch_rivals/` sits at the repo root on GitHub; it belongs at `stories/pitch_rivals/`, as it is locally. A fresh clone won't find the pack otherwise.
+- **Not on GitHub yet:** `LORE_PLACES.md`, `RELATIONSHIPS_AND_MEMORY.md`, `card_edits.py`, `tests/test_card_edits.py`, `tests/test_voice_and_echo.py`, `reply_cleanup.py`, `text_utils.py`, `tests/test_reply_cleanup.py`, `context_budget.py`, `relationships.py`, `tests/test_context_and_relationships.py`, `tests/test_supporting_cast.py`, `walk_ons.py`, `tests/test_walk_ons.py`, `memory.py`, `tests/test_memory.py`, `length_profiles.py`, `echo_guard.py`, `tools/live/`, and the Dec 5–6 changes to `main.py`, `story_pack.py`, `prompts.py`, `conversation.py`, `agency.py`, `storage.py`, `llm_client.py`, the tests, the cards and the docs.
+- **Remove `__pycache__/` from GitHub.** It's in `.gitignore` but was uploaded.
+- **Failing test: fixed (Dec 6).** `test_version_1_database_upgrades` now checks against `SCHEMA_VERSION` instead of a hard-coded number.
+- **Offline tests are offline again (Dec 6).** The engine tests weren't faking the agency call, so each run quietly called Ollama and took about two minutes. Now they fake it, and the whole suite (244 tests) runs in under a second.
+- **Cleanup (Dec 6).** No function was unused, but several were duplicated or in the wrong place:
+  - `conversation.py` went from 1,250 to about 920 lines. Length tiers moved to `length_profiles.py`, the echo guard to `echo_guard.py`, and message parsing and trimming to `reply_cleanup.py`.
+  - `character.py` is deleted. Its class only wrapped the card dict; the engine and router use the profiles directly. **Delete it from GitHub too.**
+  - One message renderer and one set of JSON readers (`text_utils.py`) replace three copies each. `/evolve`'s transcript now credits a side character's lines to them, not to the narrator.
+  - Live scripts live in `tools/live/` instead of a temp folder. `tests/live_scene_battery.py` moved there too.
+- **Missing tests.** The README and Phase 3 below refer to `tests/test_agency.py` and `tests/live_agency_battery.py`, but neither is in the repo or in either local copy. They were on the other computer (`C:\Users\EricZhang\Project_v1`). Recover them, or rewrite them before Phase 4 changes `agency.py`.
+- **Two local copies.** `C:\GitHub\Chat_Project_V1` is the up-to-date one. `C:\Users\ericr\OneDrive\Documents\GitHub\Chat_Project_V1` is an older clone of the same repo.
 
 ## Phase 0: Groundwork ✅
-- `tests/`: offline unit tests (`python -m unittest discover tests`) and a live scene-extraction test set (`tests/live_scene_battery.py`, needs Ollama). ✅
+- `tests/`: offline unit tests (`python -m unittest discover tests`) and a live scene-extraction test set (now `tools/live/live_scene_battery.py`, needs Ollama). ✅
 - `.gitignore` and `requirements.txt`. ✅
 
 ## Phase 1: Persistence and a separate engine ✅
@@ -46,7 +73,7 @@ Phases 0, 1 and 2 are built, and so are Phase 3's decisions and persuasion. Next
 - **Optional Narrator** for transitions and time skips. ✅
 - Narration switches to third person, present tense, set per story. ✅
 
-## Phase 3: Character agency and persuasion (decisions built, initiative next)
+## Phase 3: Character agency and persuasion (decisions, card fields, echo guard and reply clean-up built)
 
 Characters own their decisions. The user's speech and narration suggest a direction; each character decides whether to go along, using their motives, their trust in whoever is asking, and how good the argument is. The code is in `agency.py`.
 
@@ -76,53 +103,231 @@ Characters own their decisions. The user's speech and narration suggest a direct
 ### Scene state ✅
 - Location changes that come from the user's narration don't apply to characters who haven't agreed, so the group can split. Routine moves apply at once. ✅
 
-### Character initiative (next)
-- Each character keeps a current intention, drawn from their goals and concerns and updated after their turns.
-- **In the scene:** characters can propose plans. These go through the same decision check for the other characters. When a plan involves the user character, the user always decides for them.
-- **Out of the scene:** a character who hasn't mattered for several turns, or who has a pressing concern, can act on their own: leave to investigate, follow a lead, confront someone. This shows as a short "Meanwhile…" Narrator beat, or as an off-screen scene through `/continue`.
-- **Limits:** a cap on how often each character acts alone. They still can't resolve a major plot thread in one turn or contradict fixed facts.
-- Actions that stay hidden until someone discovers them need memory's record of who witnessed what, so they wait for Phase 4.
-
-### Character profile fields ✅
+### Character profile fields
 - `values`, `fears`, `hard_lines`, `persuaded_by`: lists of text. ✅
 - `temperament`: easygoing, steady (the default) or stubborn; shifts every reaction one level. ✅
 - `relationships`: one entry per other character, with `trust` from −2 to +2 and a `note`. ✅
 - Documented in [STORY_PACKS.md](STORY_PACKS.md). ✅
+- `appearance`, `under_stress` (text) and `voice_lines` (list): loaded and in the character prompt. The user character's `appearance` is shown to the others; their voice lines and stress ladder are not, since the model never writes them. ✅
+
+### Echo guard ✅
+- **The bug:** in a live Pitch Rivals scene, Bonnie and Maddie both said "Rooming together? Please." Replaying the scene showed Maddie copying the line in 3 of 6 runs. The second speaker was given the whole transcript and then only "Write Maddie's next turn", so the small model reused the freshest line; the "don't repeat" rule sat far away in the system prompt. With no voice samples loaded, the characters also drifted into one voice (Maddie borrowed Bonnie's "babe").
+- **Prompt:** the turn prompt now lists what was already said since the user's message, right before the instruction to write, and tells the character to react in their own words and not open the same way. The system prompt bans repeating or rewording earlier lines, borrowing other characters' pet phrases, and opening by bouncing someone's words back as a question. ✅
+- **Check:** each reply's dialogue is compared with the last 8 messages and the speaker's own voice lines: a near-copy of a whole message, a copied sentence of 4+ words, or the same opening line as a recent reply. A copy gets one regeneration that names the copied lines; if the retry copies too, the copied sentences are cut and the rest kept. `/debug` shows each catch. ✅
+- **Result:** 0 copies in 8 replays of the same scene and in two 4-turn conversations. The check rarely needs to fire; it's the backstop. In a later live run it caught Maddie copying Bonnie's last two lines word for word, and the regeneration was clean.
+
+### Reply clean-up ✅
+`reply_cleanup.py`, run on every character reply before it's trimmed and saved.
+- **The bugs:** in about a third of replies the model writes narration without asterisks next to quoted speech ('Maddie crosses her arms. "Housemates? Please, I'd rather…"'). The engine took that whole line as speech, so trimming spent the speech budget on narration and cut Maddie's real line down to "Housemates?". Some replies put narration inside quotes, put lines in another character's mouth ('"…," Malik calls out.'), or wrote Eric's dialogue. Trimming and the token limit left dangling tags (`she`, `she adds, loud enough…,`) and lone lead-ins (`"Besides,"`).
+- **Narration vs speech:** inside a dialogue segment that has quotation marks, complete sentences outside the quotes become narration; speech tags ('she says', '"Fine," Maddie snaps') stay with their quote. A quote that starts with the speaker's own name and reads as narration ('"Maddie crosses her arms…"') becomes narration. Short *emphasis* inside a quote stays speech. Dialogue with no quotation marks is left alone. ✅
+- **Other people's lines:** a quote tagged to another character or to Eric ('"Deal," Eric says.') is dropped. ✅
+- **Tidying the cut:** a dangling tag after the last quote is removed, a final quote ending on a comma is closed with a full stop, and a lone lead-in ("Besides,", "And,") is dropped. This runs before trimming too, so a line cut off mid-tag by the token limit is kept instead of thrown away. ✅
+- **Eric's reactions:** narration that decides how Eric reacts or feels ("Eric flinches", "Eric's flustered face", "Eric's cheeks redden", "a flustered Eric") gets the same treatment as a repeated line: one regeneration naming the sentence, then the sentence is cut. A reaction Eric already narrated ("*Eric laughs*") may be restated. The turn prompt's last line now says to keep narration in asterisks and not describe Eric's reactions. ✅
+- `/debug` shows each fix. Live: across 56 replies in four conversations, every unmarked narration line was separated, two lines written for other characters were dropped, and no reply was kept with Eric's reactions in it.
+- **Not handled:** the user's reactions written with a pronoun ("his face reddens"); a reply that writes another character's line without a tag. Characters still mix up facts sometimes (Maddie calling Bonnie's ankle her own); that's for memory and context work in Phase 4.
+- **Next:** warn about unknown keys when a pack loads, so typos and unsupported fields don't vanish.
+- **Next:** an optional `speaker:` line in example front matter, so each character gets an example in their own voice.
+- **Next:** `known_by` on `plot.fixed_facts`, so private truths (such as Bonnie's ankle) reach only the narrator and the characters who know them.
 
 ### Tools and tests ✅
 - `/debug` shows each decision check and every position. `/decisions` lists open decisions. ✅
-- Offline tests cover the level arithmetic, persuasion, softening, scene freezing, undo, retry and fork. ✅
-- `tests/live_agency_battery.py` checks proposal detection, positions and a persuasion sequence against the real model. ✅
+- Offline tests cover the level arithmetic, persuasion, softening, scene freezing, undo, retry and fork. ✅ *(The agency test files are missing from the repo; see Housekeeping.)*
+- `tests/live_agency_battery.py` checks proposal detection, positions and a persuasion sequence against the real model. ✅ *(Missing; see Housekeeping.)*
 - **Cost:** one extra model call per user message, plus one evaluation call when a serious proposal is made or argued. ✅
 
 ### Deferred
-- Trust changing as a result of persuasion (convinced fairly, or pressured) moves to Phase 4 with evolving relationships.
-- Proposals made by AI characters to each other aren't checked yet; they come with initiative.
+- AI characters' proposals to each other aren't checked yet. They come with initiative (Phase 4.4).
+- Trust changing as a result of persuasion is now part of Phase 4.2.
 
-## Phase 4: Memory, relationships and context
-- Every 20 new messages, one JSON call summarizes that block into events (importance 1–5), facts, open threads, and `known_by` (who witnessed each event).
-- Prompts carry:
-  - the premise
-  - the memory digest: everything rated 4–5, open threads, and entries involving the current speaker, within a token budget
-  - the scene state
-  - only the last 8–10 messages word for word
-  The router gets less.
-- Decisions, promises and refusals, by the user character and by other characters, are stored as facts to prevent plot drift.
-- **Evolving relationships:** trust and closeness change with events. Each change records the messages it came from, so undo reverts it.
-- **Hidden initiative:** characters' independent actions are known only to those who saw them, until someone finds out.
-- Each memory entry records which messages it came from. Undo deletes the memory built from deleted messages, and the block is summarized again once it fills back up.
-- Old memories are merged into a running "story so far" without deleting the originals: they're marked as replaced, so undoing past a merge brings them back.
+## Phase 4: Context, relationships, memory and evolving characters
+
+Full design: [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). Every step must keep the undo rule from Settled decisions, and add offline tests proving `/undo`, `/retry` and `/fork` restore state exactly.
+
+### 4.1 Context budget ✅
+Code in `context_budget.py`.
+- **The problem:** `get_transcript()` sent the whole conversation every turn. At `NUM_CTX = 16384`, a long story overflowed, and Ollama silently dropped text from the start of the prompt, which is where the character card is.
+- **The fix:** each prompt now gets the newest messages that fit a token budget, estimated at 3.5 characters a token. ✅
+  - **Character turns:** at most 4,000 tokens (6,000 until memory landed). The budget shrinks if the card, scene and other blocks are long, so that the prompt, the reply and a 600-token margin always fit.
+  - **Router:** at most 2,500 tokens.
+  - At least 4 messages are always sent.
+  - A note at the top says how many earlier messages are left out.
+  - Memory (4.3) now carries older content, so the window only has to hold the current scene: about 15 ordinary messages. Memories are written at least every 12 messages, so nothing falls out of the window before it's remembered.
+- **Warnings:** a warning is logged when a character prompt is estimated at over 90% of the context. A second warning is logged when Ollama's own count (`prompt_eval_count`) says a prompt used over 90%. ✅
+- Tests: `tests/test_context_and_relationships.py`. ✅
+
+### 4.2 Relationship state ✅
+Code in `relationships.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md).
+- **Storage:** directed pairs with trust, warmth, respect, optional attraction, familiarity and tension. They're stored as changes from the card's starting values in a new `relationship_state` snapshot column (schema version 4), so `/undo`, `/retry` and `/fork` restore them exactly, and tuning a card mid-story still takes effect. ✅
+- **Cards:** extended relationship entries (`warmth`, `respect`, `attraction` from −2 to 2; `familiarity` and `tension` from 0 to 100). Today's `{trust, note}` is still accepted. Attraction is tracked only for pairs whose card sets it, even to 0. Pitch Rivals' cards now use the extended fields. ✅
+- **The events call:** one JSON call after each batch labels what happened between people, using a fixed list of 22 event types. Each event has an actor and a target, says whether it was public, and rates how much it matters to the target (0–2), judged by the target's values and fears. Names are checked, and unknown types are dropped. ✅
+- **The arithmetic:** Python does it. ✅
+  - The target's view of the actor changes. AI characters who witness a public event change their view of the actor at half strength.
+  - Each measure moves at most 25 per pair per in-story day. A day ends at a time skip or after 40 messages.
+  - Trust, warmth and attraction can't rise above familiarity + 20, or the card value if that's higher.
+  - Tension isn't capped per day, so one bad scene can make someone furious. It fades 15 a day, or every 20 messages.
+- **Persuasion:** being won over fairly raises trust and respect. Being pressured into agreeing costs trust and adds tension. Being pushed after a firm no adds tension. ✅
+- **Prompts:** each speaker's turn prompt gets a "feelings right now" block, in words, for the people present, with the last two reasons. The router hears about tension of 30 or more. Agency uses the live trust band, and a respect band of ±2 raises or lowers argument strength by one. ✅
+- **Commands:** `/relationships [name]` shows the matrix, and `/debug` shows events and changes. `story.json` can set `"relationships": {"track": true, "pace": "normal"}`; pace is slow, normal or fast. ✅
+- **Cost:** one extra JSON call per batch. Live, it took 1–5 seconds (2.6 on average).
+- **Live (Dec 6, 6 batches of Pitch Rivals):** the run labelled the ice pack Eric slipped Bonnie as private help (Bonnie's trust in Eric rose) and labelled Maddie's digs at Bonnie's ankle. The feelings block read naturally.
+  - In one batch, the model called Eric's praise of Maddie's sprint numbers "Eric mocked Maddie". It had read Maddie's sharp reply as the meaning. A rule now says to judge an action by what the actor did, not how others took it. Replaying that batch 10 times gave the right labels every time (Eric's jab at Bonnie, Maddie's dig at Bonnie).
+  - Small or obvious events get missed sometimes, such as Bonnie's dig at Eric. Missing an event is the safer failure.
+- **Seen in passing:** qwen3.5 once dropped a Chinese token into narration ("a指尖"). If it recurs, reply clean-up could flag non-Latin characters in English stories.
+- Tests: `tests/test_context_and_relationships.py` covers the arithmetic, caps, fading, witnesses, persuasion, validation, the prompt blocks, undo, retry, fork and the loader. ✅
+
+### 4.3 Memory store ✅
+Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md) §3.
+- **Storage (schema version 5):** ✅
+  - A `memories` table: events, facts, promises, secrets and summaries (`arc_change` is reserved for 4.4). Each row references its newest source message `ON DELETE CASCADE`.
+  - A `memory_knowers` table: who knows each memory, each row tied to the message where they learned it, so undoing a telling takes the knowledge away.
+  - A `memory_state` snapshot column on messages: how many messages are covered, and the story day.
+- **When memories are written:** after each batch, the uncovered messages are split into scenes. A scene ends when your location changes, when a time skip starts a new story day, or when the story moves to or from an off-screen scene. Each finished scene, and the current one once it reaches 12 messages, gets one JSON call, inside the batch's transaction. ✅
+- **What the call returns:** ✅
+  - Up to 5 new notes, each with kind, importance (1–5) and participants. Repeats of existing notes are dropped.
+  - Open promises that were kept or broken. The resolution is a new row that marks the open promise replaced, so undo reopens it.
+  - Things not everyone knew that someone present was just told. Each adds a knower at that message.
+- **Who knows:** everyone present (Eric included, unless the scene was off-screen), unless the model marks a note `known_by` a few people: a private thought, a whisper. Secrets default to their participants. ✅
+- **Prompts:** ✅
+  - Each speaker gets a "what X remembers" block before the transcript: up to 2 chapter summaries, the top 7 memories they know (scored 2×importance + recency + overlap with the people present, the place and the last 3 messages' key words), and up to 4 open promises involving them. A secret is marked "only X knows".
+  - The narrator gets what Eric knows (or, off-screen, what the people there know), never secrets.
+- **Consolidation:** past 60 active memories, or a story week after the last summary, one call merges the largest group of old notes with importance 1–3 that the same people know. The newest 10 notes, promises and secrets are never merged. The summary hangs off the latest message, so undoing it brings the originals back. ✅
+- **Commands:** `/memories [name]` lists everything and who knows it, or what one person knows. `/debug` shows new notes, kept and broken promises, tellings and summaries. `"memory": false` in `story.json` turns it off. ✅
+- `fork_thread` copies memories and knowers, mapping old message and memory ids to new ones. ✅
+- **Cost:** one extra JSON call per finished scene (and per 12 messages in a long scene), plus one per summary.
+- **Live (Dec 6, Pitch Rivals: locker room, practice field, an off-screen `/continue`, the next morning):**
+  - Scene ends were caught on the move to the field and on "the next morning" (day 2, from the decision check's time skip).
+  - The whispered ankle question became a note known only to Eric and Bonnie. At first the model listed only Eric. The prompt now says the person a note is about always knows it, and validation adds them. 6 of 6 replays were then right.
+  - Maddie dodged Eric's "promise me", and no promise was recorded for her: correct.
+  - Malik's "I'm just here to ensure she doesn't limp" was recorded as a promise (importance 2) in 4 of 6 replays. It's borderline. A rule now says only what someone says they themselves will do counts.
+  - Maddie's next-day prompt carried the memory block, and she answered the promise question in character.
+- **Seen in passing:** the router's 250-token output cut off some decisions once it could also name a voice and a walk-on, forcing a retry. Raised to 400.
+- **Time skips:** the decision check spots them. With `"agency": false`, text rules read your narration instead ("*The next morning*", "*Two weeks later*"). ✅
+- **Limits:** supporting cast and walk-ons can be in a memory but don't know anything yet (their prompts are the narrator's).
+- Tests: `tests/test_memory.py` covers scene boundaries, knowers, private notes, off-screen scenes, promises, tellings, consolidation, undo, retry, fork, validation and scoring. ✅
+
+### 4.4 Character state, initiative and evolving personalities
+- `character_state` snapshot: mood and its cause (fades), and current intention.
+- **Initiative** (moved from Phase 3): characters propose plans in the scene through the same decision check; off-scene they can act alone as a "Meanwhile…" beat or an off-screen scene, with a cap on solo actions. Hidden actions are known only to the characters who saw them (4.3).
+
+**Card edits (built Dec 5) ✅** Code in `card_edits.py`; format in [STORY_PACKS.md](STORY_PACKS.md).
+- Every card has an `"inbox"` (your notes, in your own words) and a `"changes"` list (small edits applied in order on top of the written fields at load time). The written fields are never rewritten. ✅
+- Each change records `by` (`user` or `engine`), `pinned`, `field` (a card field or `relationships.<Name>`), `action` (`add`, `replace` or `remove`), `old`, `text`, `reason` and `date`. A hand-written change needs only `field` and `text`, and counts as yours. ✅
+- Your changes are pinned: engine edits can't reword or remove them. A change that no longer fits (its old text is gone) is skipped with a warning on load. ✅
+- `/reload` (and startup) sorts each inbox: the model files every note into the right field in card style, flags duplicates and contradictions, and you choose accept, edit, reject or keep for later. ✅
+- `/add <name>: <note>` does the same for one note, without editing a file. ✅
+- `/evolve [name]` proposes up to 3 updates from the last 40 messages, each with a reason, never touching `description`, `appearance` or pinned text. You accept, edit or reject each one. ✅
+- Edits apply from the next message, in every conversation of the story. `/undo` doesn't remove them; delete the entry and `/reload`. ✅
+- Tests: `tests/test_card_edits.py`. ✅
+
+**The automatic evolving system (tentative, not built).** Full description: [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md).
+- **Two lists:** a per-character change ledger (development backed by evidence) and plot memory (4.3). Plot facts never go into the card.
+- **Stages:** noticed (from the per-batch relationship-events call, hidden from the model) → confirmed (seen in 2 or more scenes; shown as a "how X has changed" line) → proposed at a milestone (time skip, end of a chapter, or 3 or more confirmed changes) → accepted into the card's `changes` list (`by: engine`) or rejected.
+- **Limits:** the optional card field `arc` (`can_change`, `wont_change`) bounds what can change. At most 3 confirmed changes are shown at once. Later: an accepted change can retire a hard line.
+- **Undo:** ledger entries live in the database tied to their messages, so `/undo` removes them; only an accepted card edit sits outside undo.
+- **Commands (tentative):** `/card <name>` shows the card as the model sees it, with pinned items marked. `/changes <name>` shows the ledger and the scenes behind each change.
+
+### 4.5 World lore: places
+- `places.json` per pack (canonical name, aliases, parent place, summary, details). The index is always sent; the current place gets its full details; places mentioned recently get their summaries. About 1,000 characters at most. Alias matching in `scene_manager.py`. See [LORE_PLACES.md](LORE_PLACES.md).
+- Later: a story calendar (game days, events) and an in-story clock set by `story.json` `start`.
+
+### 4.6 Supporting cast: who speaks for side characters (steps 1–4 built; 5–8 still advice)
+
+**Built Dec 6 (steps 1–3), the narrator speaking for side characters:**
+- **Entries:** supporting cast entries can also have `speech_style` and `voice_lines`. ✅
+- **Who may answer:** the engine works out which side characters were named since the user's latest message, by the user or by a character in the batch. Only they are offered to the router. Someone who already answered must be named again before answering again, so one question gets one answer. ✅
+- **Routing:** the router picks `Narrator` with `"voice": "<name>"` (aliases accepted) when someone speaks to one of them, asks them something, or asks a character to ask them. Merely mentioning them doesn't count. This works even with narration beats off, and the narrator still speaks at most once per batch. ✅
+- **Voice mode:** in voice mode the narrator writes a short beat plus at most two spoken sentences for that one person, tagged with their name.
+  - They answer in role, know only public facts and what they've seen, can't decide anything for the main characters or Eric, and can't settle what the fixed facts leave open.
+  - If they aren't plausibly there, the narrator says so, or has them answer by phone or text.
+  - Lines given to anyone else are dropped, and the echo and user-reaction checks apply as for characters. ✅
+- **Storage:** a voiced line's dialogue segments carry `"voice": "<name>"`, so no schema change was needed. The transcript shows "Narrator (speaking for Priya Shah):", the terminal shows "Narrator (as Priya Shah):", and `/debug` shows the routing. `/undo`, `/retry` and `/fork` treat it like any other message. ✅
+- **After a side character speaks**, the router is told that characters affected by it usually react. Without this note, it often ended the batch because nobody new had been addressed. ✅
+- **Voice-mode clean-up:** a quote with a pronoun tag ("he says") is dropped when the sentence before it is about someone other than the voiced person. ✅
+- **Live (Dec 6, Pitch Rivals practice scene, 4 runs):**
+  - All 9 direct questions to Priya or Coach were routed to the narrator speaking for the right person.
+  - Main characters left no lines for side characters.
+  - In the first run, the narrator slipped Sam a line while speaking for Priya. The pronoun check now drops that.
+  - Priya opened with "Not now" in about half her answers, even after a prompt rule asking for real answers. Her later answers were real ("Coach wants the footage for the film review by six"). Watch this; per-person `voice_lines` should help.
+  - With the router note, Bonnie and Maddie react after Priya in both runs checked.
+
+**Built Dec 6 (step 7, as "walk-ons"):** one-off people for anyone nobody has named. Code in `walk_ons.py`; format and writing advice in [STORY_PACKS.md](STORY_PACKS.md#walk-ons-one-off-people).
+- **The pack side:** `story.json` `walk_ons` has `roles` (role, description, speech_style, voice_lines and a pool of names) and `hooks` (small pieces of news that move the plot). ✅
+- **Bringing one in:** the router can pick `Narrator` with `"walk_on": "<role>"` and, if the message named the person, `"walk_on_name"`. The engine names them from the pool or uses the message's name. The narrator introduces them with one visible detail and answers in the role's voice. ✅
+- **Hooks:** a new walk-on is offered the next unused hook. It counts as used only if the reply repeats enough of its key words (40%). ✅
+- **Cues:** optional per-role `cues` ("defender", "keeper") let Python tell the router which role a message points at, and they outrank the router's own pick. The router prompt also has a worked example. ✅
+- **Asking again:** walk-ons who spoke in the last 12 messages are offered to the router without being named, so "the defender from earlier" reaches the same person. When a cue matches a recent walk-on's role, the hint names that person. ✅
+- **Sample lines:** they're shown to the narrator as lines the person has *already said*. As plain "samples", the small model copied them word for word. ✅
+- **A walk-on's narration is marked too**, so a walk-on whose lines were all cut still counts as having appeared. ✅
+- **Live (Dec 6, Pitch Rivals, 3 runs of the same 5-turn scene):**
+  - **Run 1** had neither cues nor the example. The router refused the defender and the freshman, saying they were "not an AI character". The camera operator copied two sample lines inside longer sentences, and the echo guard missed them.
+  - **Run 2** had cues and the example. The defender became Jess and the freshman Ellie, and Ellie let the scout hook slip ("Is it true they're bringing a national-team scout to Duke?"), which Maddie reacted to. The camera operator's lines were cut as copies. "The defender from earlier" was refused.
+  - **Run 3** had the "already said" framing and returning-walk-on hints. All four turns aimed at people outside the cast were answered, there was no copying, and "the defender from earlier" reached the same walk-on. The router cast the defender as a football player, so cues now outrank its pick. No hook came up in run 3: hooks are offered, not forced.
+- **Echo guard:** a whole earlier sentence (4+ words) inside a longer new one now counts as a copy. In the same live run, the camera operator repeated two of his sample lines word for word inside longer sentences, and the old whole-sentence comparison missed them. ✅
+- **Remembering them:** the walk-on is recorded on their own lines (`voice`, `role`, `hook`), so no schema change was needed. They stay the same person if named again, main characters can't voice them, and `/undo` forgets them and puts the hook back. ✅
+- **Pitch Rivals:**
+  - Six roles: teammate, freshman, student trainer, football player, camera operator and student fan.
+  - Eight hooks.
+  - Voice lines for Coach Reyes, Sam Ortiz, Priya Shah and Dana Kim. ✅
+- Tests: `tests/test_walk_ons.py`. ✅
+- **Not yet:**
+  - Side characters as relationship targets (step 6). The events call currently ignores them.
+  - Presence tracking (5) and who-knows-what (8). Those come with memory, 4.3.
+  - Walk-ons who keep coming back aren't yet suggested for promotion to `supporting_cast`.
+
+**Built Dec 6 (step 4, plus the list from step 1):**
+- `story.json` has an optional `supporting_cast` list: name, aliases and a one-line description. Names and aliases can't clash with the cast, the Narrator or each other. ✅
+- Character and narrator prompts list the supporting cast. Main characters are told never to write their dialogue; they can react to them or bring them up instead. ✅
+- Reply clean-up drops a line tagged to a supporting character or an alias. ✅
+- Pitch Rivals' "Supporting cast:" outline line moved into the list (Coach Elena Reyes, Sam Ortiz, Priya Shah, Dana Kim). ✅
+- Tests: `tests/test_supporting_cast.py`. ✅
+- **Live (Dec 6, a short practice scene with Coach and Priya present):** no reply tried to voice them, and nothing needed dropping (3 replies, a small sample). The run also shows the gap steps 2–3 close: when Eric spoke to Coach, or asked Priya what Coach said, the router chose nobody, and both turns got no answer.
+- Still to come: `voice_lines`/`speech_style` per entry, and the narrator voicing them (steps 2–3).
+
+**The problem.** Stories name people who aren't AI characters. Pitch Rivals has Coach Reyes, Sam Ortiz, Priya Shah and Dana Kim in its outline, and scenes add more ("a teammate", "another girl on the team"). When Eric talks to one of them ("Priya, you're vice-captain, back me up"), nobody can answer:
+- The router can only choose a main character or the narrator.
+- The narrator's prompt says "No dialogue."
+- Main characters are told to write only their own lines. Even so, a main character can write '"Come on," Priya says.', and it survives. Reply clean-up only drops lines tagged to the main cast or Eric, so the side character ends up voiced by whoever spoke last, in their voice, with whatever facts they invent.
+
+**Recommendation: the narrator voices the supporting cast, and main characters never do.** Side characters don't get full cards or their own turns: each one would cost a model call, crowd the router, and grow the cast list in every prompt. The narrator already exists, is outside the cast, and doesn't drift into a main character's voice.
+
+1. **`supporting_cast` in `story.json`.** Each entry has a name, aliases ("Coach", "Reyes", "Coach Reyes"), a role, one line of personality, a way of speaking, and optionally one or two sample lines. Keep each to about 200 characters. Pitch Rivals' "Supporting cast:" outline line moves here.
+2. **Routing.** When the latest message speaks to a supporting character, asks them something, or tells someone to ask them, the router picks the Narrator with a new field, `"voice": "Priya"`.
+   - Python matches names and aliases in the latest message and passes the router a hint, as it does for direct address.
+   - Just mentioning someone isn't address ("Coach will kill us"), so the narrator stays out.
+   - A voiced line counts toward the batch's 3 responses.
+3. **Narrator prompt in voice mode.** Only the voiced person's entry is added. The narrator may write at most two spoken sentences, for that one person only, plus narration. The ban on dialogue for main characters and Eric stays.
+   - The voiced person can't decide anything that belongs to a main character. They can't decide anything the outline fixes either: Coach can comment on the camp invite, but can't award it.
+4. **Main characters.** Add a prompt rule: "Don't write lines for supporting characters; mention or react to them instead."
+   - Add the supporting cast's names and aliases to `others` in `reply_cleanup.repair_segments`, so a tagged line like '"…," Priya says' is dropped like any other borrowed line.
+   - This part is small and can land on its own before the rest.
+5. **Presence.** A supporting character is in the scene only when narration puts them there. The scene state gets a light `extras` list per location, filled by the same extraction call. When someone not present is addressed, the narrator says they aren't there, or has them answer by phone or text if that fits.
+6. **Relationships (4.2).** Supporting characters are **targets only**: the main characters' views of Coach Reyes are tracked, but Coach Reyes' views are not.
+   - Events where they act count ("Coach benched Bonnie in front of everyone" → humiliated_publicly).
+   - Cards can give them relationship entries in the same format.
+   - In code, they join `Relationships.people`, but not `viewers`.
+7. **Unnamed extras** ("a teammate", "the trainer on duty").
+   - The first time one speaks or acts in a way that matters, the narrator gives them a name and one detail. They're stored in a thread-level `extras` list in the message snapshot, so `/undo` removes them and `/fork` copies them. Later references to "the teammate from warm-up" then reach the same person.
+   - A recurring extra (3 or more scenes) is suggested for promotion. A review like `/add` writes them into `supporting_cast`.
+   - A supporting character who becomes central can later become a full card and an AI character.
+8. **Who knows what (4.3).** A voiced side character knows only their role, public facts, and what they witnessed: Sam Ortiz doesn't know about Bonnie's ankle until someone tells him or he sees it. Their lines become memories with knowers like any other message. `known_by` on fixed facts covers the rest.
+9. **Cost.** There's no extra model call: a voiced narrator turn replaces a main character's turn.
+10. **Tests.**
+    - "Priya, back me up" routes to the narrator with `voice: Priya`, and the narrator prompt contains Priya's entry and the two-sentence limit.
+    - A main character's line tagged to Priya is dropped.
+    - `/undo` removes a named extra, and `/fork` copies it.
+
+**When.** Step 4 (the clean-up and prompt rule) can go in any time. Steps 1–3 and 6 belong after 4.2 and before 4.3. Steps 5, 7 and 8 come with 4.3, because they need memory and knowers.
 
 ## Phase 5: Style and model training
-- **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Add examples of refusals and negotiations once Phase 3 is built.
+- **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.
-- **Regression scenes:** a fixed set of test scenes rerun after every style change, so changes can be compared side by side.
+- **Regression scenes:** a fixed set of test scenes rerun after every style change, so changes can be compared side by side. This includes the character pressure tests from CHARACTER_FORMAT.md.
 - **Fine-tuning (optional):** once a few hundred kept turns exist, and only if prompting and examples stop improving the style, train a LoRA adapter on them outside Ollama. Load it through a Modelfile `ADAPTER` line. Check GPU memory before committing to this.
-- **Model choice:** compare a larger model against `qwen3.5:9b` if the hardware allows.
+- **Model choice:** compare a larger model against `qwen3.5:9b` if the hardware allows. A larger context window also eases the memory budget.
 
 ## Phase 6: Web UI or desktop app
 - A local web server (for example FastAPI with WebSocket streaming) on top of the existing event-based engine. The same app can be wrapped as a desktop window later.
 - Streaming text as it generates. This needs a small engine change.
 - A story and thread picker, plus buttons for undo, retry, fork and continue.
-- Side panels for scene state, open decisions and relationships.
+- Side panels for scene state, open decisions, the relationship matrix (with recent reasons) and each character's mood and arc changes.
 - An editor for story packs: characters, style and example turns.

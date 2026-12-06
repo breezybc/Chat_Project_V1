@@ -12,11 +12,6 @@ import turn_router  # noqa: E402
 from turn_router import END_INTERACTION, TurnRouter  # noqa: E402
 
 
-class _Named:
-    def __init__(self, name):
-        self.name = name
-
-
 BASE = dict(
     transcript="",
     user_character_name="Eric",
@@ -31,7 +26,7 @@ BASE = dict(
 
 class RouterTests(unittest.TestCase):
     def setUp(self):
-        self.router = TurnRouter([_Named("Alex"), _Named("Jordan"), _Named("Taylor")])
+        self.router = TurnRouter([{"name": "Alex"}, {"name": "Jordan"}, {"name": "Taylor"}])
         self.prompts = {}
 
     def decide(self, reply, **overrides):

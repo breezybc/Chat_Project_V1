@@ -1,0 +1,368 @@
+# Relationships, memory and story setup: design
+
+Dec 5, 2026. [ROADMAP.md](ROADMAP.md) Phase 4 points here. **Built Dec 6:** the context budget (section 6, step 1) and the relationship system (section 2), with the differences listed under "As built" in section 2. **Built Dec 6:** memory (section 3), with its differences under "As built" there. Character state is still design only.
+
+Main goal: detailed relationship strength between the user's character and each AI character, and between the AI characters themselves. Relationships should change with what happens in the story, characters should remember the right things, personalities should evolve, and `/undo` must restore everything exactly as it was.
+
+---
+
+## 0. What the code did before Phase 4
+
+As of Dec 6, the first two rows are fixed: prompts get a token-budgeted recent window (`context_budget.py`), and relationships change during the story (`relationships.py`).
+
+| Area | Before | Why it matters |
+|---|---|---|
+| Prompt history | `get_transcript()` sends the **whole** conversation every turn | With `NUM_CTX = 16384`, a long story overflows within a few hundred messages. Ollama then silently drops text, and you lose either the early story or the instructions. Memory has to fix this first |
+| Relationships | `trust` (−2..2) and `note` come from the character cards and **never change**. Only `agency.py` reads `trust` | A static number can't express "rivals who respect each other", and nothing that happens moves it |
+| Derived state | Each message row stores `scene_state` and `agency_state` as JSON snapshots. Undo deletes the turn, and state is restored from the row that's now last | This is the right pattern. Everything below extends it |
+| Fork | Copies message rows into a new thread. **The rows get new ids** | Any memory that refers to message ids must be remapped when it's copied |
+
+---
+
+## 1. Creating the story.json
+
+**Done (Dec 5):** the pack is now `stories/pitch_rivals/`, with the `story.json` and Eric's card described here. The steps below are kept as a guide for future packs.
+
+```
+stories/pitch_rivals/
+  story.json
+  characters/  bonnie.json, maddie.json, malik.json, eric.json  (+ .notes.md files)
+  style.md
+  examples/*.md
+  places.json          (later; see LORE_PLACES.md)
+```
+
+### Steps, in order
+
+1. **Decide Eric's role first.** Every other choice depends on it. Eric needs a reason to be around all three characters and a stake in the outcome. Options:
+   - **Performance-staff intern** for women's soccer (a kinesiology student). He's at every practice and in the training room, and he can be the one who notices Bonnie's ankle. **Recommended**: it puts Eric in the middle of the central secret.
+   - **Sports reporter** for the campus paper. Everyone wants good coverage from him, which is leverage, but he's more of an observer.
+   - **Malik's roommate or Pike brother.** Close to Malik and Bonnie, an outsider to Maddie, and further from the soccer story.
+
+   Then update `eric.json`: `description`, `personality` and **pronouns** (still blank).
+2. **Write the premise** in 2 or 3 sentences: the prize, the deadline, the two rivals, and Eric's position.
+3. **Write the outline as where things stand**, not a script. 3 to 5 lines covering the situation, what's in play, and the calendar.
+4. **Write fixed facts: public truths only.** Every character sees every fixed fact today, so a secret put here leaks. Bonnie's ankle stays in her `secrets` until fixed facts get a `known_by` list.
+5. **Name the supporting cast in the outline.** Coach, head trainer and one or two teammates, each with a single detail. The narrator voices them.
+6. **Plan the first message** so it says where everyone is. The scene tracker treats anyone without a recorded location as present.
+7. **Write `style.md` and examples.** Include one refusal and one negotiation, plus one example per main character once examples can name a speaker.
+8. **Test it:** `/reload`, play 10 turns, then `/retry` the same moment 3 times.
+
+### Draft (current fields only; ready to adapt)
+
+```json
+{
+  "title": "Pitch Rivals",
+  "premise": "It is August preseason at the University of Miami. Coach Elena Reyes has one invitation to the U-23 national team camp in January and will award it after the ACC tournament in November; the only real contenders are captain Bonnie Roberts and midfielder Maddie Carter, rivals since their first scrimmage. Eric has just started as the women's soccer team's performance-staff intern, which puts him at every practice, in the training room, and in the middle of it.",
+  "narration": { "person": "third", "tense": "present" },
+  "narrator": true,
+  "agency": true,
+  "plot": {
+    "outline": [
+      "Preseason, late August: Coach Reyes has just announced the single camp invite, and the whole team knows it is Bonnie or Maddie.",
+      "Bonnie and Malik Warner, the Hurricanes' quarterback, are the campus's most-watched couple, and Malik's attention wanders.",
+      "The season runs through October with home games at Cobb Stadium; the ACC tournament in early November decides the invite.",
+      "Supporting cast: Coach Elena Reyes (blunt, values leadership); head trainer Sam Ortiz (thorough, misses nothing twice); teammate Priya Shah (Maddie's best friend, Bonnie's vice-captain)."
+    ],
+    "fixed_facts": [
+      "Coach Reyes alone decides the camp invite, after the ACC tournament, and weighs leadership as much as goals.",
+      "Bonnie and Malik have been dating since a Pike party at the start of the academic year."
+    ]
+  }
+}
+```
+
+The coach, trainer and teammate are made up. Rename or replace them freely.
+
+### Future story.json sections (once the systems below exist)
+
+```json
+{
+  "start": { "day": 1, "date": "2026-08-18", "time": "07:30", "locations": { "Bonnie": "Cobb Stadium", "Maddie": "Cobb Stadium", "Malik": "Carol Soffer Indoor Practice Facility" } },
+  "calendar": [
+    { "day": 12, "event": "Season opener at Cobb Stadium" },
+    { "day": 80, "event": "ACC tournament quarter-final" }
+  ],
+  "relationships": { "pace": "slow" }
+}
+```
+
+- `start` sets the scene state and the in-story clock at message 1.
+- `calendar` gives the narrator and the characters fixed beats to aim for.
+- `relationships.pace` (`slow`, `normal` or `fast`) scales how quickly relationships can change.
+
+Starting relationship values stay in the **character cards**, because each card already describes its own view of the others.
+
+---
+
+## 2. Relationship system
+
+### Principles
+
+1. **Directed pairs.** Bonnie→Maddie and Maddie→Bonnie are separate. Feelings are rarely symmetric.
+2. **Several dimensions, not one trust number.** Rivals can respect each other and still dislike each other.
+3. **The model labels events, Python does the arithmetic.** This is the same split `agency.py` already uses. A 9B model is reliable at "what happened" and unreliable at "add 7 points".
+4. **Words, not numbers, in prompts.** "Respects her game, doesn't like her, tense right now" beats `respect: 64`.
+5. **Only witnesses update.** A character's view changes only from events they saw or were told about.
+6. **Never track the user's feelings.** Track each AI character's view of Eric, never Eric's view of them; that belongs to the user.
+7. **Everything is in the per-message snapshot**, so undo, retry and fork are automatically correct (section 5).
+
+### Dimensions (per directed pair, stored as −100..100 unless noted)
+
+| Dimension | Meaning | Used for |
+|---|---|---|
+| `trust` | "I can rely on them and believe them" | Agency (replaces the static card trust); whether they share secrets |
+| `warmth` | Liking, affection | Tone, favors, routine agreement |
+| `respect` | How highly they rate the other's ability or strength | How much that person's arguments count in persuasion; rivalry |
+| `attraction` | Romantic or physical interest. **Opt-in per pair**: off unless a card sets it | Romance arcs |
+| `familiarity` | 0..100, how well they know each other. Only rises | Limits how far the others can move (strangers can't become best friends in a day) |
+| `tension` | 0..100, short-term heat after conflict. Fades with time | Snark, confrontations, the router's choice of speaker |
+
+**Bands for prompts and agency:** ≤ −60 → −2, −59..−20 → −1, −19..19 → 0, 20..59 → +1, ≥ 60 → +2. This keeps `agency.py`'s −2..2 arithmetic unchanged.
+
+**Example descriptors:** warmth +2 "adores", +1 "likes", 0 "neutral about", −1 "dislikes", −2 "can't stand". Respect +2 "rates highly", −2 "has no respect for". Tension above 60 "furious right now".
+
+**Store differences from the card, not absolute values.** The live value is the card's baseline plus the change. That way you can still tune a card's starting relationship mid-playthrough and it takes effect.
+
+### Cards: extended relationship entries
+
+```json
+"relationships": {
+  "Maddie": { "trust": -1, "warmth": -1, "respect": 2, "familiarity": 80, "note": "Rivals since freshman preseason, when Maddie nutmegged her in their first scrimmage..." },
+  "Malik":  { "trust": 2, "warmth": 2, "respect": 1, "attraction": 2, "familiarity": 60, "note": "..." },
+  "Eric":   { "trust": 0, "warmth": 0, "respect": 0, "familiarity": 0, "note": "..." }
+}
+```
+
+Card values use the −2..2 bands for easy writing; the loader converts them to the center of each band. Fields you leave out default to 0, and `attraction` defaults to off. The loader must keep accepting today's `{trust, note}` entries.
+
+### Relationship events (one JSON call per response batch)
+
+After each batch (the user's message plus up to three replies), one call lists what happened between people. The model picks from a fixed catalog:
+
+| Event | Main effect on the **target's** view of the **actor** |
+|---|---|
+| `helped`, `defended` | trust +, warmth + |
+| `praised_sincerely` | warmth +, small respect + |
+| `kept_secret`, `kept_promise` | trust ++ |
+| `broke_promise`, `lied_caught`, `betrayed_confidence` | trust −−, warmth − |
+| `mocked`, `insulted` | warmth −, tension + |
+| `humiliated_publicly` | warmth −−, tension ++, trust − |
+| `beat_fairly` | respect +, tension + |
+| `cheated`, `sabotaged` | respect −−, trust −−, tension ++ |
+| `apologized` | tension −−, small trust + |
+| `shared_vulnerable` | warmth +, trust +, familiarity + |
+| `flirted_with` | attraction + (if enabled), and tension + for the target's partner if they witnessed it |
+| `rejected`, `excluded` | warmth −, tension + |
+
+Each event the model reports includes: `actor`, `target`, `type`, `public` (true/false), `witnesses` (from the scene state), and **`matters`**: 0 (shrugs it off), 1 (normal) or 2 (cuts deep or means a lot), judged against the target's values and fears. Python then applies the deltas:
+
+```
+delta = base_delta[type][dimension] × matters × pace
+```
+
+- Every event also adds familiarity.
+- **Witnesses** update their own view of the actor at half strength. Public humiliation of Bonnie changes how the whole team sees whoever did it.
+- **Hearsay:** when someone is told about an event later, they update at half strength.
+- **Caps:** at most ±25 per dimension per pair per in-story day. Warmth, trust and attraction can't go beyond familiarity + 20.
+- **Fading:** tension drops by 15 per in-story day (or every 20 messages without a time skip). Other dimensions don't fade by themselves.
+- **Persuasion feeds trust** (deferred from Phase 3): being convinced fairly gives trust +, being pressured into agreeing gives tension + and trust −.
+
+Each pair keeps its **last two reasons**, for example "Maddie covered for her in front of Coach (day 3)", stored in the snapshot with the message id they came from.
+
+**As built (Dec 6), where it differs from the design above:**
+- **Familiarity:** a card entry that doesn't set `familiarity` starts at 40, since the card describes them. A pair with no card entry at all starts at 0.
+- **Days:** a "day" for the caps is a time skip or 40 messages, whichever comes first.
+- **Tension** has no per-day cap. With the ±25 cap, "tense" (30 or more) was unreachable in one scene, because tension starts at 0. It fades instead.
+- **The liking cap** uses familiarity from before the event, and never lowers a value the card set above it.
+- **Event names:** the catalog has 22 types. `praised_sincerely` is `praised` and `flirted_with` is `flirted`. Added: `impressed`, `teased_playfully`, `threatened`. The partner-tension side effect of flirting isn't built.
+- **Witnesses** are the AI characters present at the scene's location; the model doesn't list them. Hearsay ("told about it later") needs memory and comes with section 3.
+- **Reasons** are stored as text with the day, without a message id; the snapshot itself is per message.
+- **Persuasion:** "dug_in" (a proposer keeps pushing after a firm no) adds tension.
+- **The events call** sees the batch's new messages plus the 4 messages before them, for context only.
+
+### What reaches the prompts
+
+In each character's prompt, for the people in the scene plus Eric:
+
+```
+BONNIE'S FEELINGS RIGHT NOW:
+- Maddie: rates her highly as a player, dislikes her, doesn't trust her; tense right now (Maddie scored on her in scrimmage today).
+- Eric: neutral; barely knows him.
+```
+
+The card's `note` stays as the backstory, and this block adds the current state. Agency uses the trust band instead of the card's fixed trust, and adds respect to argument strength. The router gets only tension, to decide who's likely to speak up.
+
+### Tools
+
+- `/relationships [name]` shows the matrix in bands, with the last reasons.
+- `/debug` shows each batch's events and deltas.
+- A web-UI panel comes later (Phase 6).
+
+---
+
+## 3. Memory system
+
+Goal: the right facts in front of the right character, inside a fixed token budget, without leaking secrets, and fully undoable.
+
+### Layers
+
+| Layer | Contents | Stored as | Undo |
+|---|---|---|---|
+| Recent window | The newest messages, word for word, within a token budget. Built at 6,000 tokens for now (about 25–40 messages); lower it to about 10 to 14 messages once memories carry the rest | `messages` | Already works |
+| Scene state | Locations, participation | Snapshot column | Already works |
+| Relationship state | Section 2 | Snapshot column `relationship_state` | Automatic |
+| Character state | Mood and its cause, current intention, active arc changes (section 4) | Snapshot column `character_state` | Automatic |
+| Episodic memories | One-sentence events: who, where, when, how important, who knows | `memories` table | Cascade (section 5) |
+| Canon ledger | Promises (open, kept or broken), decisions, refusals, revealed secrets, established facts | `memories` table, different `kind` | Cascade |
+| Story so far | Chapter summaries that replace old low-importance events | `memories` table, `kind = summary` | Cascade plus SET NULL |
+
+### Memory entry
+
+| Column | Notes |
+|---|---|
+| `id`, `thread_id` | |
+| `kind` | `event`, `fact`, `promise`, `secret`, `summary`, `arc_change` |
+| `text` | One sentence, third person, past tense, names instead of pronouns, with the day: "Day 3: At Cobb Stadium, Maddie covered for Bonnie's late arrival in front of Coach Reyes." |
+| `participants`, `location`, `story_day` | For retrieval |
+| `importance` | 1 to 5. 4 and 5 are never merged into summaries |
+| `status` | For promises: open, kept or broken |
+| `first_message_id` | The oldest message it came from |
+| `last_message_id` | **The newest message it came from. `REFERENCES messages(id) ON DELETE CASCADE`** |
+| `replaced_by` | **`REFERENCES memories(id) ON DELETE SET NULL`**. Set when a summary absorbs this entry |
+
+**Who knows what:** a separate table, `memory_knowers(memory_id, character, via_message_id REFERENCES messages ON DELETE CASCADE)`. Witnesses are added when the memory is created. When someone is told later, a new row is added pointing at the message where they were told. Undoing that message takes the knowledge away again.
+
+### When memories are written
+
+- **At scene boundaries** (location change, time skip, an off-screen `/continue`), or every 12 to 16 messages, whichever comes first. A scene is a natural unit, and summaries come out better than with fixed blocks.
+- One extraction call returns events, facts, promises and secret reveals as JSON. It runs **inside the same transaction as the batch that triggered it**. A crash, Ctrl+C or failed call then rolls back the whole turn, as it already does.
+
+### What each character gets (about 1,500 tokens, assembled per speaker)
+
+1. **Story so far:** public summaries only (about 250 tokens).
+2. **Feelings toward** the people present and Eric (about 250).
+3. **Their own state:** mood, current intention, how they've changed (about 150).
+4. **Memories they know:** filtered by `memory_knowers`, scored as `2×importance + recency + overlap`, where overlap means people present, same location, or names and keywords from the last 3 messages. Top 6 to 8 (about 600).
+5. **Open promises and threads** involving them (about 150).
+
+The narrator gets public memories and the scene; the router gets almost nothing. Filtering by who knows what is the main defence against leaks: Maddie's prompt never contains Bonnie's ankle unless Maddie knows about it.
+
+### Consolidation
+
+When more than about 60 memories are active, or a story week passes, one call merges old entries of importance 1 to 3 into a chapter summary. The originals are kept and marked `replaced_by`. Open promises and importance 4 and 5 are never merged.
+
+**Later, if retrieval misses things:** add embeddings using an Ollama embedding model. Scoring by participants, location and keywords is enough to start with.
+
+**As built (Dec 6), where it differs from the design above:**
+- **Which messages are covered** is a snapshot (`memory_state` on each message: a count of covered messages, and the story day). A count, not a message id, so forks keep it without remapping. When a scene is written, every message from its last one to the newest is marked, so undoing a later turn never makes the same scene get written twice.
+- **Scenes:** every 12 messages within one scene. A scene of any length ends at a change of your location, a time skip, or a move to or from an off-screen scene. A scene is written once the next one has started, so it lands one batch late.
+- **Kept and broken promises** are new rows, not edits to the open one. The new row marks the open promise `replaced_by`, so undo reopens it with the same SET NULL rule as summaries. A promise's knowers carry over and everyone present is added.
+- **Tellings:** the extraction call is shown up to 8 things that someone speaking in the scene knows and someone present doesn't (ids K1, K2…), and reports which were told and to whom.
+- **Summaries** merge one knower group at a time (the largest group of old importance 1–3 events and facts the same people know), so a summary never leaks anything to someone who didn't know all of it. The newest 10 notes, promises and secrets are never merged. A summary hangs off the latest message, not its sources.
+- **Narrator:** gets what Eric knows (off-screen, what the people there know), minus secrets. Not "public" in the sense of everyone knowing it.
+- **Prompt size:** about 700 tokens, not 1,500, because feelings (4.2) are their own block and character state (4.4) doesn't exist yet.
+- **The character transcript budget** went from 6,000 to 4,000 tokens.
+
+---
+
+## 4. Evolving personalities
+
+The **card is the baseline identity, and the engine never edits it.** Change is a layer of state on top of the card:
+
+| Layer | Lifetime | Example | Where |
+|---|---|---|---|
+| Mood | Until the scene ends or a day passes | "Rattled: Coach praised Maddie's leadership" | `character_state` snapshot |
+| Current intention | Until it's done or replaced | "Get Sam to clear her ankle without a scan" | `character_state` snapshot (Phase 3 initiative) |
+| Arc changes | Durable, at most 3 active | "Has started admitting, in private, when Maddie plays well" | `memories`, `kind = arc_change` |
+| Relationships | Durable | Section 2 | `relationship_state` snapshot |
+
+**Arc changes need limits.** Add an optional card field, read only by the arc check and never sent every turn:
+
+```json
+"arc": {
+  "can_change": ["Learns to lose in front of people and stay", "Rivalry with Maddie can become grudging respect"],
+  "wont_change": ["Loves fashion and attention", "Never becomes a pushover"]
+}
+```
+
+These come straight from each `.notes.md` file. The arc check runs during consolidation, not every turn. It reads the character's recent memories, plus their `arc` and active changes, and proposes **at most one** of three things: a new change, a stronger version of an existing one, or reversing one. It needs evidence from **at least 2 events in 2 different scenes**, so a single scene can't flip someone's personality. Anything that contradicts `wont_change` is rejected in Python.
+
+Active changes appear in the character's prompt as "HOW BONNIE HAS CHANGED SO FAR". Later, an arc change can retire a hard line ("can now apologize to Maddie in front of the team"), and agency stops treating that line as a firm refusal.
+
+### Card edits: built (Dec 5, 2026)
+
+The decision: **changes are stored as small edits inside the card file**, in a list kept separate from the fields you wrote. The full format is in [STORY_PACKS.md](STORY_PACKS.md#editing-cards-inbox-changes-add-and-evolve).
+
+- **Two keys in every card:**
+  - `"inbox"`: notes in your own words.
+  - `"changes"`: the edits, applied in order on top of your fields every time the pack loads.
+- **Each change records:** who made it (`by`: `user` or `engine`), whether it's `pinned`, the field, the action (`add`, `replace` or `remove`), the old and new text, the reason and the date.
+- **Your changes are pinned.** `/evolve` can't reword or remove a pinned change, and a stray engine edit to one is skipped with a warning when the card loads.
+- **The baseline is never rewritten**, so it never drifts. Deleting an entry from `changes` and typing `/reload` takes that edit back cleanly.
+- **Commands:**
+  - `/reload` sorts the inbox, `/add <name>: <note>` sorts a single note, and you review each placement: accept, edit, reject or keep for later.
+  - `/evolve [name]` proposes up to 3 updates from the last 40 messages, each with a reason, and you accept, edit or reject each one.
+- **Trade-off you chose:** edits live in the files, so they apply to every conversation of the story, and `/undo` doesn't remove them. Your backups and git history cover the baseline.
+
+### The automatic system: tentative (not built)
+
+This is the full version from your design. It adds automation on top of the card edits above; the storage stays the same.
+
+**Two lists, kept apart:**
+
+| List | Contents | Used for |
+|---|---|---|
+| **Change ledger** (per character) | Development backed by evidence: "Admitted Maddie played well, in private (day 9, day 14)" | Proposing card edits at milestones |
+| **Plot memory** (section 3) | Events, facts, promises, who knows what | Each turn's prompt, filtered to what that character knows |
+
+Plot memory never goes into the card. The card says who someone is; memory says what happened.
+
+**How a change moves through the ledger:**
+1. **Noticed.** After each batch, the relationship-events call (section 2) can also report a possible change ("Bonnie praised Maddie, out of character"). It's written to the ledger with the message it came from, and the model doesn't see it.
+2. **Confirmed.** When the same development appears in at least 2 different scenes, it's confirmed and shows in the character's prompt as a short "how Bonnie has changed" line, so she starts acting on it before the card catches up.
+3. **Proposed at a milestone.** At a time skip, the end of a chapter, or when 3 or more changes are confirmed, the engine runs the same proposal step as `/evolve`. It uses the confirmed ledger entries as evidence instead of raw transcript, and checks the card's `arc.wont_change`.
+4. **Accepted.** You review it exactly like `/evolve`. Accepted edits go into the card's `changes` list (`by: engine`), and their ledger entries are marked as folded in, so the prompt doesn't say the same thing twice. Rejected ones are marked so they aren't proposed again unless new evidence appears.
+
+**Undo and the ledger.** Ledger entries and the "how they've changed" lines live in the database, tied to their messages, so `/undo` and `/retry` remove them (section 5). Only the accepted card edit, once written into the file, is outside undo.
+
+**Tentative commands:**
+- `/card <name>`: the card as the model sees it (your fields plus `changes`), with pinned items marked.
+- `/changes <name>`: the ledger, showing noticed, confirmed, proposed and folded-in changes, with the scenes behind each one.
+
+---
+
+## 5. Undo, retry and fork: the guarantee
+
+**Rule:** every piece of derived state is in exactly one of two places:
+1. a **JSON snapshot column on the message row** it followed (scene, agency, relationships, character state), or
+2. a **row whose `last_message_id` (or `via_message_id`) references the newest message it came from, `ON DELETE CASCADE`**, with "replaced" links as `ON DELETE SET NULL`.
+
+`PRAGMA foreign_keys = ON` is already set in `storage.py`, so SQLite enforces both. What follows:
+
+| Action | What happens |
+|---|---|
+| `/undo` | `delete_turn` removes the turn's messages. Memories, knowers and arc changes built from them are deleted with them. Summaries built from them go too, which un-replaces the entries they had absorbed. `_restore_scene_from_history()` restores scene, agency, relationships and character state from the row that's now last. **The story is exactly as it was after the previous message.** |
+| `/retry` | Same, for one batch. If that batch triggered a memory write, the write is undone and runs again with the new batch. |
+| `/fork [turn]` | `fork_thread` must also copy memories and knowers whose source messages are at or before the fork point, **remapping old message ids to new ones.** Both copies are in id order, so the mapping is a zip of the two id lists. |
+| Crash or Ctrl+C | Everything runs inside `_atomic()`, so the whole turn rolls back, memory writes included. |
+
+**Old threads:** schema version 4 (built) adds the `relationship_state` column. Threads that started before it begin from the card baselines. The `character_state` column and the `memories` and `memory_knowers` tables come in later schema versions, with their phases.
+
+**Tests to write first** (offline, fake model):
+- Play N turns, copy all state, play one more, undo. All state equals the copy.
+- Undo past a consolidation: the merged entries come back.
+- Retry the batch that triggered a memory write: no duplicate or orphaned memories.
+- Fork at turn K: the copy holds exactly the memories built from turns up to K, with valid ids.
+- Telling someone a secret, then undoing: they no longer know it.
+
+---
+
+## 6. Build order and cost
+
+1. **Context budget.** Use a recent window plus a token count, so long stories stop overflowing. This is needed before anything else. ✅ Built Dec 6.
+2. **Relationship state.** Snapshot column, loader, event call, arithmetic, prompt block, agency switching to live trust, `/relationships`, plus the undo tests. ✅ Built Dec 6.
+3. **Memory store.** Tables, extraction at scene boundaries, who-knows-what, retrieval, consolidation, the fork remap.
+4. **Character state.** Mood, then current intention (Phase 3 initiative), then arc changes.
+
+**Model calls per user turn:** today there's 1 decision check, up to 4 router calls, up to 4 scene updates and up to 3 replies. This adds **one relationship-events call per batch**, plus a memory extraction at scene boundaries (about every 12 to 16 messages). Consolidation and arc checks are rare. In return, prompts stop growing without limit, so long stories get faster, not slower.

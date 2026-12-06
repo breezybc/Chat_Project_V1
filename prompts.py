@@ -32,7 +32,36 @@ def _story_section(story):
             "FIXED FACTS (true in this story; never contradict them, even though "
             "the characters may not know them yet):\n" + _bullets(facts)
         )
+    supporting = settings.get("supporting_cast") or []
+    if supporting:
+        parts.append(
+            "SUPPORTING CAST (people in the story world who aren't played characters. "
+            "They can be mentioned, and seen in the background in narration. Only "
+            "the narrator speaks for them, when someone talks to them):\n" + _bullets(_supporting_line(p) for p in supporting)
+        )
     return "\n\n".join(parts)
+
+
+def _supporting_line(person):
+    line = person["name"]
+    if person.get("aliases"):
+        line += " (also " + ", ".join(person["aliases"]) + ")"
+    if person.get("description"):
+        line += f": {person['description']}"
+    return line
+
+
+def supporting_rule(story, name):
+    """The main character's rule for side characters, or "" if the story has none."""
+    supporting = story["settings"].get("supporting_cast") or []
+    if not supporting:
+        return ""
+    names = ", ".join(person["name"] for person in supporting)
+    return (
+        f"\n- Never write dialogue for the supporting cast ({names}). If one of them\n"
+        f"  would speak, leave their words out (the narrator speaks for them): {name}\n"
+        "  can react to them, ask them something, or bring them up instead."
+    )
 
 
 def _person_lines(profile):
@@ -41,6 +70,8 @@ def _person_lines(profile):
         lines.append(f"Pronouns: {profile['pronouns']}")
     if profile.get("description"):
         lines.append(f"Description: {profile['description']}")
+    if profile.get("appearance"):
+        lines.append(f"Appearance: {profile['appearance']}")
     lines.append(f"Personality: {profile['personality']}")
     if profile.get("speech_style"):
         lines.append(f"Way of speaking: {profile['speech_style']}")
@@ -92,6 +123,18 @@ def build_character_system_prompt(profile, user, story):
         _story_section(story),
         f"YOUR CHARACTER: {name}\n{_person_lines(profile)}",
     ]
+    if profile.get("voice_lines"):
+        sections.append(
+            f"HOW {name.upper()} SOUNDS (samples of {name}'s voice: match their rhythm, "
+            "word choice and attitude, but never reuse these lines, their details or "
+            "their gestures):\n" + _bullets(profile["voice_lines"])
+        )
+    if profile.get("under_stress"):
+        sections.append(
+            f"{name.upper()} UNDER PRESSURE (use this, not generic bravery, when "
+            f"{name} is scared, cornered or hurt; match the step to how bad it is):\n"
+            f"{profile['under_stress']}"
+        )
     if profile.get("goals"):
         sections.append(f"{name.upper()}'S GOALS (these drive {name}'s decisions):\n" + _bullets(profile["goals"]))
     if profile.get("secrets"):
@@ -130,26 +173,85 @@ def build_character_system_prompt(profile, user, story):
   single turn.
 - Only describe {name}'s own thoughts and feelings, never anyone else's.
 - Only write {name}'s own dialogue. Never put words in another character's
-  mouth; leave their replies to them.""")
+  mouth; leave their replies to them.{supporting_rule(story, name)}""")
     sections.append(f"""VOICE AND FORMAT:
 - Narration goes inside *asterisks*, in the third person and {tense} tense,
   for example: {narration_example}
 - Never use "I", "me" or "my" in narration. Write {name}'s name or a pronoun.
 - Spoken dialogue goes outside the asterisks, in quotation marks.
-- Do not start with your name as a label. Do not repeat earlier lines.""")
+- Do not start with your name as a label.
+- Never repeat or reword a line that was already said, by {name} or anyone
+  else. Speak only in {name}'s own words, never another character's pet
+  phrases.
+- Don't open by bouncing someone's last words back as a question. React
+  with something only {name} would say.""")
     style = story["settings"].get("style")
     if style:
         sections.append("WRITING STYLE:\n" + style)
     return "\n\n".join(sections)
 
 
-def build_narrator_system_prompt(user, story, cast):
+def _voice_mode_section(person, user_name, cast, hook=None):
+    """The narrator speaking for one supporting character or walk-on this turn."""
+    name = person["name"]
+    if person.get("new"):
+        lines = [
+            f"THIS TURN YOU ALSO SPEAK FOR {name.upper()}, a {person['role']} nobody has "
+            f"named yet, because someone spoke to them. This is their first appearance: "
+            f"in the narration, show them with their name, {name}, and one visible detail."
+        ]
+    elif person.get("role"):
+        lines = [f"THIS TURN YOU ALSO SPEAK FOR {name.upper()}, the {person['role']} who "
+                 f"appeared earlier, because someone spoke to {name} again."]
+    else:
+        lines = [f"THIS TURN YOU ALSO SPEAK FOR {name.upper()}, a supporting character, "
+                 f"because someone spoke to {name}."]
+    if person.get("description"):
+        lines.append(f"Who {name} is: {person['description']}")
+    if person.get("speech_style"):
+        lines.append(f"Way of speaking: {person['speech_style']}")
+    if person.get("voice_lines"):
+        # Framed as already said: a small model copies "samples" word for word.
+        lines.append(f"Lines {name} has ALREADY said before (they show how {name} talks; "
+                     "never say them or their details again):\n" + _bullets(person["voice_lines"]))
+    main = ", ".join([profile["name"] for profile in cast] + [user_name])
+    lines.append(f"""- Write a short narration beat and {name}'s answer: at most two spoken
+  sentences, in quotation marks, each tagged with {name}'s name the first
+  time ('"Not now," {name.split()[0]} says.').
+- {name} answers what was actually said or asked, in their own words: give a
+  real answer, an order or a reason, not a brush-off, unless brushing it off
+  is exactly what {name} would do.
+- Only {name} speaks. Never write dialogue for {main}, or for any other
+  supporting character.
+- {name} answers in their own role. They can ask, order, refuse or comment,
+  but the characters decide how they respond, and {name} never decides what
+  {user_name} does, says or feels.
+- {name} knows only their role, what is public, and what they have seen or
+  been told in the story so far. They don't know anyone's secrets.
+- {name} can't settle anything the FIXED FACTS leave for later.
+- If {name} isn't plausibly here, don't bring them in to talk: say they're not
+  around, or have them answer by phone or text if that fits.""")
+    if hook:
+        lines.append(
+            f"SOMETHING {name.upper()} CAN LET SLIP (use it only if it fits what was asked; "
+            f"say it in {name}'s own words, as news or a rumor, and resolve nothing with it):\n"
+            f"- {hook}"
+        )
+    return "\n".join(lines)
+
+
+def build_narrator_system_prompt(user, story, cast, voice=None, hook=None):
+    """`voice` is a supporting cast entry or walk-on the narrator speaks for
+    this turn; `hook` is news a new walk-on may let slip (walk_ons.py)."""
     user_name = user["name"]
     tense, narration_example = _voice_section(story, "The rain")
-    cast_lines = "\n".join(
-        f"- {profile['name']}: {profile.get('description') or profile['personality']}"
-        for profile in cast
-    )
+    def cast_line(profile):
+        line = f"- {profile['name']}: {profile.get('description') or profile['personality']}"
+        if profile.get("appearance"):
+            line += f" Looks: {profile['appearance']}"
+        return line
+
+    cast_lines = "\n".join(cast_line(profile) for profile in cast)
     sections = [
         "You are the narrator of a collaborative story. You are not a character.",
         _story_section(story),
@@ -165,8 +267,13 @@ def build_narrator_system_prompt(user, story, cast):
         f"""VOICE AND FORMAT:
 - Write narration only, inside *asterisks*, in the third person and {tense}
   tense, for example: {narration_example}
-- No dialogue.""",
+- No dialogue.""" if voice is None else f"""VOICE AND FORMAT:
+- Narration goes inside *asterisks*, in the third person and {tense} tense,
+  for example: {narration_example}
+- {voice['name']}'s words go outside the asterisks, in quotation marks.""",
     ]
+    if voice is not None:
+        sections.append(_voice_mode_section(voice, user_name, cast, hook))
     style = story["settings"].get("style")
     if style:
         sections.append("WRITING STYLE:\n" + style)
@@ -197,11 +304,27 @@ def build_turn_prompt(
     stalled=False,
     example=None,
     decisions=None,
+    already_said=None,
+    avoid=None,
+    took_control=None,
+    feelings=None,
+    voicing=None,
+    memories=None,
 ):
-    sections = [
+    """`voicing` names the supporting character the narrator speaks for
+    this turn, if any. `already_said` is [(speaker, line)] spoken since the user's latest
+    message. A rejected draft's problems come back as `avoid` (lines it
+    copied) and `took_control` (sentences deciding the user character's
+    reactions); see conversation.py. `feelings` is the speaker's current
+    feelings toward the people in the scene (relationships.py), and
+    `memories` what the speaker remembers from earlier (memory.py)."""
+    sections = [memories] if memories else []
+    sections += [
         f"THE STORY SO FAR:\n{transcript.strip() or '(The story is just beginning.)'}",
         f"CURRENT SCENE STATE:\n{scene_state}",
     ]
+    if feelings:
+        sections.append(feelings)
     if offscreen_location:
         sections.append(
             f"OFF-SCREEN SCENE: This scene takes place at {offscreen_location}. "
@@ -230,8 +353,42 @@ def build_turn_prompt(
             "narration and speech to aim for; do not copy its events, details or "
             f"wording):\n{context}{example['text']}"
         )
-    voice = "" if speaker == NARRATOR_NAME else (
-        f" Narration stays in the third person (\"{speaker} ...\", never \"I\")."
-    )
+    who_speaks = voicing or speaker
+    if already_said and (speaker != NARRATOR_NAME or voicing):
+        lines = _bullets(f"{who}: {line}" for who, line in already_said)
+        sections.append(
+            f"ALREADY SAID SINCE {user_name.upper()}'S LAST MESSAGE:\n{lines}\n"
+            f"{who_speaks} has {who_speaks}'s own reaction. Answer what was just said or "
+            "move things on, in your own words. Do not repeat, reword or echo these "
+            "lines, and do not open the same way they do."
+        )
+    rejected = []
+    if avoid:
+        rejected.append(
+            "It repeated lines already said:\n" + _bullets(f'"{line}"' for line in avoid)
+            + f"\nUse new words that only {who_speaks} would say."
+        )
+    if took_control:
+        rejected.append(
+            f"It decided how {user_name} reacts or feels:\n"
+            + _bullets(f'"{line}"' for line in took_control)
+            + f"\nOnly {user_name}'s player decides that. Show what {who_speaks} does and "
+            f"says, and leave {user_name}'s reaction open."
+        )
+    if rejected:
+        sections.append("YOUR LAST DRAFT WAS REJECTED. " + "\n".join(rejected))
+    if voicing:
+        voice = (
+            f" Speak for {voicing} only: a short narration beat in *asterisks* and "
+            f"{voicing}'s answer in quotation marks, tagged with {voicing}'s name. "
+            f"Don't describe {user_name}'s reactions or feelings."
+        )
+    elif speaker == NARRATOR_NAME:
+        voice = ""
+    else:
+        voice = (
+            f" Narration stays in the third person (\"{speaker} ...\", never \"I\"), "
+            f"inside *asterisks*. Don't describe {user_name}'s reactions or feelings."
+        )
     sections.append(f"Write {speaker}'s next turn.{voice}\n\n{build_length_block(profile)}")
     return "\n\n".join(sections)

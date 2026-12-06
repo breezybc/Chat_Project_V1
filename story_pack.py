@@ -1,8 +1,14 @@
 """Load story packs: one folder per story under `stories/`.
 
     stories/<folder>/
-      story.json          title, premise, narration voice, plot outline, narrator
-      characters/*.json   one file per character; exactly one has "is_user": true
+      story.json          title, premise, narration voice, plot outline, narrator,
+                          relationship tracking ("relationships": {track, pace}),
+                          memory ("memory": true|false, default true),
+                          side characters ("supporting_cast"), one-off people
+                          ("walk_ons": roles, name pools and plot hooks)
+      characters/*.json   one file per character; exactly one has "is_user": true.
+                          A card's "changes" list is applied on load and its
+                          "inbox" is sorted by main.py (see card_edits.py)
       style.md            the target writing style, in plain words (optional)
       examples/*.md       sample turns in the target style (optional)
 
@@ -21,7 +27,10 @@ imports them into the database at startup and on /reload.
 """
 
 import json
+import re
 from pathlib import Path
+
+from card_edits import effective_card
 
 STORIES_DIR = Path(__file__).resolve().parent / "stories"
 NARRATOR_NAME = "Narrator"
@@ -36,15 +45,26 @@ DEFAULT_SETTINGS = {
     "style": "",
     "examples": [],
     "agency": True,
+    "memory": True,
+    "relationships": {"track": True, "pace": "normal"},
+    "supporting_cast": [],
+    "walk_ons": {"roles": [], "hooks": []},
 }
 
-CHARACTER_TEXT_FIELDS = ("name", "pronouns", "description", "personality", "speech_style")
+CHARACTER_TEXT_FIELDS = (
+    "name", "pronouns", "description", "appearance", "personality", "speech_style",
+    "under_stress",
+)
 CHARACTER_LIST_FIELDS = (
     "goals", "secrets", "knowledge", "values", "fears", "hard_lines", "persuaded_by",
+    "voice_lines",
 )
 # How readily a character changes course (see agency.py).
 TEMPERAMENTS = ("easygoing", "steady", "stubborn")
 TRUST_RANGE = range(-2, 3)
+RELATIONSHIP_BANDS = ("warmth", "respect", "attraction")    # -2..2, like trust
+RELATIONSHIP_LEVELS = ("familiarity", "tension")          # 0..100
+RELATIONSHIP_PACES = ("slow", "normal", "fast")
 
 
 class StoryPackError(ValueError):
@@ -56,7 +76,122 @@ def story_settings(settings):
     merged = {**DEFAULT_SETTINGS, **(settings or {})}
     merged["narration"] = {**DEFAULT_SETTINGS["narration"], **merged.get("narration", {})}
     merged["plot"] = {**DEFAULT_SETTINGS["plot"], **merged.get("plot", {})}
+    merged["relationships"] = {**DEFAULT_SETTINGS["relationships"], **(merged.get("relationships") or {})}
+    merged["walk_ons"] = {**DEFAULT_SETTINGS["walk_ons"], **(merged.get("walk_ons") or {})}
     return merged
+
+
+def _relationship_settings(value, story_file):
+    """story.json "relationships": {"track": true, "pace": "slow|normal|fast"}."""
+    value = value or {}
+    if not isinstance(value, dict):
+        raise StoryPackError(f"{story_file}: 'relationships' must be an object.")
+    pace = str(value.get("pace", "normal")).strip().lower()
+    if pace not in RELATIONSHIP_PACES:
+        raise StoryPackError(f"{story_file}: relationships.pace must be one of {', '.join(RELATIONSHIP_PACES)}.")
+    return {"track": bool(value.get("track", True)), "pace": pace}
+
+
+def _load_supporting_cast(value, story_file):
+    """story.json "supporting_cast": [{"name", "aliases", "description",
+    "speech_style", "voice_lines"}].
+
+    Side characters who live in the story world but aren't played: Coach,
+    the trainer, a best friend. Only the narrator speaks for them, when
+    someone talks to them (ROADMAP 4.6); reply clean-up drops lines a main
+    character's reply gives them."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise StoryPackError(f"{story_file}: 'supporting_cast' must be a list.")
+    cast = []
+    for index, entry in enumerate(value):
+        where = f"{story_file}: supporting_cast[{index}]"
+        if not isinstance(entry, dict):
+            raise StoryPackError(f"{where} must be an object with a 'name'.")
+        name = entry.get("name", "")
+        if not isinstance(name, str) or not name.strip():
+            raise StoryPackError(f"{where}: 'name' is required.")
+        person = {"name": name.strip()}
+        for field in ("description", "speech_style"):
+            text = entry.get(field, "")
+            if not isinstance(text, str):
+                raise StoryPackError(f"{where}: '{field}' must be text.")
+            person[field] = text.strip()
+        person["aliases"] = _string_list(entry.get("aliases"), f"{where}: 'aliases'")
+        person["voice_lines"] = _string_list(entry.get("voice_lines"), f"{where}: 'voice_lines'")
+        cast.append(person)
+    return cast
+
+
+def _load_walk_ons(value, story_file):
+    """story.json "walk_ons": {"roles": [...], "hooks": [...]}.
+
+    One-off people the narrator can bring in when someone talks to a person
+    nobody has named ("one of the freshmen", "a reporter"). Each role has a
+    `role` label, a `description`, a `speech_style`, a few `voice_lines`,
+    a pool of `names`, and optional `cues`: words that point at the role in
+    a message ("defender", "keeper" for a teammate). `hooks` are small pieces of news a walk-on can
+    let slip to move the plot along, each used at most once (walk_ons.py)."""
+    if value is None:
+        return {"roles": [], "hooks": []}
+    if not isinstance(value, dict):
+        raise StoryPackError(f"{story_file}: 'walk_ons' must be an object with 'roles' and 'hooks'.")
+    roles = []
+    raw_roles = value.get("roles") or []
+    if not isinstance(raw_roles, list):
+        raise StoryPackError(f"{story_file}: walk_ons.roles must be a list.")
+    for index, entry in enumerate(raw_roles):
+        where = f"{story_file}: walk_ons.roles[{index}]"
+        if not isinstance(entry, dict):
+            raise StoryPackError(f"{where} must be an object with a 'role'.")
+        role = {}
+        for field in ("role", "description", "speech_style"):
+            text = entry.get(field, "")
+            if not isinstance(text, str):
+                raise StoryPackError(f"{where}: '{field}' must be text.")
+            role[field] = text.strip()
+        if not role["role"]:
+            raise StoryPackError(f"{where}: 'role' is required.")
+        role["voice_lines"] = _string_list(entry.get("voice_lines"), f"{where}: 'voice_lines'")
+        role["cues"] = _string_list(entry.get("cues"), f"{where}: 'cues'")
+        role["names"] = _string_list(entry.get("names"), f"{where}: 'names'")
+        if not role["names"]:
+            raise StoryPackError(f"{where}: give at least one name in 'names'.")
+        roles.append(role)
+    labels = [role["role"].casefold() for role in roles]
+    if len(set(labels)) != len(labels):
+        raise StoryPackError(f"{story_file}: two walk-on roles share a name.")
+    return {"roles": roles, "hooks": _string_list(value.get("hooks"), f"{story_file}: walk_ons.hooks")}
+
+
+def supporting_names(settings, exclude=None):
+    """Every name and alias of the supporting cast (but `exclude`'s)."""
+    names = []
+    for person in (settings or {}).get("supporting_cast") or []:
+        if person["name"] != exclude:
+            names += [person["name"], *person.get("aliases", [])]
+    return names
+
+
+def find_supporting(settings, label):
+    """The supporting cast entry a name or alias refers to, or None."""
+    label = str(label or "").strip().casefold()
+    for person in (settings or {}).get("supporting_cast") or []:
+        if label in (name.casefold() for name in [person["name"], *person.get("aliases", [])]):
+            return person
+    return None
+
+
+def mentioned_supporting(settings, text):
+    """Supporting cast entries named (by name or alias) in `text`."""
+    found = []
+    for person in (settings or {}).get("supporting_cast") or []:
+        for label in [person["name"], *person.get("aliases", [])]:
+            if re.search(rf"(?<!\w){re.escape(label)}(?!\w)", text, re.I):
+                found.append(person)
+                break
+    return found
 
 
 def _read_json(path):
@@ -74,10 +209,14 @@ def _string_list(value, where):
     return [item.strip() for item in value if item.strip()]
 
 
-def _load_character(path):
+def _load_character(path, warnings=None):
     data = _read_json(path)
     if not isinstance(data, dict):
         raise StoryPackError(f"{path}: must be a JSON object.")
+    # Apply the card's "changes" list on top of its written fields (see card_edits.py).
+    data, card_warnings = effective_card(data)
+    if warnings is not None:
+        warnings.extend(f"{path.name}: {warning}" for warning in card_warnings)
     profile = {}
     for field in CHARACTER_TEXT_FIELDS:
         value = data.get(field, "")
@@ -101,8 +240,16 @@ def _load_character(path):
     return profile
 
 
+def _whole_number(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _load_relationships(value, path):
-    """{"Name": {"trust": -2..2, "note": "..."}}. Trust defaults to 0."""
+    """{"Name": {"trust": -2..2, "note": "...", ...}}. Trust defaults to 0.
+
+    Optional, for relationship tracking (relationships.py): "warmth",
+    "respect" and "attraction" (-2..2; attraction is only tracked for pairs
+    that set it), "familiarity" and "tension" (0..100)."""
     if value is None:
         return {}
     if not isinstance(value, dict):
@@ -113,12 +260,23 @@ def _load_relationships(value, path):
         if not isinstance(entry, dict):
             raise StoryPackError(f"{where} must be an object with 'trust' and 'note'.")
         trust = entry.get("trust", 0)
-        if not isinstance(trust, int) or isinstance(trust, bool) or trust not in TRUST_RANGE:
+        if not _whole_number(trust) or trust not in TRUST_RANGE:
             raise StoryPackError(f"{where}.trust must be a whole number from -2 to 2.")
         note = entry.get("note", "")
         if not isinstance(note, str):
             raise StoryPackError(f"{where}.note must be text.")
-        relationships[name.strip()] = {"trust": trust, "note": note.strip()}
+        loaded = {"trust": trust, "note": note.strip()}
+        for field in RELATIONSHIP_BANDS:
+            if field in entry:
+                if not _whole_number(entry[field]) or entry[field] not in TRUST_RANGE:
+                    raise StoryPackError(f"{where}.{field} must be a whole number from -2 to 2.")
+                loaded[field] = entry[field]
+        for field in RELATIONSHIP_LEVELS:
+            if field in entry:
+                if not _whole_number(entry[field]) or not 0 <= entry[field] <= 100:
+                    raise StoryPackError(f"{where}.{field} must be a whole number from 0 to 100.")
+                loaded[field] = entry[field]
+        relationships[name.strip()] = loaded
     return relationships
 
 
@@ -187,6 +345,10 @@ def load_pack(folder):
         "style": "",
         "examples": [],
         "agency": bool(story.get("agency", True)),
+        "memory": bool(story.get("memory", True)),
+        "relationships": _relationship_settings(story.get("relationships"), story_file),
+        "supporting_cast": _load_supporting_cast(story.get("supporting_cast"), story_file),
+        "walk_ons": _load_walk_ons(story.get("walk_ons"), story_file),
     }
 
     style_file = folder / "style.md"
@@ -200,7 +362,8 @@ def load_pack(folder):
     character_files = sorted((folder / "characters").glob("*.json"))
     if not character_files:
         raise StoryPackError(f"{folder}: no character files in characters/.")
-    profiles = [_load_character(path) for path in character_files]
+    warnings = []
+    profiles = [_load_character(path, warnings) for path in character_files]
 
     names = [profile["name"].casefold() for profile in profiles]
     duplicates = {name for name in names if names.count(name) > 1}
@@ -218,7 +381,24 @@ def load_pack(folder):
             fixed[known[name.casefold()]] = entry
         profile["relationships"] = fixed
 
-    users = [profile for profile in profiles if profile["is_user"]]
+    taken = set(known) | {NARRATOR_NAME.casefold()}
+    for person in settings["supporting_cast"]:
+        for label in [person["name"], *person["aliases"]]:
+            if label.casefold() in taken:
+                raise StoryPackError(
+                    f"{story_file}: supporting cast name or alias '{label}' is already used "
+                    "by a character, the Narrator or another supporting character."
+                )
+            taken.add(label.casefold())
+    for role in settings["walk_ons"]["roles"]:
+        for name in role["names"]:
+            if name.casefold() in taken:
+                raise StoryPackError(
+                    f"{story_file}: walk-on name '{name}' is already a character's or "
+                    "supporting character's name or alias."
+                )
+
+    users =[profile for profile in profiles if profile["is_user"]]
     if len(users) != 1:
         raise StoryPackError(
             f"{folder}: exactly one character needs \"is_user\": true (found {len(users)})."
@@ -231,6 +411,10 @@ def load_pack(folder):
         "settings": settings,
         "characters": [profile for profile in profiles if not profile["is_user"]],
         "user_character": users[0],
+        "card_files": {
+            profile["name"]: path for profile, path in zip(profiles, character_files)
+        },
+        "warnings": warnings,
     }
 
 

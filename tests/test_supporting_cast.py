@@ -1,0 +1,283 @@
+"""Offline tests for the supporting cast (ROADMAP 4.6, step 4): side
+characters are listed in prompts, and nobody but them gets their lines."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import conversation as conversation_module  # noqa: E402
+from prompts import build_character_system_prompt, build_narrator_system_prompt  # noqa: E402
+from reply_cleanup import keep_voice, repair_segments  # noqa: E402
+from story_pack import STORIES_DIR, StoryPackError, load_pack, story_settings, supporting_names  # noqa: E402
+from test_persistence import CAST, USER, EngineTestCase  # noqa: E402
+
+SUPPORTING = [
+    {"name": "Coach Elena Reyes", "aliases": ["Coach", "Reyes"], "description": "Head coach. Blunt."},
+    {"name": "Priya Shah", "aliases": ["Priya"], "description": "Vice-captain."},
+]
+
+
+def d(text):
+    return {"type": "dialogue", "text": text}
+
+
+def n(text):
+    return {"type": "narration", "text": text}
+
+
+class LoaderTests(unittest.TestCase):
+    def write_pack(self, folder, supporting):
+        (folder / "characters").mkdir(parents=True)
+        story = {"title": "T", "supporting_cast": supporting}
+        (folder / "story.json").write_text(json.dumps(story), encoding="utf-8")
+        for name, is_user in (("Alex", False), ("Eric", True)):
+            card = {"name": name, "personality": "Calm.", "is_user": is_user}
+            (folder / "characters" / f"{name.lower()}.json").write_text(json.dumps(card), encoding="utf-8")
+
+    def load(self, supporting):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / "pack"
+            self.write_pack(folder, supporting)
+            return load_pack(folder)
+
+    def test_pitch_rivals_has_its_supporting_cast(self):
+        pack = load_pack(STORIES_DIR / "pitch_rivals")
+        names = [person["name"] for person in pack["settings"]["supporting_cast"]]
+        self.assertEqual(names, ["Coach Elena Reyes", "Sam Ortiz", "Priya Shah", "Dana Kim"])
+        self.assertIn("Coach", supporting_names(pack["settings"]))
+        self.assertFalse(any("Supporting cast" in line for line in pack["settings"]["plot"]["outline"]))
+
+    def test_loads_and_defaults(self):
+        pack = self.load([{"name": " Priya ", "aliases": ["P"]}])
+        self.assertEqual(pack["settings"]["supporting_cast"], [
+            {"name": "Priya", "description": "", "speech_style": "", "aliases": ["P"], "voice_lines": []}
+        ])
+        self.assertEqual(story_settings({})["supporting_cast"], [])
+        self.assertEqual(supporting_names({}), [])
+
+    def test_bad_entries_are_rejected(self):
+        for bad in (
+            {"supporting_cast": "Priya"},
+            [{"aliases": ["P"]}],                       # no name
+            [{"name": "Alex"}],                         # a main character
+            [{"name": "Coach Eric", "aliases": ["eric"]}],   # the user character
+            [{"name": "Narrator"}],
+            [{"name": "Sam"}, {"name": "Samuel", "aliases": ["Sam"]}],  # alias used twice
+            [{"name": "Priya", "aliases": "P"}],
+        ):
+            with self.subTest(bad=bad), self.assertRaises(StoryPackError):
+                self.load(bad if isinstance(bad, list) else bad["supporting_cast"])
+
+
+class PromptTests(unittest.TestCase):
+    def story(self, supporting):
+        return {"title": "T", "premise": "", "settings": story_settings({"supporting_cast": supporting})}
+
+    def test_character_prompt_lists_them_and_forbids_their_lines(self):
+        prompt = build_character_system_prompt(CAST[0], USER, self.story(SUPPORTING))
+        self.assertIn("SUPPORTING CAST", prompt)
+        self.assertIn("- Coach Elena Reyes (also Coach, Reyes): Head coach. Blunt.", prompt)
+        self.assertIn("Never write dialogue for the supporting cast (Coach Elena Reyes, Priya Shah)", prompt)
+
+    def test_narrator_prompt_lists_them(self):
+        prompt = build_narrator_system_prompt(USER, self.story(SUPPORTING), CAST)
+        self.assertIn("- Priya Shah (also Priya): Vice-captain.", prompt)
+
+    def test_nothing_added_without_a_supporting_cast(self):
+        prompt = build_character_system_prompt(CAST[0], USER, self.story([]))
+        self.assertNotIn("SUPPORTING CAST", prompt)
+        self.assertNotIn("supporting cast", prompt)
+        self.assertNotIn("SPEAK FOR", build_narrator_system_prompt(USER, self.story(SUPPORTING), CAST))
+
+
+class CleanupTests(unittest.TestCase):
+    OTHERS = ["Jordan", "Eric"] + supporting_names({"supporting_cast": SUPPORTING})
+
+    def repair(self, *segments):
+        return repair_segments(list(segments), "Alex", self.OTHERS)
+
+    def test_tagged_line_is_dropped(self):
+        for text, kept in (
+            ('"Again!" Coach shouts. "Fine," Alex mutters.', '"Fine," Alex mutters.'),
+            ('"You two, stop," Priya says. "Make me."', '"Make me."'),
+            ('"Laps," Coach Elena Reyes says. "Ugh."', '"Ugh."'),
+            ('Priya says, "Leave it." "No."', '"No."'),
+        ):
+            with self.subTest(text=text):
+                segments, report = self.repair(d(text))
+                self.assertEqual(segments, [d(kept)])
+                self.assertEqual(len(report["removed"]), 1)
+
+    def test_voice_mode_drops_a_pronoun_line_for_someone_else(self):
+        voice, others = ["Priya Shah", "Priya"], ["Sam Ortiz", "Sam", "Alex", "Eric"]
+        # The live case: Sam walks in and "he says" a line while voicing Priya.
+        segments = [
+            n("The door swings open, revealing Sam Ortiz holding a clipboard."),
+            d('"Coach wants that logged," he says, eyes on Eric. "Not now," Priya says.'),
+        ]
+        result, removed = keep_voice(segments, voice, others)
+        self.assertEqual(result, [segments[0], d('"Not now," Priya says.')])
+        self.assertEqual(len(removed), 1)
+
+    def test_voice_mode_keeps_the_voiced_persons_pronoun_lines(self):
+        voice, others = ["Priya Shah", "Priya"], ["Sam", "Alex", "Eric"]
+        for segments in (
+            [n("Priya turns to Eric."), d('"Fine," she says.')],
+            [d('"Fine," Priya says, looking at Eric. "Go," she adds.')],
+            [n("The whistle goes."), d('"Fine," she says.')],       # nobody named: keep
+            [d('"Fine."')],
+        ):
+            with self.subTest(segments=segments):
+                self.assertEqual(keep_voice(segments, voice, others), (segments, []))
+
+    def test_mentions_and_background_narration_stay(self):
+        segments, report = self.repair(n("Coach blows the whistle."), d('"Coach will kill us," Alex says.'))
+        self.assertEqual(segments, [n("Coach blows the whistle."), d('"Coach will kill us," Alex says.')])
+        self.assertEqual(report["removed"], [])
+
+
+class EngineTests(EngineTestCase):
+    STORY_SETTINGS = {"supporting_cast": SUPPORTING}
+
+    def setUp(self):
+        super().setUp()
+        self.replies = []
+        patch = mock.patch.object(conversation_module, "generate_response", self.character)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def character(self, system_prompt, prompt, *, think=False, num_predict=0):
+        self.system_prompts.append(system_prompt)
+        return self.replies.pop(0)
+
+    system_prompts = None
+
+    def test_reply_loses_the_coachs_line(self):
+        self.system_prompts = []
+        self.replies = ['*Alex jogs over.* "Run it again," Coach shouts. "Yes, Coach."']
+        self.say("Priya, you're vice-captain, back me up.", "Alex")
+        self.assertEqual(self.conv.history[-1]["segments"], [n("Alex jogs over."), d('"Yes, Coach."')])
+        cleanup = [event for event in self.events if event["type"] == "cleanup"]
+        self.assertIn("Coach shouts", cleanup[0]["removed"][0])
+        self.assertIn("Never write dialogue for the supporting cast", self.system_prompts[0])
+
+
+PRIYA = {"next_speaker": "Narrator", "voice": "priya"}
+
+
+class VoicedTurnTests(EngineTests):
+    """The narrator speaks for a side character someone talks to."""
+
+    def setUp(self):
+        super().setUp()
+        self.system_prompts = []
+        self.prompts = []
+
+    def character(self, system_prompt, prompt, *, think=False, num_predict=0):
+        self.prompts.append(prompt)
+        return super().character(system_prompt, prompt)
+
+    def test_narrator_answers_for_priya(self):
+        self.replies = [
+            '*Priya looks up from her clipboard.* "Not my fight," Priya says. "She\'s right," Alex says.',
+            '*Alex shrugs.* "Fair enough."',
+        ]
+        self.say("Priya, you're vice-captain. Back me up.", PRIYA, "Alex")
+        narrator, alex = self.conv.history[-2:]
+        self.assertEqual(narrator["speaker"], "Narrator")
+        self.assertEqual(narrator["segments"], [
+            {"type": "narration", "text": "Priya looks up from her clipboard.", "voice": "Priya Shah"},
+            {"type": "dialogue", "text": '"Not my fight," Priya says.', "voice": "Priya Shah"},
+        ])
+        self.assertEqual(alex["speaker"], "Alex")
+        # The narrator was told whom it speaks for; the router saw only Priya.
+        self.assertIn("THIS TURN YOU ALSO SPEAK FOR PRIYA SHAH", self.system_prompts[0])
+        self.assertIn("Write Narrator's next turn. Speak for Priya Shah only", self.prompts[0])
+        self.assertIn("SUPPORTING CAST WHO MAY ANSWER", self.models.router_prompts[0])
+        self.assertNotIn("- Coach Elena Reyes", self.models.router_prompts[0].split("WHO MAY ANSWER")[1])
+        # Alex's prompt shows whose words they were.
+        self.assertIn("Narrator (speaking for Priya Shah):", self.prompts[1])
+        message_events = [event for event in self.events if event["type"] == "message"]
+        self.assertEqual(message_events[0]["voice"], "Priya Shah")
+        # Saved with the voice, so a reopened story keeps it.
+        self.assertEqual(self.open().history[-2]["segments"][1]["voice"], "Priya Shah")
+
+    def test_router_hears_that_a_side_character_spoke(self):
+        self.replies = ['"Not my fight," Priya says.', '"Fine."']
+        self.say("Priya, back me up.", PRIYA, "Alex")
+        self.assertNotIn("A SIDE CHARACTER JUST SPOKE", self.models.router_prompts[0])
+        self.assertIn("A SIDE CHARACTER JUST SPOKE: Priya Shah", self.models.router_prompts[1])
+
+    def test_works_with_narration_beats_off(self):
+        self.assertFalse(self.conv.narrator_enabled)
+        self.replies = ['"Laps. Now," Coach says.']
+        self.say("Coach, what's next?", {"next_speaker": "Narrator", "voice": "Coach"})
+        self.assertEqual(self.conv.history[-1]["segments"][0]["voice"], "Coach Elena Reyes")
+
+    def test_no_voices_unless_named(self):
+        self.replies = ['"Sure."']
+        self.say("Morning, everyone.", "Alex")
+        self.assertNotIn("SUPPORTING CAST WHO MAY ANSWER", self.models.router_prompts[0])
+        self.assertEqual(self.conv._voices(), [])
+
+    def test_one_question_one_answer(self):
+        self.replies = ['"Not my fight," Priya says.']
+        self.say("Priya, back me up.", PRIYA)
+        self.assertEqual(self.conv._voices(), [])
+        # Named again after answering: may answer again.
+        self.replies = ['"Priya, seriously?" Alex says.']
+        self.models.route_queue = ["Alex"]
+        self.conv.continue_conversation()
+        self.assertEqual([p["name"] for p in self.conv._voices()], ["Priya Shah"])
+
+    def test_undo_removes_the_voiced_turn(self):
+        self.replies = ['"Not my fight," Priya says.']
+        self.say("Priya, back me up.", PRIYA)
+        self.conv.undo_last_turn()
+        self.assertEqual(self.rows(), [])
+
+
+class RouterVoiceTests(unittest.TestCase):
+    def decide(self, answers, narrator=False, voices=SUPPORTING[1:]):
+        from turn_router import TurnRouter
+
+        answers = list(answers)
+        with mock.patch("turn_router.generate_router_response",
+                        lambda s, p: json.dumps(answers.pop(0))):
+            return TurnRouter([{"name": "Alex"}]).decide_next_speaker(
+                transcript="", user_character_name="Eric", used_this_batch=[],
+                eligible_names=["Alex"], narrator_available=narrator, voices=voices,
+            )
+
+    def test_voice_by_alias(self):
+        result = self.decide([{"next_speaker": "Narrator", "voice": "PRIYA"}])
+        self.assertEqual((result["next_speaker"], result["voice"]), ("Narrator", "Priya Shah"))
+
+    def test_narrator_without_a_voice_is_rejected_when_beats_are_off(self):
+        result = self.decide([{"next_speaker": "Narrator", "voice": "Dana"}, {"next_speaker": "Alex"}])
+        self.assertEqual(result["next_speaker"], "Alex")
+
+    def test_plain_narration_still_works_when_on(self):
+        result = self.decide([{"next_speaker": "Narrator", "voice": None}], narrator=True)
+        self.assertEqual(result["next_speaker"], "Narrator")
+        self.assertNotIn("voice", result)
+
+    def test_no_voices_after_the_narrator_spoke(self):
+        from turn_router import TurnRouter
+
+        with mock.patch("turn_router.generate_router_response",
+                        lambda s, p: json.dumps({"next_speaker": "Narrator", "voice": "Priya"})):
+            result = TurnRouter([{"name": "Alex"}]).decide_next_speaker(
+                transcript="", user_character_name="Eric", used_this_batch=["Narrator"],
+                eligible_names=["Alex"], voices=SUPPORTING,
+            )
+        self.assertEqual(result["next_speaker"], "END")
+
+
+if __name__ == "__main__":
+    unittest.main()
