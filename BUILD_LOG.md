@@ -1,6 +1,6 @@
 # Build log
 
-The detailed record of what was built in each phase, why, and what live runs showed, up to Dec 6. It was the body of ROADMAP.md until the Dec 6 cleanup. **For what's next, and for current errors, see [ROADMAP.md](ROADMAP.md).** The "Next", "Status" and "Housekeeping" notes below are kept as they were on Dec 6, and ROADMAP.md supersedes them.
+The detailed record of what was built in each phase, why, and what live runs showed, up to Dec 7. It was the body of ROADMAP.md until the Dec 6 cleanup. **For what's next, and for current errors, see [ROADMAP.md](ROADMAP.md).** The "Next", "Status" and "Housekeeping" notes below are kept as they were on Dec 6, and ROADMAP.md supersedes them.
 
 ✅ marks work that is built.
 
@@ -17,7 +17,7 @@ The detailed record of what was built in each phase, why, and what live runs sho
 | Plot | Characters control their own decisions and can change the story's direction from their own motives. The user guides and persuades but doesn't override. |
 | Responses per batch | Up to 3. `/continue` runs another batch when the user has nothing to add. |
 | Character files | Two files per character: a short card the model sees (`<name>.json`, at most about 3,000 characters) and author notes it never sees (`<name>.notes.md`). See [CHARACTER_FORMAT.md](CHARACTER_FORMAT.md). |
-| Relationships | Directed (A→B is separate from B→A) and multi-dimensional: trust, warmth, respect, optional attraction, familiarity, tension. The model labels what happened; Python does the arithmetic. Prompts get words, not numbers. Only the AI characters' views are tracked, never the user character's feelings. See [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). |
+| Relationships | Directed (A→B is separate from B→A) and multi-dimensional: trust, warmth, respect, optional attraction, familiarity, tension. The model labels what happened; Python checks each label against the words (the quote must be in the messages; unclear readings count half) and does the arithmetic. Prompts get words, not numbers. Only the AI characters' views are tracked, never the user character's feelings. See [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). |
 | Who knows what | A character's prompt contains only memories and secrets that character witnessed or was told. |
 | Personality change | Two layers. **The card file** is the character as you designed them, and every playthrough starts from it. Your edits (from the `inbox`, `/add` or by hand) are stored as a `changes` list inside the card, applied on load, and pinned. They apply to every conversation of the story and aren't removed by `/undo`. The list keeps only current changes: a change to text an earlier change put in updates that entry. The written fields are only rewritten by `/bake`, on your say-so. **A playthrough's development** comes from `/evolve`, on demand or offered at milestones (time skips, chapter ends). You accept, edit or reject each change. Accepted changes belong to that playthrough only, are tied to a message so `/undo` takes them back, and can't touch pinned text. Mood and intentions (Phase 4.4) will sit on top, in per-message state. |
 | Undo | Permanently deletes the last turn and everything derived from it: scene, decisions, relationships, character state and memories. No redo. **Rule:** derived state lives either in a snapshot column on the message row it followed, or in a row that references its newest source message `ON DELETE CASCADE`. |
@@ -474,6 +474,219 @@ Qwen3.5 9B at 32k, Pitch Rivals with the new examples. Scripts: `tools/live/live
 - **Small glitch:** one narration line had Maddie grab "Maddie's" bottle.
 
 **Tests:** 427 offline tests.
+
+## Dec 7: the model reads, Python decides (router and scene tracking)
+
+**Review first (no code).** By the roadmap, phases 0 to 4.3 and card edits are built, with 427 offline tests. The Dec 6 fixes are done, and task 1 (commit and push) is still the most urgent item. The question was whether the turn router and the scene manager should become deterministic Python. The answer was a hybrid: the model keeps the judgement (what a moment is, who it is aimed at, how big it is, what a narration says happened), and Python makes every decision that can be checked. Two reasons:
+- **Cost.** The router made one call per speaker slot (up to 3 a batch) plus retries for END and invalid picks. Each call read about 4k tokens, and only the first call's ratings were used. The scene call ran after every message with any narration.
+- **Most Dec 6 router fixes were already Python overriding the model:** the name-call rule, the END re-ask, and the `directly_addressed` check.
+
+**Decision: "no location" now means "not here", once the user is somewhere.**
+- Before, a character with no location counted as present wherever the user was. That made anyone unplaced follow the user into every scene. After a time skip, it put the whole cast in the next scene; it was behind error 14 (memories credited people who weren't there) and error 21 (Malik "present" only because he had never been placed).
+- Pure "unknown = absent" would break story openings ("*I walk into the cafe.* Hi!" would get no reply). So:
+  - While the user's own location is unknown, everyone is in that one unestablished scene, as before.
+  - When the user's location is first set, everyone from that scene comes along, unless the narration says the user is alone.
+  - After that, an unplaced character isn't in the user's scene. They can still be called by name, and they join when they answer, when the narration shows them there, or when they arrive.
+  - Leaving without a destination, and a time skip that doesn't place someone, leave them unplaced.
+- **Old saved threads:** snapshots now carry `"version": 2`. Loading one without it puts unplaced characters where the user was, which is what the old rule meant. Undo, retry and fork restore snapshots exactly as before. `memory.present_at` follows the same rule, with the same fallback for old snapshots.
+
+**Scene manager (`scene_manager.py`).**
+- **The model lists events, it doesn't set state.** Each event has `who` as written ("Bonnie", "I", "we", "she", "the two of them"), its guess at `names`, a `kind` (`arrive`, `leave`, `present`, `silent`, `unavailable`, `available`), a `place` and a `quote`. A worked example covers a time skip with "the two of them".
+- **Python decides who an event concerns** (`resolve_who`):
+  - A name counts only if the narration names that person.
+  - "I" is the speaker. "We" is never the speaker alone.
+  - For "she", "they" and "both", the model's names are kept only if each person was in the scene and fits the card's `pronouns`. A count must match.
+  - The existing checks stay: a new place must be named in the narration; spots in a room aren't places; only the user moves the user; frozen characters stay.
+- **Order:** the speaker's own events first, then the user's scene header, then everyone else's, so "here" is where the speaker is now.
+- **Fewer calls:** narration with no movement, place or participation word, no known place, and nobody unplaced named skips the model call. Most character replies ("*Bonnie smirks.*") skip it.
+- The old `{"updates": [...]}` shape is still read, in case the model falls back to it.
+- **New `present` kind:** fills in an unplaced character shown in the scene. It never moves someone recorded elsewhere; that needs `arrive`.
+- **Header fix:** a first sentence with a subject pronoun ("*She storms out to the parking lot.*") is an action, not a scene header. Before, the user could be moved there.
+- `describe()` is now readable text ("- Taylor: location not established (not with Eric; can answer only if called by name)"). The router, the characters and `/scene` see that instead of raw JSON.
+
+**Turn router (`turn_router.py`).**
+- The model's call reads the moment and returns `event`, `addressed` (as written), `concerned` (most reason first), `intensity`, `focus`, and `walk_on` / `walk_on_name`. It no longer names a speaker.
+- **Python picks the first speaker:**
+  1. A line opened with a name.
+  2. Whoever the message speaks to, checked against its words. Someone elsewhere or silent must be named in the message. "You two" and "both of you" get both answers; "everyone" gets one.
+  3. The `concerned` list.
+  4. If the user said something out loud that nobody answered, typed `/continue`, or the story stalled: whoever the moment concerns most, then whoever spoke least lately, preferring characters with goals when stalled.
+- **Later picks:** the rest of a "you two" group, anyone the last reply asks by name, then the rest of `concerned`. Otherwise END.
+- **One reading per batch.** With `/think` on, the moment is read again before each later pick, and a side character asked something by the last reply may answer. The router call itself never uses the model's thinking: a thinking JSON call took about 84 s on Dec 6.
+- **Gone:** `directly_addressed`, the END re-ask and the invalid-pick retry. Python can't pick someone who can't speak, and it never leaves a spoken line unanswered while someone is present.
+- **Found while doing this:** the router got the user's message with its asterisks stripped. So a narration-only message counted as speech, and the Dec 6 END re-ask fired on those too. The router now gets the narration in asterisks.
+- The walk-on cue hint now asks the model to put the recent walk-on's name in `"addressed"`. The side-character note now says to leave `"concerned"` empty only if nobody has a reason to react.
+
+**Other files.**
+- `conversation.py` passes the cast's pronouns to the scene manager, the off-screen place as `here`, and `recent_speakers`, `last_reply` and `think` to the router.
+- `llm_client.py`: the scene call's budget went from 400 to 500 tokens, because events quote their words.
+- `main.py`, `README.md` and `SCENE_TRACKING.md` are updated.
+
+**Tests: 448 offline, up from 427.**
+- New `tests/test_scene_events.py`, with 17 tests: when the model is asked, names the narration doesn't support, pronouns and counts, "we", frozen characters, leaving, `present`, the first location, joining, time skips, old snapshots and memory.
+- `tests/test_router.py` is rewritten for readings: name calls, side characters, off-scene calls, always answering, `/continue`, "you two", reply questions, one reading per batch, thinking, and cut-off JSON.
+- Engine tests that scripted speakers now go through a fake reading. Tests that encoded the old rule were changed to the new one: the time-skip test, the fork test (now "*We walk to the park.*"), and the narrator tests.
+
+**Live battery.** `tools/live/live_scene_battery.py` builds version-2 states, takes card pronouns, accepts `False` for "must end up unplaced", and has six new cases (22 in all). `tests/live_scene_battery.py`, an older copy that had drifted, now only runs that file and can be deleted.
+
+**Follow-up: someone leaving while another sleeps.** Eric asked for a check of "*Bonnie leaves the room while Maddie is sleeping.*": Bonnie should be recognised as gone, with no location unless the narration names one.
+- Scripted against the scene manager, it worked when Eric narrates it. It also worked when the model names the room she left as the "place", and with a named destination (the lobby is kept).
+- **Bug found:** when Bonnie narrates her own exit ("*Bonnie slips out of the room while Maddie sleeps.*"), the new "a speaker joins the scene" rule put her straight back in the room. That rule now skips a speaker whose own message moved them.
+- Maddie asleep is `unavailable`, as the prompt already says for "asleep". She stays in the room, can't be called by name until narration wakes her, and doesn't count as hearing what's said (memory and the secret guard).
+- A new offline test covers both narrators. Two new battery cases check it live: Eric narrating, and the character narrating their own exit.
+
+**Live runs (Dec 7, on Eric's machine, qwen3.5:9b).** Run through a Remote Control session; outputs are in `data/live_runs/` (`dec7_*` for the first pass, `dec7b_*` for the rerun).
+- **First pass, before the fixes below:** scene battery 39/60, Bonnie-leaves set 18/27. The long play answered every turn: 31.6 s a turn; 38 router calls (6.5 s mean) and 52 scene calls (1.9 s mean).
+- **Fixes after the first pass:** "place" for a leave is where they went, never the room they left; "stuck at work" is an arrival, not unavailable; the speaker's own name counts for their "I"; "present" somewhere else is an arrival; nobody named is brought along on the first location.
+- **Rerun:** scene battery 51/66, Bonnie-leaves set 18/27. Same-every-run failures, so the cause was read from the model's raw output (`data/live_runs/scene_probe.py`) and a long play with every scene event and router reading logged (`data/live_runs/long_play_scene_log.py`).
+- **What the raw output showed, and the fixes (offline only so far):**
+  - The model often leaves "place" empty when the words name it ("walk into the kitchen", "drag him out to the parking lot"). Python now takes the destination from the event's quote, and a room keeps its building ("Apartment / Kitchen").
+  - "Heading for the door" and "kicks the bag back toward the door" came back as leaves. A leave toward a door or window, or to a spot in the room, is now no move.
+  - For "*I pull the blanket up over Maddie… and slip out*", the model wrote "Bonnie" with a quote that has no "I", so Python rejected it. The speaker's name now counts when their narration says "I" anywhere. "*I ease the door shut behind me.*" didn't trigger a scene call at all; door, slip, sneak and "behind me" are cue words now.
+  - Next to a leave, the model leaves out who is asleep. Python marks someone the narration says is asleep ("who's out cold", "while Jordan sleeps") as unavailable when no event says otherwise.
+  - **The big one, from the long play log:** the model reads a scene header as "present, here" or nothing, so Eric was never placed until turn 17, and everyone counted as together until then. At turn 17 his first location then dragged Bonnie and Maddie from the training room out to the parking lot fence. "*Saturday, the home opener.*" and "*Monday, the Volta shoot.*" changed nothing, so Malik from the fence stayed in both scenes. Python now reads the header itself: time phrases and place phrases separated by commas. The people the message names come along (or, if it names nobody, "both of them" brings Eric's company), nobody else follows, and a weekday is a time skip.
+  - Router (Eric's presence check 1): someone off-scene answered whenever the reading said "addressed" and the message mentioned them. They now need a call by name or a contact in the narration ("*I text Taylor.*").
+- **Tests: 453 offline.** New: the live patterns, an own exit past someone asleep, "asleep" only when the narration says so, a replay of the long play's headers with the events the model actually returned, a header that says someone is away, and mentions versus calls in the router. Two new battery cases (24 in all): a weekday header, and Eric moving alone.
+- Eric's four presence checks are ROADMAP task 14, and plausible placement after a time skip (`process_time_skip`) is task 15.
+- **Verification run (Dec 7, afternoon, outputs `dec7c_*`):** scene battery **72/72** (24 cases × 3), Bonnie-leaves set **27/27**, and all nine probe cases came out as intended ("heading for the door" is read as a leave, and Python keeps Alex in the room).
+  - The long play (38 turns, 18.6 min, no errors) placed Eric from turn 1, and the scenes stayed apart. In the training room it was only Eric and Bonnie until Maddie walked in. At the fence, Malik (named) was the only one who joined Eric. Malik dropped out of the scene at each time skip.
+  - **One miss, fixed offline:** at the home opener (and the Volta shoot), Bonnie and Maddie weren't brought along, although the header names them. The armband swap was a refused significant proposal, and refusal freezes everyone involved for that message, location included. A header sets the scene rather than moving anyone, so it now brings frozen characters along too. One knock-on: at turn 25 Bonnie, still recorded in the training room, narrated stepping out of it.
+  - Because of that miss, five turns went unanswered (20, 22, 24, 28, 29), with nobody in Eric's scene, and the `/continue` at turn 21 ran off-screen in the training room. At turn 20, "Armband swap. Bonnie, your half, your lead." also didn't count as calling Bonnie, because a call had to open the line. A name now counts when it opens any sentence. Both fixed, with tests.
+- **Final long play (Dec 7, `dec7d`):** all 38 turns answered, no turn with nobody in Eric's scene, 20 min (about 31.5 s a turn). Every header placed Eric and the people it names. Malik dropped out of the scene at the Friday game, the home opener and the hotel, and Bonnie and Maddie were at the home opener and the Volta shoot despite refusing both proposals.
+  - **One misread left:** at turn 33 Maddie's "*kicks open her own side of the door, treating the hallway like a personal runway*" came back as arriving in the hallway. She then dropped out of the hotel-room scene, so "each of you" at turn 35 got only Bonnie's answer. An idea for later: a new place has to appear in the event's own quote (here the quote was only "kicks open her own side of the door").
+
+## Dec 7 evening: Python decides more (places, presence, relationship checks)
+
+**Ask (Eric):** rely less on model calls for basic decisions. Python should decide a character's presence and whether a location string matches a place already on record, and lay a foundation for a `perception.py` (the model reads what the narration says happened, Python decides who perceived it). Don't code `perception.py` yet. Python should also check each relationship event after the model labels it, store the sentence that supports it and whether the reading is ambiguous, and then apply it. **No tests were run for any of this, by request** (only `py_compile`). The tests to run and write are ROADMAP task 16.
+
+**Where the time goes (Dec 7 long play, 38 turns, 242 calls, 1,200 s):**
+- character replies 44%;
+- router 21%;
+- agency 10%;
+- scene 8%;
+- relationships and outcomes 7%;
+- memory 6%;
+- character cards 4%.
+
+The basic decisions (who's present, which place, who saw it, the arithmetic) were already Python or never needed a call. What remains is reading meaning, which Python can't do reliably. So this work makes Python decide more and check the model, rather than cutting calls. Ideas that would cut calls are listed under "Not built" below.
+
+**Places (`presence.py`, new).**
+- Labels are normalized before any comparison: case, curly apostrophes, "&", punctuation and a leading article don't matter, so "The Rat" and "the rat." are one place.
+- `match_place` finds the recorded label a string means, in three tiers:
+  1. exact once normalized;
+  2. the same place (a bare room name gives the full label; a building gives the recorded words);
+  3. the main word ("the stadium" gives "Cobb Stadium").
+  Guards: the main word must be the label's last real word, so "the park" doesn't become "Park Street Café", and a possessive must match, so "home" never becomes "Bonnie's Home". With two locker rooms on record, the one in the same building as the scene wins; otherwise there's no match.
+- `resolve_place` gives the label to store: the recorded one, the recorded building plus a new room ("Cobb Stadium / Tunnel"), or the text tidied as a new place ("the parking lot" becomes "Parking Lot").
+- `scene_manager.py` uses it in `match_location` (now over every recorded label, rooms included; before, a room hidden behind its building in `known_locations` couldn't be matched), the new `resolve_location`, `_place_for`, the room-in-a-building rule and the header placement. Before, the raw string from the model was stored, so "Locker Room", "the locker room" and "locker room" could all be on record at once.
+
+**Presence (`presence.py`).**
+- `presence(scene_state, user, focus_location)` gives each character a status with what it allows:
+  - here: perceives, speaks, can be called;
+  - silent: perceives, can be called;
+  - unavailable: none of these;
+  - elsewhere and unplaced: can only be called by name, and not off-screen.
+- `perceivers()` lists who sees and hears the scene.
+- `SceneManager.eligible_characters`, the new `presence()` and `perceivers()`, and `memory.present_at` all come from it now, rewritten to give the same lists as before (this hasn't been tested yet).
+- It works on any saved scene state, so who perceived each past message can be worked out from the snapshot saved with it. That's the foundation for `perception.py` (ROADMAP task 17).
+
+**Relationship events: the model reads, Python checks, then applies.**
+- **The call** now asks for `"quote"` (the exact words that show the event) and `"ambiguous"` (could the words fairly be read another way?), and no longer asks for `"public"`.
+- **`evidence.py` (new)** finds the sentence behind a quote, comparing content words on their first five letters. It also flags a "not" the quote left out, a question, a suggestion, and words that keep something from the room (whisper, text, "alone with").
+- **`Relationships.verify`:**
+  - It drops an event whose quote isn't in the new messages.
+  - It stores the supporting sentence, whose message it's in, and whether it's narration.
+  - It marks the event ambiguous when:
+    - the model says so;
+    - the words only partly match;
+    - someone other than the actor says it;
+    - Eric's narration is credited to Eric without naming him or saying "I" (the Dec 6 problem);
+    - the quote leaves out a "not";
+    - an act is only asked about or suggested;
+    - the same words were also read as a clashing type (teased and mocked). Then the second reading is dropped.
+  - An event with no quote is checked by its reason. If nothing matches, it's kept as ambiguous rather than dropped.
+- **Applying:**
+  - Ambiguous events apply at half strength (`AMBIGUOUS_SHARE`) and never move witnesses.
+  - A whisper or a text is private.
+  - The target's view changes only if the target perceived the message the event came from (error 35).
+  - Witnesses are whoever perceived that message, so silent characters now count, and someone who walks in halfway only sees what comes after.
+  - Outcome events from Eric's narration keep full strength, with that sentence as evidence.
+- **Kept:** the last 20 checked events, in the relationship state, so undo, retry and fork restore them. `/relationships` lists them as "Recent events", and `/debug` shows each event's evidence, its ambiguity reasons and the dropped events. `tools/live/live_relationships.py` prints the same.
+
+**Teasing or mocking: Python decides (later the same evening, also untested).** In the Dec 6 runs, 73 to 92% of events were "mocked", mostly rivals' banter, which would sour every relationship in a story about rivals. The prompt fix brought it down to 2 of 11 once, but that rests on the model's reading.
+- **The model** still spots the jab. It now flags a `sore_spot` (the words touch what the target fears or hides), and when it can't tell, it is to choose "teased" with `ambiguous` true.
+- **Python** (`_settle_banter`) weighs what the messages show around the jab:
+  - Signs of an edge:
+    - the target is stung in a later line (flinches, goes quiet, "not funny"): counts 2;
+    - a sore spot, meaning the model's flag, a key of a private fact about the target ("your ankle"), or two words of one of their fears: counts 2;
+    - a cutting delivery (sneers, "laughs at", "in front of everyone"): counts 1.
+  - Signs of fun:
+    - the target takes it in good part (laughs, grins back): counts 2;
+    - a grin or a laugh in the delivery: counts 1;
+    - a pair who already get on: counts 1.
+  - Rivalry alone is not an edge.
+- **The rules:**
+  - "mocked" with no edge is held as ambiguous (half strength), or read as "teased" when there's fun.
+  - "teased" that stings or hits a sore spot is read as "mocked".
+  - "mocked" keeps matters 2 only on a sore spot or a visible sting in public, and teasing is never 2.
+  - A relabelled reason gets "(in fun)" or "(with an edge)", so the character's "Recently" line matches.
+- `Relationships` now takes the story's private facts, for the sore spots.
+
+**Relationship changes that show.**
+- A view moved by a day's events now says so before a band changes: "warming to them lately", "cooling on them lately", "more" or "less impressed by them lately" (8 points in an in-story day). Before, +8 trust changed no words, so only the "Recently" line showed it.
+- A speaker's feelings block, and who hears a secret, now cover everyone who perceives the scene, silent characters included (before: only characters free to talk).
+- Duplicates: an event re-reported from the earlier context is dropped, because its quote isn't in the new messages.
+
+**Pitch Rivals: the rivalry first, the ankle a slow-burn secret** (Eric).
+- Bonnie's personality no longer names her ankle: she deflects "how she's holding up" with a dig at Maddie. Before this, the card itself put the ankle in front of the model every turn.
+- The ankle is now her last secret. That secret and the private fact say it comes and goes: rest and real treatment would let it heal, and hard matches and playing through it make it worse.
+- A new outline line frames the season as rounds of Bonnie against Maddie.
+- Sam's and the student trainer's injury lines became rivalry and data lines.
+- The author notes describe how it gets better or worse in play: through narration, memory and `/evolve`, and later through character state (task 10).
+- Not run live yet (ROADMAP task 8d).
+
+**Router shortcut** (Python picks the speaker for a one-to-one line): Eric doesn't think it's needed unless turns feel slow. It's written up as optional ROADMAP task 18.
+
+**Not built; proposed to Eric:**
+- **A router shortcut.** When Eric opens a line with exactly one present character's name, Python could pick them without the router call. That saves about 6.5 s on those turns, but loses the reading's intensity and focus and any second speaker.
+- **An agency pre-filter.** Skip the decision call when the message has no proposal, plan or time words. But the call also detects time skips, so it would need care.
+
+## Dec 7 late evening: perception.py, who perceived what (ROADMAP task 17)
+
+**Ask (Eric):** complete `perception.py` from his "perception.py development guide" (Dec 7), and improve on the guide where it could be. He first chose to run only the perception tests, then said normal testing resumes (the whole offline suite). How it works now, and each change from the guide with its reason, is in [PERCEPTION.md](PERCEPTION.md).
+
+**Built, in the guide's order:**
+1. `perception.py`: the rules table as data (`RULES`, `NARRATION`, `EAVESDROP`), `audience()`, `same_room()`, `same_building()`, `perceive()` (delivery, recipients, noise and audience for one message), `view_for()` and `describe()`. No model calls.
+2. Schema 7: a `perception` column on each message, filled when it's saved (`storage.add_message`, `update_perception`) and copied by `/fork`.
+3. Each character's transcript comes from `view_for()`. The narrator gets the user's view.
+4. Memory knowers per message (`memory._note_knowers`): the people who saw or heard the messages a note is about, depending on what it matches. The model's `known_by` can only narrow them.
+5. Rooms and doors: `places.py` and `story_pack.load_places` (a pack's `places.json`), scene state version 3 with `"rooms"`, door changes and eavesdropping read from the narration by Python, and `describe_for()` for each character.
+6. Delivery: word lists, calls by name, replies in the channel they answer, and the router reading's new `delivery` and `to` for the user's message (from the reading the batch already makes).
+7. Who the router may pick (who heard the latest message), the secret guard per listener, relationship witnesses (eyes for narration, ears for speech), a "WHO CAN HEAR YOU" note in the turn prompt, and the echo guard's already-said list.
+8. `/pov` (Eric's decision: his view, with cut-aways in full), saved per thread. `/debug` prints each message's delivery and audience, and `/scene` lists door states.
+9. Seven apartment cases in `tools/live/live_scene_battery.py`.
+
+**Tests:** `tests/test_perception.py` has 60 tests, including every test from the guide. The whole suite passes: 513 tests. It was also the first run since the Dec 7 evening round (ROADMAP task 16, step 1). Tests updated:
+- `test_persistence.py`: the engine now reports a "perception" event before routing.
+- `test_scene_events.py`: an old snapshot loads as version 2, with no rooms.
+- `test_context_and_relationships.py`: the two updates task 16 expected (quotes on the fake events).
+
+**Fixed along the way:**
+- An unplaced character called by name couldn't hear the call (the time-skip test caught it). They now hear a call by name, answer and join.
+- A text or phone reply from someone elsewhere no longer brings them into the scene.
+- "Slips out to the kitchen" no longer counts as the kitchen's door.
+
+**Not run live yet** (ROADMAP task 17). The behaviour changes to watch are listed there and in PERCEPTION.md.
+
+## Dec 7 night: the remaining offline tests (ROADMAP tasks 14, 16, 17)
+
+- **New tests, all passing (568 in the suite):** `tests/test_presence.py` (22), `tests/test_relationship_checks.py` (29) and 4 in `tests/test_secret_guard.py`.
+- **Errors they found, both fixed:**
+  - The secret guard flagged someone else's body part: "Maddie's left ankle", "Maddie, rest that ankle" and "her ankle" about Maddie all counted as giving away Bonnie's secret. `secret_guard.py` now skips a key that belongs to someone else (a possessive name, a her/his/their that points at someone else, or a vocative naming someone else). It gets names and pronouns from `conversation._people_by_label()`.
+  - The relationship log and `/debug` showed unbalanced speech marks around a quote. `evidence.clip` strips them.
+- **Live scripts written and dry-run (with fake models), not yet run live:** `tools/live/live_perception.py` (task 17), `live_presence.py` (task 14 checks 1 and 2, with Malik instead of Priya), `live_persuasion.py` (error 18: convinced, reluctant and pressured, `--runs N`), and banter turns plus a summary of Python's checks in `live_relationships.py` (task 16, step 3).
+- **Side characters parked (Eric, Dec 7):** task 12, task 13 step 2 and error 7 moved to ROADMAP "Optional".
+- **Live runs:** started on Eric's machine (the unittest run there passed, 568 OK), then stopped when Eric left before the results were read. They come first next session.
 
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.

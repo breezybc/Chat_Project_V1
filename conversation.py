@@ -3,6 +3,7 @@ from contextlib import contextmanager
 
 import character_arcs
 import context_budget
+import perception
 
 from agency import Agency, stance
 from echo_guard import ECHO_WINDOW, OWN_ECHO_MESSAGES, dialogue_sentences, find_echoes, remove_sentences
@@ -64,7 +65,14 @@ class Conversation:
     The engine never prints. Everything a front end should show is reported
     through `on_event(event)`, where `event` is a dict with a "type" key:
 
-    - "message":      {"speaker", "segments", "message_type", "turn"}
+    - "message":      {"speaker", "segments", "message_type", "turn", "voice",
+                      "perception", "view", "pov"}: "perception" is who perceived
+                      it (perception.py), "view" how the user character
+                      perceived it ({"speaker", "segments"}, or None when they
+                      didn't), and "pov" whether to show the view instead of the
+                      message (the thread's /pov setting, off in a cut-away)
+    - "perception":   {"speaker", "record"} how the user's own message reached
+                      people, once the router's reading has settled it (for /debug)
     - "route":        {"speaker", "reason", "intensity", "focus"} (router's pick; for debugging)
     - "batch_status": {"turn", "tier", "focus", "source", "thinking", "location"}
                       ("location" is set for an off-screen scene)
@@ -138,16 +146,22 @@ class Conversation:
         # story had at the last review (so the offer doesn't come too often).
         self.milestones = bool(settings.get("milestones", True))
         self.last_review = int(settings.get("last_review", 0))
+        # Show the player what the user character perceives (perception.py).
+        self.pov = bool(settings.get("pov", True))
 
         self.turn_router = TurnRouter(self.characters)
         self.scene_manager = SceneManager(
             self.character_names,
-            self.user_character["name"]
+            self.user_character["name"],
+            pronouns={person["name"]: person.get("pronouns", "")
+                      for person in [*self.characters, self.user_character]},
+            places=story["settings"].get("places"),
         )
         self.agency = Agency(story["characters"], self.user_character)
         relationship_settings = story["settings"]["relationships"]
         self.relationships = Relationships(
-            story["characters"], self.user_character, relationship_settings["pace"]
+            story["characters"], self.user_character, relationship_settings["pace"],
+            private_facts=story["settings"]["plot"]["fixed_facts"],
         )
         self.track_relationships = bool(relationship_settings["track"])
         if self.track_relationships:
@@ -266,6 +280,7 @@ class Conversation:
             "length_mode": self.length_mode,
             "milestones": self.milestones,
             "last_review": self.last_review,
+            "pov": self.pov,
         }
         if self._narrator_override is not None:
             settings["narrator"] = self._narrator_override
@@ -299,6 +314,12 @@ class Conversation:
         self._narrator_override = bool(enabled)
         self._save_settings()
 
+    def set_pov(self, enabled):
+        """Show the player only what the user character perceives (on), or
+        every message (off). Off-screen /continue scenes always show in full."""
+        self.pov = bool(enabled)
+        self._save_settings()
+
     # ----- messages ---------------------------------------------------------
 
     def parse_segments(self, text):
@@ -311,16 +332,26 @@ class Conversation:
         """Update the scene, then save and record the message.
 
         `frozen` characters can't be moved by this message (they haven't
-        agreed to what it proposes)."""
-        changes = self.scene_manager.process_message(speaker, segments, frozen)
+        agreed to what it proposes). Who perceived the message is decided
+        here, once (perception.py), and saved with it."""
+        before = self.scene_manager.snapshot()
+        entry = {"speaker": speaker, "segments": segments, "message_type": message_type,
+                 "focus_location": focus_location}
+        history = self._carry_history()
+        # Someone answering a text or a call on the phone stays where they are.
+        remote = message_type == "character" and \
+            self._perceive(entry, before, before, history)["delivery"] in (perception.TEXT, perception.PHONE)
+        changes = self.scene_manager.process_message(speaker, segments, frozen, here=focus_location,
+                                                     join=not remote)
         scene_state = self.scene_manager.snapshot()
+        record = self._perceive(entry, scene_state, before, history)
         agency_state = self.agency.snapshot()
         relationship_state = self.relationships.snapshot()
         memory_state = self.memory.snapshot()
         message_id = self.store.add_message(
             self.thread_id, turn, batch, speaker, message_type,
             segments, scene_state, tier, focus_location, agency_state, relationship_state,
-            memory_state,
+            memory_state, record,
         )
         self.history.append({
             "id": message_id,
@@ -335,18 +366,128 @@ class Conversation:
             "agency_state": agency_state,
             "relationship_state": relationship_state,
             "memory_state": memory_state,
+            "perception": record,
         })
         return changes
 
-    def get_transcript(self, token_budget=None):
+    # ----- perception (perception.py) --------------------------------------------
+
+    def _perceive(self, entry, scene_state, before, history, hint=None):
+        return perception.perceive(
+            entry, scene_state, user_name=self.user_character["name"], history=history,
+            before=before, here=entry.get("focus_location"), places=self.scene_manager.places, hint=hint,
+        )
+
+    def _carry_history(self, upto=None):
+        """The messages a new message may be answering, for perception's
+        channel carry-over (a text answered by text): from the latest user
+        message on, oldest first. `upto` stops before that index."""
+        entries = self.history if upto is None else self.history[:upto]
+        found = []
+        for entry in reversed(entries):
+            found.append(entry)
+            if entry["message_type"] == "user":
+                break
+        return found[::-1]
+
+    def _view(self, viewer, entries=None):
+        """`entries` (the whole story by default) as `viewer` perceived them:
+        a name, or a list of names for what any of them perceived."""
+        return perception.view_for(self.history if entries is None else entries, viewer,
+                                   user_name=self.user_character["name"])
+
+    def _heard_by(self, entry, name):
+        return perception.level_of(entry, name, user_name=self.user_character["name"]) in perception.HEARS
+
+    def _scene_viewer(self, focus_location):
+        """Whose view the narrator tells a scene from: the user character's,
+        or off-screen, the people there."""
+        if focus_location is None:
+            return self.user_character["name"]
+        return self.scene_manager.perceivers(focus_location) or [self.user_character["name"]]
+
+    def _reachable(self, eligible_names, addressable_names, focus_location):
+        """Who can answer now (perception.py, Eric's guide): in the user's
+        scene, only people who caught the words of the scene's latest message
+        ("full" or "heard"). Someone in the room who only saw it (a whisper)
+        or someone elsewhere must be called first. People in another room
+        who heard it from there (a call, a text) count; people elsewhere who
+        only heard it as part of their own room's talk don't. Off-screen
+        scenes keep the scene's own lists."""
+        if focus_location is not None:
+            return eligible_names, addressable_names
+        latest = next((entry for entry in reversed(self.history) if entry.get("focus_location") is None), None)
+        if latest is None:
+            return eligible_names, addressable_names
+        user = self.user_character["name"]
+        found = perception.levels(latest, user_name=user, same=self.scene_manager.scene_same)
+        if found is None:
+            return eligible_names, addressable_names
+        people = self.scene_manager.state["characters"]
+        reached = [
+            name for name in self.character_names
+            if (name in eligible_names and found.get(name) in perception.HEARS)
+            or (found.get(name) == perception.HEARD and name in addressable_names
+                and people.get(name, {}).get("participation") == "available")
+        ]
+        callable_ = [name for name in addressable_names if found.get(name) in perception.HEARS or name in reached]
+        return reached, callable_
+
+    def _refine_user_perception(self, reading):
+        """The router's reading settles a delivery the user's words left open
+        ("Taylor, you there?" read as a text to Taylor). Python checks it
+        (perception.perceive with the hint) and replaces the message's
+        record. True when the record changed."""
+        if not self.history or not reading:
+            return False
+        entry = self.history[-1]
+        record = entry.get("perception") or {}
+        hinted = str(reading.get("delivery") or "").strip().lower()
+        if entry["message_type"] != "user" or record.get("delivery") != perception.NORMAL \
+                or hinted not in perception.DELIVERIES or hinted == perception.NORMAL:
+            return False
+        before = self.history[-2]["scene_state"] if len(self.history) > 1 else None
+        new = self._perceive(entry, entry["scene_state"], before, self._carry_history(len(self.history) - 1),
+                             hint={"delivery": hinted, "to": reading.get("to")})
+        if new == record:
+            return False
+        self.store.update_perception(entry["id"], new)
+        entry["perception"] = new
+        return True
+
+    def _notice_unheard(self):
+        """Tell the player when nobody caught the user's spoken words."""
+        entry = self.history[-1] if self.history else None
+        user = self.user_character["name"]
+        if not entry or entry["message_type"] != "user" or entry.get("focus_location") is not None:
+            return
+        if not any(segment["type"] == "dialogue" for segment in entry["segments"]):
+            return
+        if self.scene_manager.active_location() is None:
+            return  # everyone is together
+        found = perception.levels(entry, user_name=user) or {}
+        if any(name != user and level in perception.HEARS for name, level in found.items()):
+            return
+        self._emit(
+            "notice",
+            text=f"Nobody heard what {user} said. To reach someone in another room, call out to them "
+                 f"by name (*{user} calls out to ...*); farther away, text or call them.",
+        )
+
+    def get_transcript(self, token_budget=None, viewer=None):
         """The story so far: the newest messages that fit `token_budget`
-        (see context_budget.py), or the whole story if it's None."""
-        return context_budget.transcript(self.history, token_budget)
+        (see context_budget.py), or the whole story if it's None. With
+        `viewer` (a name, or a list of names), only what they perceived, as
+        they perceived it (perception.view_for)."""
+        history = self.history if viewer is None else self._view(viewer)
+        return context_budget.transcript(history, token_budget)
 
     def recent_messages(self, count):
         return self.history[-count:] if count > 0 else []
 
-    def _latest_user_message(self):
+    def _latest_user_message(self, marked=False):
+        """The latest user message's text. `marked` puts its narration back
+        in *asterisks*, so the router can tell it from speech."""
         entry = next(
             (item for item in reversed(self.history)
              if item["message_type"] == "user"),
@@ -354,7 +495,10 @@ class Conversation:
         )
         if entry is None:
             return ""
-        return "\n".join(segment["text"] for segment in entry["segments"])
+        return "\n".join(
+            f"*{segment['text']}*" if marked and segment["type"] == "narration" else segment["text"]
+            for segment in entry["segments"]
+        )
 
     def _responders_since_latest_user_message(self):
         """Characters who already replied to the latest user message,
@@ -403,7 +547,7 @@ class Conversation:
         return (
             f"A SIDE CHARACTER JUST SPOKE: {voice} (spoken for by the narrator). Characters "
             f"present who are affected by what {voice} said, or who were talked about, "
-            "usually react. Choose END only if nobody has a reason to."
+            "usually react. Leave \"concerned\" empty only if nobody has a reason to."
         )
 
     def _walk_on_hints(self, voices):
@@ -415,7 +559,7 @@ class Conversation:
             if known:
                 hints.append(
                     f'the latest message (it says "{cue}") probably means {known[-1]["name"]}, '
-                    f'the {role} who spoke earlier: if so, use "voice": "{known[-1]["name"]}"'
+                    f'the {role} who spoke earlier: if so, put "{known[-1]["name"]}" in "addressed"'
                 )
             else:
                 hints.append(f'the latest message mentions a possible walk-on: {role} (it says "{cue}")')
@@ -470,17 +614,22 @@ class Conversation:
                 names += [person["name"], *person["aliases"]]
         return names
 
-    def _pronouns_by_name(self):
-        """Everyone's names and aliases with their pronouns ("" if unknown):
-        the cast, the user character, the supporting cast and walk-ons."""
+    def _people_by_label(self):
+        """Every name and alias, with whose it is and their pronouns ("" if
+        unknown): the cast, the user character, the supporting cast and
+        walk-ons. {label: {"name", "pronouns"}}."""
         people = [*self.characters, self.user_character]
         people += self.story["settings"].get("supporting_cast", [])
         people += walk_ons.appeared(self.history, self.story["settings"])
         return {
-            label: person.get("pronouns", "")
+            label: {"name": person["name"], "pronouns": person.get("pronouns", "")}
             for person in people
             for label in [person["name"], *person.get("aliases", [])]
         }
+
+    def _pronouns_by_name(self):
+        """Everyone's names and aliases with their pronouns ("" if unknown)."""
+        return {label: info["pronouns"] for label, info in self._people_by_label().items()}
 
     def _find_voice(self, label):
         """The supporting character or earlier walk-on `label` names."""
@@ -548,12 +697,17 @@ class Conversation:
         # A speech tag whose quote was dropped ("Coach Reyes says.") goes too.
         return drop_bare_tags(tidy_dialogue(trim_segments(tidy_dialogue(segments), length_profile)))
 
-    def _check_reply(self, speaker, segments, character_profile, produce, present=()):
+    def _check_reply(self, speaker, segments, character_profile, produce, present=(), focus_location=None):
         """Catch a reply that repeats a recent line (find_echoes), decides
         the user character's reactions (find_user_control) or gives away a
         private fact in front of people who don't know it (find_leaks;
         `present` is who is in the scene). It gets one regeneration naming
-        the problem lines; whatever is still wrong after that is cut."""
+        the problem lines; whatever is still wrong after that is cut.
+
+        The secret guard goes by perception (perception.py): a slip counts
+        only in front of the people who would hear the reply (not across the
+        room from a whisper), and a fact is out only for the people who
+        heard someone else say it."""
         user_name = self.user_character["name"]
         latest = self._latest_user_message()
         recent = self.recent_messages(ECHO_WINDOW)
@@ -563,12 +717,13 @@ class Conversation:
         own = [entry for entry in self.history
                if entry["speaker"] == speaker and entry not in recent][-OWN_ECHO_MESSAGES:]
         earlier = [(entry["speaker"], entry["segments"]) for entry in own + recent]
-        # For the secret guard, the user's own lines count as said out loud.
+        # For the secret guard, the user's own lines count as said out loud,
+        # and each line was heard only by the people who caught its words.
         heard = [
             (entry["speaker"], [
                 {**segment, "user": True} if entry["message_type"] == "user" else segment
                 for segment in entry["segments"]
-            ])
+            ], self._hearers(entry))
             for entry in self.recent_messages(SECRET_WINDOW)
         ]
         facts = self.story["settings"]["plot"]["fixed_facts"]
@@ -582,15 +737,17 @@ class Conversation:
         ]
         voice_lines = character_profile.get("voice_lines", [])
         # Who else a "he" or "his" could mean: everyone here and the speaker.
-        pronouns = self._pronouns_by_name()
+        people = self._people_by_label()
+        pronouns = {label: info["pronouns"] for label, info in people.items()}
         nearby = {name: pronouns.get(name, "") for name in [*present, who] if name != user_name}
         user_pronouns = self.user_character.get("pronouns", "")
 
         def problems(reply):
+            listeners = self._draft_hearers(speaker, reply, focus_location, present)
             return (
                 find_echoes(reply, earlier, openers, voice_lines),
                 find_user_control(reply, user_name, latest, user_pronouns, nearby),
-                find_leaks(reply, who, facts, present, heard, memories),
+                find_leaks(reply, who, facts, listeners, heard, memories, people),
             )
 
         def report(echoes, control, leaks, action):
@@ -622,11 +779,45 @@ class Conversation:
         segments = remove_sentences(segments, [s for s, _ in echoes] + [s for s, _, _ in leaks])
         return drop_bare_tags(remove_narration(segments, control))
 
+    def _hearers(self, entry):
+        """Who caught a saved message's words, or None when it can't tell."""
+        found = perception.levels(entry, user_name=self.user_character["name"])
+        if found is None:
+            return None
+        return {name for name, level in found.items() if level in perception.HEARS} | {entry["speaker"]}
+
+    def _draft_hearers(self, speaker, segments, focus_location, present):
+        """Who would catch the words of a draft reply, in the scene as it is:
+        the people its delivery reaches (a whisper reaches one person, a call
+        the next room). `present` stands in if the scene can't tell."""
+        record = self._perceive(
+            {"speaker": speaker, "segments": segments, "message_type": "character",
+             "focus_location": focus_location},
+            self.scene_manager.snapshot(), None, self._carry_history(),
+        )
+        audience = record["audience"]
+        return [name for name, level in audience.items() if level in perception.HEARS] or list(present)
+
     def _last_batch_number(self, turn):
         return max(
             (entry["batch"] for entry in self.history if entry["turn"] == turn),
             default=0
         )
+
+    def _recent_speakers(self, count=12):
+        """The AI speakers of the latest messages, oldest first, for the
+        router's rotation."""
+        return [entry["speaker"] for entry in self.history[-count:]
+                if entry["message_type"] == "character"]
+
+    def _last_reply(self, used_this_batch):
+        """The spoken words of the latest reply in this batch, or ""."""
+        if not used_this_batch or not self.history:
+            return ""
+        entry = self.history[-1]
+        if entry["message_type"] != "character":
+            return ""
+        return " ".join(s["text"] for s in entry["segments"] if s["type"] == "dialogue")
 
     def _quiet_messages(self):
         """How many of the latest AI messages in a row were low-intensity."""
@@ -661,7 +852,7 @@ class Conversation:
             if match is None:
                 known = ", ".join(self.scene_manager.known_locations()) or "none yet"
                 raise ValueError(f"No one is recorded at '{location}'. Known places: {known}.")
-            if user_location and self.scene_manager.same_place(match, user_location):
+            if user_location and self.scene_manager.scene_same(match, user_location):
                 return None
             return match
 
@@ -671,7 +862,7 @@ class Conversation:
             if entry["speaker"] not in self.character_names:
                 continue
             place = self.scene_manager.location_of(entry["speaker"])
-            if not place or (user_location and self.scene_manager.same_place(place, user_location)):
+            if not place or (user_location and self.scene_manager.scene_same(place, user_location)):
                 continue
             if self.scene_manager.eligible_characters(place)[0]:
                 self._emit(
@@ -714,37 +905,72 @@ class Conversation:
         max_speakers = MAX_RESPONSES_PER_BATCH
 
         while len(used_this_batch) < max_speakers:
-            eligible_names, addressable_names = self.scene_manager.eligible_characters(focus_location)
+            in_scene, callable_names = self.scene_manager.eligible_characters(focus_location)
+            # Only people who caught the latest message's words can answer
+            # (perception.py); anyone else needs a call.
+            eligible_names, addressable_names = self._reachable(in_scene, callable_names, focus_location)
             quiet = self._quiet_messages()
             stalled = quiet >= MOMENTUM_THRESHOLD
             last_speaker = self.history[-1]["speaker"] if self.history else None
             responded = self._responders_since_latest_user_message()
-            decision = self.turn_router.decide_next_speaker(
-                transcript=self.get_transcript(context_budget.ROUTER_TRANSCRIPT_TOKENS),
-                user_character_name=user_name,
-                used_this_batch=used_this_batch,
-                eligible_names=eligible_names,
-                addressable_names=addressable_names,
-                latest_user_message=self._latest_user_message(),
-                scene_state=self.scene_manager.describe(),
-                responded_to_latest=responded,
-                narrator_available=self.narrator_enabled and last_speaker != NARRATOR_NAME,
-                user_present=focus_location is None,
-                quiet_messages=quiet,
-                stalled=stalled,
-                decision_note="\n\n".join(note for note in (
-                    self._voiced_note(),
-                    self.agency.router_note(turn, eligible_names, responded),
-                    self.relationships.router_note(
-                        eligible_names, eligible_names + ([user_name] if focus_location is None else [])
-                    ) if self.track_relationships else "",
-                ) if note),
-                voices=(voices := self._voices()),
-                walk_on_roles=self.story["settings"]["walk_ons"]["roles"],
-                walk_on_hint=self._walk_on_hints(voices),
-                # Batches after the first in a turn come from /continue.
-                carry_on=batch > 1,
+            # The user's own words may leave open how they reached people
+            # ("Taylor, you there?"): the router's reading settles it, so the
+            # first reading sees everyone the message could be meant for.
+            first_reply = (
+                not used_this_batch and batch == 1 and focus_location is None and bool(self.history)
+                and self.history[-1]["message_type"] == "user"
             )
+            open_delivery = first_reply and \
+                (self.history[-1].get("perception") or {}).get("delivery") == perception.NORMAL
+            voices = self._voices()
+            router_viewers = [user_name, *eligible_names] if focus_location is None \
+                else self.scene_manager.perceivers(focus_location)
+
+            def decide(eligible, addressable, reuse=False):
+                return self.turn_router.decide_next_speaker(
+                    transcript=self.get_transcript(context_budget.ROUTER_TRANSCRIPT_TOKENS,
+                                                   viewer=router_viewers or None),
+                    user_character_name=user_name,
+                    used_this_batch=used_this_batch,
+                    eligible_names=eligible,
+                    addressable_names=addressable,
+                    latest_user_message=self._latest_user_message(marked=True),
+                    scene_state=self.scene_manager.describe(),
+                    responded_to_latest=responded,
+                    narrator_available=self.narrator_enabled and last_speaker != NARRATOR_NAME,
+                    user_present=focus_location is None,
+                    quiet_messages=quiet,
+                    stalled=stalled,
+                    decision_note="\n\n".join(note for note in (
+                        self._voiced_note(),
+                        self.agency.router_note(turn, eligible, responded),
+                        self.relationships.router_note(
+                            eligible, eligible + ([user_name] if focus_location is None else [])
+                        ) if self.track_relationships else "",
+                    ) if note),
+                    voices=voices,
+                    walk_on_roles=self.story["settings"]["walk_ons"]["roles"],
+                    walk_on_hint=self._walk_on_hints(voices),
+                    # Batches after the first in a turn come from /continue.
+                    carry_on=batch > 1,
+                    recent_speakers=self._recent_speakers(),
+                    last_reply=self._last_reply(used_this_batch),
+                    think=think,
+                    reuse_reading=reuse,
+                )
+
+            decision = decide(eligible_names, callable_names if open_delivery else addressable_names)
+            if open_delivery:
+                changed = self._refine_user_perception(getattr(self.turn_router, "reading", None))
+                eligible_names, addressable_names = self._reachable(in_scene, callable_names, focus_location)
+                picked = decision["next_speaker"]
+                if changed or (picked in self.character_names
+                               and picked not in eligible_names + addressable_names):
+                    decision = decide(eligible_names, addressable_names, reuse=True)
+            if first_reply:
+                self._emit("perception", speaker=user_name, record=self.history[-1].get("perception"))
+                if decision["next_speaker"] == END_INTERACTION:
+                    self._notice_unheard()
 
             speaker = decision["next_speaker"]
             voiced = self._find_voice(decision.get("voice"))
@@ -797,9 +1023,17 @@ class Conversation:
                     label=f"{profile['label']} + {voiced['name'].upper()}",
                     dialogue_sentences=VOICED_SENTENCES,
                 )
-            # Everyone in the scene, for feelings and memories.
-            people_here = list(eligible_names) + ([user_name] if focus_location is None else [])
+            # Everyone in the scene, for feelings and memories: whoever
+            # perceives it, silent characters included (presence.py), so a
+            # speaker's feelings toward someone standing there quietly show.
+            people_here = [name for name in self.scene_manager.perceivers(focus_location)
+                           if name != user_name] + ([user_name] if focus_location is None else [])
             place = focus_location or self.scene_manager.active_location()
+            # What this speaker perceived (perception.py): the narrator tells
+            # the scene from the user character's side, or off-screen, from
+            # the people there.
+            viewer = self._scene_viewer(focus_location) if is_narrator else speaker
+            seen = self._view(viewer)
             if is_narrator:
                 system_prompt = build_narrator_system_prompt(
                     self.user_character, self.story, self.story["characters"], voice=voiced, hook=hook
@@ -808,9 +1042,12 @@ class Conversation:
                 decisions = None
                 feelings = None
                 memories = self.memory.narrator_block(
-                    people_here, place, self.history, self.scene_manager.same_place,
+                    people_here, place, seen, self.scene_manager.same_place,
                     offscreen=focus_location is not None,
                 ) if self.remember else None
+                scene_text = self.scene_manager.describe_for(
+                    user_name if focus_location is None else None, focus_location)
+                hearing = ""
             else:
                 system_prompt = build_character_system_prompt(
                     profile_by_name[speaker], self.user_character, self.story
@@ -828,12 +1065,19 @@ class Conversation:
                     if self.track_relationships else None
                 )
                 memories = self.memory.block(
-                    speaker, people_here + [speaker], place, self.history, self.scene_manager.same_place,
+                    speaker, people_here + [speaker], place, seen, self.scene_manager.same_place,
                 ) if self.remember else None
+                scene_text = self.scene_manager.describe_for(speaker, focus_location)
+                hearing = perception.hearing_note(
+                    speaker, self.scene_manager.snapshot(), user_name=user_name,
+                    places=self.scene_manager.places, latest=self.history[-1] if self.history else None,
+                )
+            listener = speaker if not is_narrator else (user_name if focus_location is None else None)
             already_said = [] if is_narrator and not voiced else [
                 (entry["speaker"], _clip(" ".join(dialogue_sentences(entry["segments"]))))
                 for entry in self._said_since_user()
                 if dialogue_sentences(entry["segments"])
+                and (listener is None or self._heard_by(entry, listener))
             ]
             overused = self._overused(voiced if voiced else profile_by_name.get(speaker))
 
@@ -843,10 +1087,11 @@ class Conversation:
                     return build_turn_prompt(
                         speaker,
                         transcript,
-                        self.scene_manager.describe(),
+                        scene_text,
                         profile,
                         user_name=user_name,
                         offscreen_location=focus_location,
+                        hearing=hearing,
                         stalled=stalled,
                         example=example,
                         decisions=decisions,
@@ -865,7 +1110,7 @@ class Conversation:
                 budget = context_budget.transcript_budget(
                     system_prompt + turn_prompt(""), reply_tokens
                 )
-                prompt = turn_prompt(self.get_transcript(budget))
+                prompt = turn_prompt(self.get_transcript(budget, viewer=viewer))
                 context_budget.check_fits(speaker, system_prompt + prompt, reply_tokens)
                 segments = self._generate(speaker, system_prompt, prompt, think, profile)
                 if voiced:
@@ -891,7 +1136,8 @@ class Conversation:
                 return
             if not is_narrator or voiced:
                 voice_profile = voiced if voiced else profile_by_name[speaker]
-                segments = self._check_reply(speaker, segments, voice_profile, produce, people_here)
+                segments = self._check_reply(speaker, segments, voice_profile, produce, people_here,
+                                             focus_location)
                 if not segments:
                     self._emit(
                         "notice",
@@ -918,6 +1164,8 @@ class Conversation:
             frozen = self.character_names if is_narrator else ()
             self.add_message(speaker, segments, turn, batch, "character", tier, focus_location,
                              frozen=frozen)
+            saved = self.history[-1]
+            shown = self._view(user_name, [saved])
             self._emit(
                 "message",
                 speaker=speaker,
@@ -925,6 +1173,9 @@ class Conversation:
                 message_type="character",
                 turn=turn,
                 voice=voiced["name"] if voiced else None,
+                perception=saved.get("perception"),
+                view={"speaker": shown[0]["speaker"], "segments": shown[0]["segments"]} if shown else None,
+                pov=self.pov and focus_location is None,
             )
             used_this_batch.append(speaker)
 
@@ -994,15 +1245,28 @@ class Conversation:
         if not new:
             return
         earlier = [entry for entry in self.history if entry["id"] < new[0]["id"]]
-        present = self.scene_manager.eligible_characters(focus_location)[0]
+        # Who perceived each message is its perception record (perception.py):
+        # {name: level}, so relationships.py takes narrated evidence from the
+        # people who saw it and spoken evidence from those who heard it.
+        # Messages saved before perception go by their scene state.
+        present = self.scene_manager.perceivers(focus_location)
+        user = self.user_character["name"]
+        same = self.scene_manager.same_place
+
+        def perceived_by(entry):
+            found = perception.levels(entry, user_name=user, same=same)
+            return present if found is None else found
+
         report = self.relationships.process_batch(
             new, earlier, present, generate_relationship_response, ask_outcomes=generate_outcome_response,
+            perceived_by=perceived_by,
         )
         snapshot = self.relationships.snapshot()
         self.store.update_relationship_state(new[-1]["id"], snapshot)
         new[-1]["relationship_state"] = snapshot
-        if report["events"] or report["changes"]:
-            self._emit("relationships", events=report["events"], changes=report["changes"])
+        if report["events"] or report["changes"] or report.get("dropped"):
+            self._emit("relationships", events=report["events"], changes=report["changes"],
+                       dropped=report.get("dropped", []))
 
     def _pass_time(self, days):
         """A time skip, before the user message is saved: a new story day

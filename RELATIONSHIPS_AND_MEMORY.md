@@ -199,6 +199,36 @@ Each pair keeps its **last two reasons**, for example "Maddie covered for her in
 - **Persuasion:** "dug_in" (a proposer keeps pushing after a firm no) adds tension.
 - **The events call** sees the batch's new messages plus the 4 messages before them, for context only.
 
+**Checked by Python before applying (Dec 7 evening; not tested yet, ROADMAP task 16).** The model still reads what happened, and Python now checks each event against the words before any numbers move (`Relationships.verify`, with `evidence.py`):
+- **The call asks for** `quote` (the exact words that show it, at most 15) and `ambiguous` (could they fairly be read another way: joking or serious, teasing or mocking). It no longer asks for `public`; Python decides that.
+- **Evidence:** Python finds the sentence the quote comes from, comparing content words on their first five letters. It stores the sentence, whose message it's in, and whether it's narration or speech.
+  - A quote that isn't in the new messages drops the event.
+  - An event with no quote is checked by its reason; if nothing matches, it is kept as ambiguous.
+- **Ambiguous** when:
+  - the model says so;
+  - the words only partly match;
+  - someone other than the actor says it ("You lied to me!" from the target);
+  - the user's narration is credited to the user without naming them or saying "I";
+  - the quote leaves out a "not";
+  - an act (helped, teamed up, apologized...) is only asked about or suggested;
+  - the same words were also read as a clashing type (teased and mocked). Then the second reading is dropped.
+- **Applying:**
+  - An ambiguous event applies at half strength and never moves witnesses.
+  - A whisper, a text or "alone with" makes it private.
+  - The target's view changes only if the target perceived the message it came from (from the audience saved with it, `perception.py`; a message saved before perception goes by its scene state, `presence.py`).
+  - Witnesses are the AI characters who perceived that message, so silent characters count, and someone who walks in halfway sees only what comes after. Narrated evidence needs eyes (full or saw) and spoken evidence needs ears (full or heard): someone in the next room who only heard a shout witnesses the words, not the shove (Dec 7 late evening).
+  - Outcome events (contest results and teamwork in the user's narration) keep full strength, with that sentence as evidence.
+- **Kept:** the last 20 checked events, with their evidence and ambiguity reasons, in the relationship state, so undo, retry and fork restore them. `/relationships` lists them under "Recent events"; `/debug` also shows dropped events.
+- **Teasing or mocking is Python's call.** The model spots the jab and flags a `sore_spot`. Python weighs the signs:
+  - **Edge:** the target is stung (2); a sore spot, meaning a private fact's key about the target or two words of one of their fears (2); a cutting delivery (1).
+  - **Fun:** the target takes it in good part (2); a grin or a laugh in the delivery (1); a pair who already get on (1).
+  - **The rules:**
+    - "mocked" with no edge counts half, or becomes "teased" when there's fun;
+    - "teased" that stings or hits a sore spot becomes "mocked";
+    - only a sore spot or a visible public sting keeps "mocked" at matters 2;
+    - rivalry alone is not an edge.
+- **Showing in prompts:** a day's movement of 8 points shows as "warming to them lately", "cooling on them lately", or more or less impressed, before a band changes. Feelings cover everyone in the room, silent characters included.
+
 ### What reaches the prompts
 
 In each character's prompt, for the people in the scene plus Eric:
@@ -251,6 +281,8 @@ Goal: the right facts in front of the right character, inside a fixed token budg
 
 **Who knows what:** a separate table, `memory_knowers(memory_id, character, via_message_id REFERENCES messages ON DELETE CASCADE)`. Witnesses are added when the memory is created. When someone is told later, a new row is added pointing at the message where they were told. Undoing that message takes the knowledge away again.
 
+**Knowers per message (Dec 7 late evening, `perception.py`):** a note's knowers come from the messages it's about, not from everyone in the scene. The note is matched to the scene's messages by key words. When it matches their narration best, the people who saw those messages know it; otherwise the people who heard them. With several equally good matches, only the people who perceived all of them; with no match, the people who heard at least half the scene. The model's `known_by` can narrow that list, never widen it, so a whispered note is known by the two people in the whisper even if the model adds a third. Someone counts as told only if they heard a message from someone who already knew.
+
 ### When memories are written
 
 - **At scene boundaries** (location change, time skip, an off-screen `/continue`), or every 12 to 16 messages, whichever comes first. A scene is a natural unit, and summaries come out better than with fixed blocks.
@@ -263,6 +295,8 @@ Goal: the right facts in front of the right character, inside a fixed token budg
 3. **Their own state:** mood, current intention, how they've changed (about 150).
 4. **Memories they know:** filtered by `memory_knowers`, scored as `2×importance + recency + overlap`, where overlap means people present, same location, or names and keywords from the last 3 messages. Top 6 to 8 (about 600).
 5. **Open promises and threads** involving them (about 150).
+
+The recent story in each prompt is that character's own view of it (`perception.view_for`): what they didn't perceive is left out, and a whisper they only saw shows as "*Bonnie whispers something to Eric.*" The narrator gets the user's view.
 
 The narrator gets public memories and the scene; the router gets almost nothing. Filtering by who knows what is the main defence against leaks: Maddie's prompt never contains Bonnie's ankle unless Maddie knows about it.
 
@@ -385,7 +419,7 @@ Plot memory never goes into the card. The card says who someone is; memory says 
 | `/fork [turn]` | `fork_thread` must also copy memories and knowers whose source messages are at or before the fork point, **remapping old message ids to new ones.** Both copies are in id order, so the mapping is a zip of the two id lists. |
 | Crash or Ctrl+C | Everything runs inside `_atomic()`, so the whole turn rolls back, memory writes included. |
 
-**Old threads:** schema version 4 (built) adds the `relationship_state` column. Threads that started before it begin from the card baselines. The `character_state` column and the `memories` and `memory_knowers` tables come in later schema versions, with their phases.
+**Old threads:** schema version 7 (Dec 7) adds a `perception` column to each message: who perceived it, decided once when it's saved, so undo, retry and fork restore it with the row. Messages saved before it go by the scene state saved with them. Schema version 4 (built) adds the `relationship_state` column. Threads that started before it begin from the card baselines. The `character_state` column and the `memories` and `memory_knowers` tables come in later schema versions, with their phases.
 
 **Tests to write first** (offline, fake model):
 - Play N turns, copy all state, play one more, undo. All state equals the copy.

@@ -68,8 +68,10 @@ def generate_response(
 
 
 def generate_router_response(system_prompt: str, conversation_prompt: str) -> str:
-    """Generate a short routing decision. 250 tokens cut off some decisions
-    once the router could also name a voice and a walk-on, forcing a retry."""
+    """Read the latest moment for the turn router (who it speaks to, who it
+    concerns, intensity, focus); Python picks the speaker from it. One call
+    per batch, or one per pick with /think. Never uses thinking itself: a
+    thinking JSON call took about 84 s in the Dec 6 runs."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
                  temperature=0.2, num_predict=400, label="router")
 
@@ -105,6 +107,8 @@ def generate_memory_response(system_prompt: str, conversation_prompt: str) -> st
 
 
 def generate_scene_update(system_prompt: str, conversation_prompt: str) -> str:
-    """Extract explicit scene-state changes as JSON."""
+    """List the scene events one message narrates, as JSON; Python decides
+    who they concern (scene_manager.py). Each event quotes its words, so the
+    budget is a little larger than the old updates list needed."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
-                 temperature=0.0, num_predict=400, label="scene")
+                 temperature=0.0, num_predict=500, label="scene")

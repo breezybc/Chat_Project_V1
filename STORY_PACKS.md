@@ -8,6 +8,7 @@ stories/locked_box/
   characters/*.json   one file per character
   style.md            the writing style, described in plain words
   examples/*.md       sample turns written in that style
+  places.json         optional: places, the rooms inside them, and their doors
 ```
 
 `stories/locked_box` is a working example. Its plot, goals and secrets are placeholders, so replace them freely.
@@ -125,6 +126,28 @@ A walk-on gets one or two lines, so every line has to carry something. Write rol
 - **Order hooks by when you want them.** They're used in order, so put the gentle ones first and the sharper ones later.
 - **Name pools fit the setting.** Give 4 to 8 names per role, varied, with no two sharing a first name with each other or with the cast. A walk-on can be called by their first name later.
 - **Promote anyone who keeps coming back.** If a walk-on becomes important, move them into `supporting_cast` with their own description and lines, and write voice lines in their own voice.
+
+## places.json: rooms and doors (optional)
+
+Characters only hear what's said in their room, unless someone calls out, texts or phones them (see [PERCEPTION.md](PERCEPTION.md)). A `places.json` tells the engine which rooms a place has, what people call them, and which have doors:
+
+```json
+{"places": [
+  {"name": "Apartment", "aliases": ["the apartment", "the flat"]},
+  {"name": "Bedroom 1", "inside": "Apartment", "owner": "Bonnie", "aliases": ["Bonnie's room"], "door": "open"},
+  {"name": "Bedroom 2", "inside": "Apartment", "owner": "Maddie", "door": "closed"},
+  {"name": "Kitchen", "inside": "Apartment"},
+  {"name": "Living Room", "inside": "Apartment", "aliases": ["the lounge"]}
+]}
+```
+
+- **name** is the place's own name, without `/`. Its full label is its path through `inside`: `Apartment / Bedroom 1`. That's what `/scene` shows and the engine stores.
+- **inside** is the place it's in, by name. It must be in the file, and places can't be inside each other in a loop.
+- **aliases** are other words for it. **owner** (a character or supporting character) makes `my room` from them, and `Bonnie's room` or `her room` about them, mean it.
+- **door** is the door's default state, `open` or `closed`. Leave it out for a room with no door (open plan). The narration opens and closes doors as the story goes.
+- Once a building lists its rooms, a room it doesn't list (`the hallway`) is stored as the building, so that person's room counts as unknown: they hear calls and noises, not normal talk.
+- The other fields from [LORE_PLACES.md](LORE_PLACES.md) (`kind`, `summary`, `details`, `regulars`, `story_use`) are accepted and kept, but nothing uses them yet (ROADMAP task 11).
+- Without a `places.json`, rooms come from the labels in the narration, and any room can have a door.
 
 ## Characters
 
@@ -362,7 +385,7 @@ context: A tall bookshelf starts to topple toward the group.
 
 If a pack has a problem (invalid JSON, no user character, an unknown focus), the app says which file and what's wrong when it starts or reloads, and keeps loading the other packs.
 
-A key the loader doesn't know, in `story.json`, a card, a card's `relationships` entry or an example's header, is ignored with a warning that guesses what you meant:
+A key the loader doesn't know, in `story.json`, a card, a card's `relationships` entry, an example's header or a place in `places.json`, is ignored with a warning that guesses what you meant:
 
 ```
 [Story pack warning (Pitch Rivals): maddie.json: unknown key 'goal' is ignored. Did you mean 'goals'?]

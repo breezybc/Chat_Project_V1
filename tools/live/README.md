@@ -8,7 +8,7 @@ Run from the project root:
 
 | Script | Checks |
 |---|---|
-| `python tools/live/live_scene_battery.py [runs]` | Scene extraction: locations and participation from single messages |
+| `python tools/live/live_scene_battery.py [runs]` | Scene extraction: locations and participation from single messages, plus seven apartment cases for rooms, doors and eavesdropping (perception, Dec 7) |
 | `python tools/live/live_relationships.py` | What the relationship tracker labels each batch, the call's timing, and `/relationships` |
 | `python tools/live/replay_events.py [--runs 5]` | One tricky relationship batch, labelled N times |
 | `python tools/live/live_supporting_cast.py` | The narrator voices side characters; main characters' lines for them are dropped |

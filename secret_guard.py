@@ -17,18 +17,28 @@ Who counts as knowing a fact, so it can be said in front of them:
 
 A fact is already out, for this reply, when someone other than the speaker
 named one of its keys in the recent messages: answering "How's the ankle?"
-isn't a slip. Neither is a key right after "my" ("my ankle", "my left
-ankle") from someone the fact isn't about: they're talking about their own
-body. A fact is about whoever its text names with "'s" ("Bonnie's right
-ankle"), and from them "my ankle" is the secret itself. Narration is never
-checked: an outward sign (a wince, a glance at someone's tape) is how a
-secret is meant to show.
+isn't a slip. It is out only for the people who heard it said (perception.py):
+a fact whispered in Bedroom 1 is still news to Maddie in the kitchen.
+Neither is a key right after "my" ("my ankle", "my left ankle") from someone
+the fact isn't about: they're talking about their own body. A fact is about
+whoever its text names with "'s" ("Bonnie's right ankle"), and from them "my
+ankle" is the secret itself. Narration is never checked: an outward sign (a
+wince, a glance at someone's tape) is how a secret is meant to show.
 
 Someone who isn't in on a fact can still give it away, having seen the
 signs in narration: they're checked too, but only with its owner in the
 scene and only when the sentence aims a key at the owner ("your ankle",
-"that ankle", "Bonnie's ankle"). Ankle talk with Bonnie elsewhere, or about
-their own body, is left alone.
+"that ankle", "her ankle", "Bonnie's ankle"). Ankle talk with Bonnie
+elsewhere, or about their own body, is left alone.
+
+A key is about someone else, and never a slip, when the line says whose it
+is and that isn't the owner (Dec 7, ROADMAP "her ankle" check): another
+person's name with "'s" ("Maddie's ankle"), "her"/"his"/"their" with another
+person named just before it ("Coach wants Maddie off her ankle") or with
+pronouns that don't fit the owner ("his ankle" about Bonnie), or "your" or
+"that" in a line said to someone else by name ("Maddie, rest that ankle").
+That needs `people`: every name and alias, with whose they are and their
+pronouns (find_leaks).
 """
 
 import re
@@ -54,37 +64,102 @@ def _owns(speaker, fact):
     return re.search(rf"(?<!\w){re.escape(speaker)}['’]s(?!\w)", fact["text"]) is not None
 
 
-def _gives_away(sentence, speaker, fact):
+def _gives_away(sentence, speaker, fact, people=None, line="", whose=None):
     """Whether `sentence` names one of the fact's keys in a way that gives it
     away. "My ankle", "my left ankle" from someone the fact isn't about is
     their own body (seen live: Maddie, with her own hamstring cramping, said
-    "holding my ankles"). From the person it is about, it's the secret."""
+    "holding my ankles"). From the person it is about, it's the secret. A
+    key the line says is someone else's never is (_someone_elses)."""
     owner = _owns(speaker, fact)
     for key in fact["keys"]:
         for match in _pattern(key).finditer(sentence):
             before = [w.strip('"“”*,').casefold() for w in sentence[:match.start()].split()[-2:]]
+            if _someone_elses(sentence, match.start(), whose or _owner(fact), people, line):
+                continue
             if owner or "my" not in before:
                 return True
     return False
 
 
 _POINTING = {"your", "her", "his", "their", "that", "those"}
+# The pronoun a pointing word needs the owner to have: "her ankle" isn't
+# about someone who is he/him.
+_PRONOUN_NEEDS = {"her": "her", "his": "his", "their": "their"}
+_FITS = {"she/her": {"her"}, "he/him": {"his"}, "they/them": {"their"}}
 
 
-def _owner(fact):
-    """Whoever the fact is about: the first name with "'s" in its text."""
+def _labels_in(text, people):
+    """[(position, label)] of every name or alias of `people` in `text`."""
+    found = []
+    for label in people or {}:
+        for match in re.finditer(rf"(?<!\w){re.escape(label)}(?!\w)", text):
+            found.append((match.start(), label))
+    return sorted(found)
+
+
+def _someone_elses(sentence, start, owner, people, line=""):
+    """Whether the key at `start` in `sentence` is, by the line's own words,
+    someone else's than the fact's `owner` (see the module notes). `line` is
+    the whole dialogue segment the sentence is in, for a name said just
+    before it ("Maddie rolled hers. Coach wants her ankle iced.")."""
+    if not people or not owner:
+        return False
+    whose = {label: (info.get("name") or label) for label, info in people.items()}
+    lead = sentence[:start]
+    words = [w.strip('"“”*,.!?').casefold() for w in lead.split()[-3:]]
+    # "Maddie's ankle", "Maddie's left ankle".
+    for label, name in whose.items():
+        if re.search(rf"(?<!\w){re.escape(label)}['’]s(?:\s+[\w-]+)?\s*$", lead) and name != owner:
+            return True
+    pointing = next((word for word in reversed(words) if word in _POINTING), None)
+    if pointing is None:
+        return False
+    if pointing in _PRONOUN_NEEDS:
+        pronouns = str((people.get(owner) or {}).get("pronouns") or "").casefold()
+        if pronouns in _FITS and pointing not in _FITS[pronouns]:
+            return True
+        # The nearest person named before it, in this line.
+        context = (line[:line.find(sentence)] if sentence in line else "") + lead
+        named = _labels_in(context, people)
+        if named:
+            return whose[named[-1][1]] != owner
+        return False
+    # "your ankle", "that ankle": said to someone else by name.
+    vocative = re.match(r"^\W*([A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)\s*,", sentence) or \
+        re.search(r",\s*([A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)\W*$", sentence)
+    if vocative and vocative.group(1) in whose:
+        return whose[vocative.group(1)] != owner
+    return False
+
+
+def _owner(fact, facts=()):
+    """Whoever the fact is about: the first name with "'s" in its text, or
+    else the owner of another private fact with one of the same keys ("Maddie
+    has noticed Bonnie favoring her ankle" is about Bonnie's ankle)."""
     match = re.search(r"\b([A-Z][\w-]*)['’]s\b", fact["text"])
-    return match.group(1) if match else None
+    if match:
+        return match.group(1)
+    keys = {key.casefold() for key in fact.get("keys") or ()}
+    for other in guarded(facts):
+        if other is not fact and keys & {key.casefold() for key in other["keys"]}:
+            found = re.search(r"\b([A-Z][\w-]*)['’]s\b", other["text"])
+            if found:
+                return found.group(1)
+    return None
 
 
-def _points_at(sentence, fact, owner):
+def _points_at(sentence, fact, owner, people=None, line=""):
     """For someone not in on a fact: whether `sentence` aims one of its keys
-    at the owner ("your ankle", "that ankle", "Bonnie's ankle"), as in the
-    Dec 6 run where Maddie, who no longer starts out knowing, mocked
-    Bonnie's ankle in front of the team three times."""
+    at the owner ("your ankle", "that ankle", "her ankle", "Bonnie's ankle"),
+    as in the Dec 6 run where Maddie, who no longer starts out knowing,
+    mocked Bonnie's ankle in front of the team three times, and run 6's "too
+    lit for a close-up of her ankle". Not when the line says the key is
+    someone else's (_someone_elses)."""
     for key in fact["keys"]:
         for match in _pattern(key).finditer(sentence):
             before = [w.strip('"“”*,').casefold() for w in sentence[:match.start()].split()[-2:]]
+            if _someone_elses(sentence, match.start(), owner, people, line):
+                continue
             if _POINTING & set(before) or re.search(rf"(?<!\w){re.escape(owner)}(?!\w)", sentence):
                 return True
     return False
@@ -107,10 +182,16 @@ def aware(person, fact, facts, memories=()):
     )
 
 
-def _said_by_others(fact, speaker, earlier):
+def _said_by_others(fact, speaker, earlier, listener=None):
     """Whether someone other than `speaker` named one of the fact's keys in
-    `earlier` ([(speaker, segments)]): out loud, or in the user's own lines."""
-    for who, segments in earlier:
+    `earlier` ([(speaker, segments)] or [(speaker, segments, hearers)]): out
+    loud, or in the user's own lines. With `listener`, only lines that
+    listener heard count (a message with hearers None counts for anyone)."""
+    for item in earlier:
+        who, segments = item[0], item[1]
+        hearers = item[2] if len(item) > 2 else None
+        if listener is not None and hearers is not None and listener not in hearers:
+            continue
         for segment in segments:
             voice = segment.get("voice") or who
             if voice == speaker:
@@ -122,31 +203,47 @@ def _said_by_others(fact, speaker, earlier):
     return False
 
 
-def find_leaks(segments, speaker, facts, present, earlier=(), memories=()):
+def find_leaks(segments, speaker, facts, present, earlier=(), memories=(), people=None):
     """Dialogue sentences in `segments` where `speaker` gives away a private
     fact they know in front of someone who doesn't.
 
     `facts` are the story's fixed facts (story_pack.fixed_fact form, with
-    "keys"), `present` the people in the scene, `earlier` the recent messages
-    as [(speaker, segments)] (the user's segments marked "user": True) and
-    `memories` the thread's memories. Returns [(sentence, fact text,
+    "keys"), `present` the people who would hear the reply, `earlier` the
+    recent messages as [(speaker, segments)] or [(speaker, segments,
+    hearers)] (the user's segments marked "user": True; hearers, who caught
+    each message's words) and `memories` the thread's memories. `people`
+    maps every name and alias to {"name", "pronouns"}, so a key the line
+    says is someone else's isn't a slip. Returns [(sentence, fact text,
     [people who don't know])]."""
     leaks, flagged = [], set()
     # Facts the speaker knows first: a slip is reported against their own.
     for fact in sorted(guarded(facts), key=lambda fact: speaker not in fact["known_by"]):
         knows = speaker in fact["known_by"]
-        owner = _owner(fact)
+        owner = _owner(fact, facts)
         if not knows and (owner is None or owner == speaker or owner not in present):
             continue
         unaware = [
             person for person in present
             if person != speaker and not aware(person, fact, facts, memories)
+            and not _said_by_others(fact, speaker, earlier, person)
         ]
-        if not unaware or _said_by_others(fact, speaker, earlier):
+        if not unaware:
             continue
-        for sentence in dialogue_sentences(segments):
-            hit = _gives_away(sentence, speaker, fact) if knows else _points_at(sentence, fact, owner)
+        for sentence, line in _sentences_with_lines(segments):
+            hit = (_gives_away(sentence, speaker, fact, people, line, owner) if knows
+                   else _points_at(sentence, fact, owner, people, line))
             if sentence not in flagged and hit:
                 flagged.add(sentence)
                 leaks.append((sentence, fact["text"], unaware))
     return leaks
+
+
+def _sentences_with_lines(segments):
+    """(sentence, the dialogue segment it's in) for each dialogue sentence,
+    in the order dialogue_sentences gives them."""
+    lines = [segment["text"] for segment in segments if segment.get("type") == "dialogue"]
+    result = []
+    for sentence in dialogue_sentences(segments):
+        line = next((text for text in lines if sentence in text), sentence)
+        result.append((sentence, line))
+    return result

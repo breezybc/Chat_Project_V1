@@ -9,6 +9,8 @@
       characters/*.json   one file per character; exactly one has "is_user": true.
                           A card's "changes" list is applied on load and its
                           "inbox" is sorted by main.py (see card_edits.py)
+      places.json         places, the rooms inside them and their doors
+                          (optional; see load_places and LORE_PLACES.md)
       style.md            the target writing style, in plain words (optional)
       examples/*.md       sample turns in the target style (optional)
 
@@ -50,6 +52,7 @@ DEFAULT_SETTINGS = {
     "relationships": {"track": True, "pace": "normal"},
     "supporting_cast": [],
     "walk_ons": {"roles": [], "hooks": []},
+    "places": [],
 }
 
 CHARACTER_TEXT_FIELDS = (
@@ -86,6 +89,8 @@ STORY_SUBKEYS = {
     "walk_ons": ("roles", "hooks"),
 }
 FACT_KEYS = ("text", "known_by", "keys")
+PLACE_KEYS = ("name", "aliases", "inside", "owner", "door", "kind", "summary", "details", "regulars", "story_use")
+DOOR_STATES = ("open", "closed")
 SUPPORTING_KEYS = ("name", "aliases", "pronouns", "description", "speech_style", "voice_lines")
 WALK_ON_ROLE_KEYS = ("role", "pronouns", "description", "speech_style", "voice_lines", "cues", "names")
 EXAMPLE_KEYS = ("focus", "intensity", "context", "speaker")
@@ -319,6 +324,92 @@ def _read_json(path):
         raise StoryPackError(f"{path}: invalid JSON ({error.msg}, line {error.lineno}).") from None
 
 
+def load_places(folder, people=None, warnings=None):
+    """A pack's places.json, checked: [{"name", "label", "aliases", "inside",
+    "owner", "door", ...}], or [] without the file.
+
+        {"places": [
+          {"name": "Apartment", "aliases": ["the apartment"]},
+          {"name": "Bedroom 1", "inside": "Apartment", "owner": "Bonnie",
+           "aliases": ["Bonnie's room"], "door": "open"},
+          {"name": "Kitchen", "inside": "Apartment"}
+        ]}
+
+    "label" is the place's path through "inside" ("Apartment / Bedroom 1"),
+    the label the scene manager stores. "door" is the default for the room's
+    door ("open" or "closed"); a room without one has no door. "owner" makes
+    "my room" (from them) and "Bonnie's room" mean it; `people` maps lowercase
+    names to the cast's names, to check it. The other fields (kind, summary,
+    details, regulars, story_use) are for Phase 4.5 and kept as written."""
+    path = Path(folder) / "places.json"
+    if not path.exists():
+        return []
+    data = _read_json(path)
+    raw = data.get("places") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        raise StoryPackError(f"{path}: must be an object with a \"places\" list.")
+    warnings = warnings if warnings is not None else []
+    if isinstance(data, dict):
+        warnings += unknown_keys(data, ("places",), path.name)
+    entries = []
+    for index, item in enumerate(raw):
+        where = f"{path.name} places[{index}]"
+        if not isinstance(item, dict):
+            raise StoryPackError(f"{path}: places[{index}] must be an object.")
+        warnings += unknown_keys(item, PLACE_KEYS, where)
+        name = " ".join(str(item.get("name") or "").split())
+        if not name or "/" in name:
+            raise StoryPackError(f"{path}: places[{index}] needs a \"name\" (without \"/\").")
+        door = item.get("door")
+        if door is not None and door not in DOOR_STATES:
+            raise StoryPackError(f"{path}: {name}'s \"door\" must be \"open\" or \"closed\" (or left out).")
+        inside = item.get("inside")
+        if inside is not None and not (isinstance(inside, str) and inside.strip()):
+            raise StoryPackError(f"{path}: {name}'s \"inside\" must be a place name.")
+        owner = item.get("owner")
+        if owner is not None:
+            owner = " ".join(str(owner).split())
+            if people is not None and owner.casefold() not in people:
+                warnings.append(f"{where}: owner '{owner}' isn't a character or supporting character.")
+            elif people is not None:
+                owner = people[owner.casefold()]
+        entries.append({
+            **{key: item[key] for key in ("kind", "summary", "details", "regulars", "story_use") if key in item},
+            "name": name,
+            "aliases": _string_list(item.get("aliases"), f"{path}: {name}'s aliases"),
+            "inside": " ".join(inside.split()) if isinstance(inside, str) else None,
+            "owner": owner or None,
+            "door": door,
+        })
+
+    by_name = {}
+    for entry in entries:
+        key = entry["name"].casefold()
+        if key in by_name:
+            raise StoryPackError(f"{path}: two places are called '{entry['name']}'.")
+        by_name[key] = entry
+    for entry in entries:
+        chain, current = [entry["name"]], entry
+        while current["inside"]:
+            parent = by_name.get(current["inside"].casefold())
+            if parent is None:
+                raise StoryPackError(f"{path}: {current['name']} is inside '{current['inside']}', "
+                                     "which isn't in places.json.")
+            if parent["name"] in chain:
+                raise StoryPackError(f"{path}: places inside each other in a loop: "
+                                     f"{' / '.join(chain + [parent['name']])}.")
+            chain.append(parent["name"])
+            current = parent
+        entry["label"] = " / ".join(reversed(chain))
+    seen = {}
+    for entry in entries:
+        for alias in entry["aliases"]:
+            other = seen.setdefault(alias.casefold(), entry["name"])
+            if other != entry["name"]:
+                warnings.append(f"{path.name}: alias '{alias}' is used by both {other} and {entry['name']}.")
+    return entries
+
+
 def _string_list(value, where):
     if value is None:
         return []
@@ -545,6 +636,10 @@ def load_pack(folder):
         for label in [person["name"], *person["aliases"]]:
             labels[label.casefold()] = person["name"]
     _resolve_knowers(settings["plot"]["fixed_facts"], labels, story_file)
+    people = dict(labels)
+    for name in list(known.values()) + [person["name"] for person in settings["supporting_cast"]]:
+        people.setdefault(name.split()[0].casefold(), name)
+    settings["places"] = load_places(folder, people, warnings)
 
     users = [profile for profile in profiles if profile["is_user"]]
     if len(users) != 1:

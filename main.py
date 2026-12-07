@@ -27,6 +27,7 @@ from card_edits import (
 )
 from character_arcs import describe_changes
 from conversation import Conversation
+import perception
 from length_profiles import LENGTH_MODES
 from storage import DEFAULT_DB_PATH, Store
 from story_pack import STORIES_DIR, load_all_packs
@@ -42,13 +43,15 @@ Commands:
 /continue [place] - let the characters carry on; with a place, run an off-screen scene there
 /retry            - regenerate the latest AI replies, keeping your message
 /undo             - permanently delete your last turn and every reply to it
-/scene            - show tracked character locations and participation
+/scene            - show where everyone is and who is with you
 /decisions        - show open decisions and where each character stands
 /relationships [name] - how each AI character feels about everyone, and why
 /memories [name]  - what the story remembers and who knows it (or what one person knows)
 /think [on|off]   - toggle thinking
 /length <mode>    - auto | low | medium | high  (aliases: /auto, /brief, /long)
 /narrator [on|off]- toggle narration beats (side characters still answer)
+/pov [on|off]     - show only what your character perceives (on), or every message;
+                    /continue at another place always shows everything
 /stories          - list stories
 /story <id|title> - switch to a story (resumes its latest conversation)
 /threads          - list saved conversations
@@ -67,7 +70,8 @@ Commands:
                     "playthrough", this playthrough's changes too (every
                     playthrough then starts from that version)
 /debug            - show why the router picks each speaker, each decision check,
-                    relationship events and changes, new memories, and each fix to a reply
+                    relationship events and changes, new memories, each fix to a reply,
+                    and who perceived each message (every message is shown in full)
 /help             - show this list
 /quit             - exit
 
@@ -89,8 +93,15 @@ def print_segments(speaker, segments):
             print(segment["text"])
 
 
+def print_perception(speaker, record):
+    """/debug: how a message reached people (perception.py)."""
+    if record:
+        print(f"[perception, {speaker}: {perception.describe(record)}]")
+
+
 class Renderer:
-    """Prints engine events."""
+    """Prints engine events. With /pov on, a message is shown as the user
+    character perceived it ("view"), or not at all; /debug shows everything."""
 
     def __init__(self):
         self.debug = False
@@ -101,7 +112,16 @@ class Renderer:
         if kind == "milestone":
             self.milestone = event["reason"]
         elif kind == "message":
-            print_segments(event["speaker"], event["segments"])
+            if event.get("pov") and not self.debug:
+                if event.get("view"):
+                    print_segments(event["view"]["speaker"], event["view"]["segments"])
+            else:
+                print_segments(event["speaker"], event["segments"])
+            if self.debug:
+                print_perception(event["speaker"], event.get("perception"))
+        elif kind == "perception":
+            if self.debug:
+                print_perception(event["speaker"], event.get("record"))
         elif kind == "route":
             if self.debug:
                 who = event["speaker"] + (f" as {event['voice']}" if event.get("voice") else "")
@@ -160,6 +180,20 @@ class Renderer:
                     seen = "public" if item["public"] else "private"
                     print(f"\n[relationship event: {item['actor']} {item['type']} {item['target']} "
                           f"({seen}, matters {item['matters']}) - {item['reason']}]")
+                    if item.get("evidence"):
+                        source = item.get("said_by") or "?"
+                        if item.get("narrated"):
+                            source += "'s narration"
+                        print(f'[  evidence ({source}): "{item["evidence"]}"]')
+                    if item.get("relabelled_from"):
+                        print(f"[  the model said {item['relabelled_from']}; signs: {', '.join(item.get('signs') or [])}]")
+                    if item.get("ambiguous"):
+                        print(f"[  ambiguous, half strength: {'; '.join(item.get('why') or [])}]")
+                    if item.get("target_aware") is False:
+                        print(f"[  {item['target']} didn't perceive it: only witnesses change]")
+                for item in event.get("dropped", []):
+                    print(f"\n[relationship event dropped: {item['actor']} {item['type']} {item['target']} "
+                          f"- {item.get('why', '')}]")
                 by_pair = {}
                 for change in event["changes"]:
                     key = f"{change['viewer']} -> {change['other']}"
@@ -214,7 +248,8 @@ def print_settings(conversation):
     print(
         f"\n[thinking {'on' if conversation.thinking else 'off'} | "
         f"length {conversation.length_mode} | "
-        f"narrator {'on' if conversation.narrator_enabled else 'off'}]"
+        f"narrator {'on' if conversation.narrator_enabled else 'off'} | "
+        f"pov {'on' if conversation.pov else 'off'}]"
     )
 
 
@@ -227,6 +262,13 @@ def open_conversation(store, thread_id, renderer, quiet=False):
         f"(#{thread_id}) | turn {conversation.current_turn} ==="
     )
     recap = conversation.recent_messages(RECAP_MESSAGES)
+    if recap and conversation.pov:
+        # What the user character perceived; off-screen scenes in full.
+        user = conversation.user_character["name"]
+        recap = [entry if entry.get("focus_location") is not None
+                 else next(iter(perception.view_for([entry], user, user_name=user)), None)
+                 for entry in recap]
+        recap = [entry for entry in recap if entry]
     if recap:
         print("\n--- Recap ---")
         for entry in recap:
@@ -789,6 +831,9 @@ def main():
         elif command == "/scene":
             print("\nCurrent scene state:")
             print(conversation.scene_manager.describe())
+            rooms = conversation.scene_manager.rooms_summary()
+            if rooms:
+                print(rooms)
         elif command == "/decisions":
             if not conversation.agency_enabled:
                 print("\nCharacter agency is off for this story.")
@@ -829,6 +874,13 @@ def main():
                 print("\nUsage: /narrator [on|off]")
             else:
                 conversation.set_narrator(value)
+                print_settings(conversation)
+        elif command == "/pov":
+            value = parse_toggle(argument.lower(), conversation.pov)
+            if value is None:
+                print("\nUsage: /pov [on|off]")
+            else:
+                conversation.set_pov(value)
                 print_settings(conversation)
         elif command == "/length":
             handle_length_command(conversation, argument.lower())

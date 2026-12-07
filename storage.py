@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 # Millisecond timestamps, so "most recently used thread" is unambiguous.
 NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
@@ -67,7 +67,8 @@ CREATE TABLE messages (
     focus_location TEXT,                             -- off-screen scene location, NULL = with the user
     agency_state TEXT,                               -- JSON snapshot of open decisions after this message
     relationship_state TEXT,                         -- JSON snapshot of relationship changes after this message
-    memory_state TEXT                                -- JSON: messages covered by memories, story day
+    memory_state TEXT,                               -- JSON: messages covered by memories, story day
+    perception   TEXT                                -- JSON: who perceived it and how (perception.py)
 );
 CREATE INDEX messages_by_thread ON messages(thread_id, id);
 """.replace("{NOW}", NOW)
@@ -134,6 +135,7 @@ MIGRATIONS = {
     3: "ALTER TABLE messages ADD COLUMN relationship_state TEXT;",
     4: "ALTER TABLE messages ADD COLUMN memory_state TEXT;" + MEMORY_SCHEMA,
     5: ARC_SCHEMA,
+    6: "ALTER TABLE messages ADD COLUMN perception TEXT;",
 }
 
 
@@ -376,10 +378,10 @@ class Store:
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, created_at,
                                       focus_location, agency_state, relationship_state,
-                                      memory_state)
+                                      memory_state, perception)
                 SELECT ?, turn, batch, speaker, message_type,
                        segments, tier, scene_state, created_at, focus_location,
-                       agency_state, relationship_state, memory_state
+                       agency_state, relationship_state, memory_state, perception
                 FROM messages
                 WHERE thread_id = ? AND turn <= ?
                 ORDER BY id
@@ -496,13 +498,15 @@ class Store:
                 "agency_state": _loads(row["agency_state"], None),
                 "relationship_state": _loads(row["relationship_state"], None),
                 "memory_state": _loads(row["memory_state"], None),
+                "perception": _loads(row["perception"], None),
             }
             for row in rows
         ]
 
     def add_message(self, thread_id, turn, batch, speaker, message_type,
                     segments, scene_state, tier=None, focus_location=None,
-                    agency_state=None, relationship_state=None, memory_state=None):
+                    agency_state=None, relationship_state=None, memory_state=None,
+                    perception=None):
         def optional(value):
             return None if value is None else _dumps(value)
 
@@ -511,12 +515,13 @@ class Store:
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, focus_location,
-                                      agency_state, relationship_state, memory_state)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                      agency_state, relationship_state, memory_state, perception)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (thread_id, turn, batch, speaker, message_type,
                  _dumps(segments), tier, _dumps(scene_state), focus_location,
-                 optional(agency_state), optional(relationship_state), optional(memory_state)),
+                 optional(agency_state), optional(relationship_state), optional(memory_state),
+                 optional(perception)),
             ).lastrowid
             self.touch_thread(thread_id)
         return message_id
@@ -527,6 +532,15 @@ class Store:
         self.conn.execute(
             "UPDATE messages SET relationship_state = ? WHERE id = ?",
             (_dumps(relationship_state), message_id),
+        )
+
+    def update_perception(self, message_id, perception):
+        """Replace a message's perception record. Used once, when the router's
+        reading of a user message settles a delivery its words left open
+        (perception.py), before anyone has answered it."""
+        self.conn.execute(
+            "UPDATE messages SET perception = ? WHERE id = ?",
+            (None if perception is None else _dumps(perception), message_id),
         )
 
     def mark_memory_covered(self, thread_id, from_message_id, covered):

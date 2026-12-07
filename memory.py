@@ -15,10 +15,15 @@ once it reaches EVERY_MESSAGES, goes to one extraction call that returns:
     promises  open promises that were kept or broken in this scene
     shared    things some people knew that someone present was just told
 
-Who knows what. Everyone present in a scene (the user character included,
-unless it was off-screen) knows what happened there, except what the model
-marks as known only to some ("known_by"): a private thought, a whisper.
-When someone is told later, they are added as a knower at that message.
+Who knows what. Knowers are decided per message, not per scene
+(perception.py, Eric's guide): a note's knowers are the people who perceived
+the messages it is about (the ones whose words it shares most): who saw
+them, for something that happened in narration, or who heard them, for
+something said. Someone who walked in at the end doesn't know the start; a
+whisper is known by the two people in it. The model's "known_by" can narrow
+that list, never widen it. Messages saved before perception go by who was
+in their scene. When someone is told later (and heard someone who knew),
+they are added as a knower at that message.
 A character's prompt only ever contains memories they know, so Maddie can't
 mention Bonnie's ankle unless she saw it or was told.
 
@@ -38,6 +43,8 @@ Promises, secrets and importance 4-5 are never merged.
 import json
 import re
 
+import perception
+from presence import perceivers, same_place as building_same_place
 from secret_guard import guarded, mentions
 from text_utils import clamp_int, key_words, render_messages
 
@@ -82,23 +89,14 @@ def empty_state():
 
 def present_at(scene_state, focus_location, user_name, same_place):
     """Who can see and hear what happens in a message's scene. Silent
-    characters still hear; unavailable ones don't."""
-    people = scene_state.get("characters", {})
+    characters still hear; unavailable ones don't. Once the user's location
+    is known, someone with no location isn't there (scene_manager.py); in a
+    snapshot from before Dec 7 (no "version"), no location meant present.
+    The rules live in presence.py; the user character comes first."""
+    names = perceivers(scene_state, user_name, focus_location, same_place)
     if focus_location is None:
-        here = (people.get(user_name) or {}).get("location")
-        names = [user_name]
-        for name, info in people.items():
-            if name == user_name or info.get("participation") == "unavailable":
-                continue
-            place = info.get("location")
-            if here is None or place is None or same_place(place, here):
-                names.append(name)
-        return names
-    return [
-        name for name, info in people.items()
-        if name != user_name and info.get("participation") != "unavailable"
-        and info.get("location") and same_place(info["location"], focus_location)
-    ]
+        return [user_name] + [name for name in names if name != user_name]
+    return names
 
 
 def _clean_text(value):
@@ -200,12 +198,56 @@ class Memory:
         names = set(speakers)
         for entry in entries:
             people = entry["scene_state"].get("characters", {})
-            for name in present_at(entry["scene_state"], entry["focus_location"], self.user_name, same_place):
+            for name in self._perceivers(entry, perception.KNOWS, same_place):
                 unplaced = name != self.user_name and not (people.get(name) or {}).get("location")
                 if unplaced and name not in speakers and not _named(name, narration):
                     continue
                 names.add(name)
         return [name for name in self.people if name in names]
+
+    def _perceivers(self, entry, wanted, same_place):
+        """Who perceived one message at a level in `wanted` (perception.py's
+        HEARS, SEES or KNOWS), in cast order, the speaker included. A message
+        saved before perception goes by who was in its scene (presence.py)."""
+        if not entry.get("perception"):
+            names = present_at(entry["scene_state"], entry["focus_location"], self.user_name, same_place)
+        else:
+            found = perception.levels(entry, user_name=self.user_name, same=same_place) or {}
+            names = [name for name, level in found.items() if level in wanted]
+        names = set(names) | {entry["speaker"]}
+        return [name for name in self.people if name in names]
+
+    def _note_knowers(self, text, entries, same_place):
+        """Who can know what a note says, from the messages it is about: the
+        ones whose words share the most key words with it. The people who
+        saw them when the note matches their narration better than their
+        speech, otherwise the people who heard them; with several equally
+        good messages, the people who perceived all of them. With no message
+        to go by, the people who heard at least half the scene."""
+        if not entries:
+            return []
+        names = {part.casefold() for name in self.people + self.supporting for part in name.split()}
+        words = {word.split("'")[0][:5] for word in key_words(text) if word.split("'")[0] not in names}
+        scored = []
+        for entry in entries:
+            narrated = {word[:5] for segment in entry["segments"] if segment["type"] == "narration"
+                        for word in key_words(segment["text"])}
+            spoken = {word[:5] for segment in entry["segments"] if segment["type"] == "dialogue"
+                      for word in key_words(segment["text"])}
+            seen, said = len(words & narrated), len(words & spoken)
+            scored.append((max(seen, said), seen > said, entry))
+        best = max((score for score, _, _ in scored), default=0)
+        if best >= 2 or (best == 1 and len(words) <= 2):
+            groups = [set(self._perceivers(entry, perception.SEES if narrated else perception.HEARS, same_place))
+                      for score, narrated, entry in scored if score == best]
+            known = set.intersection(*groups)
+            if known:
+                return [name for name in self.people if name in known]
+        counts = {}
+        for entry in entries:
+            for name in self._perceivers(entry, perception.HEARS, same_place):
+                counts[name] = counts.get(name, 0) + 1
+        return [name for name in self.people if counts.get(name, 0) * 2 >= len(entries)]
 
     # ----- writing memories ---------------------------------------------------------
 
@@ -223,7 +265,7 @@ class Memory:
             start = covered
             covered += len(entries)
             self._extract(history[max(0, start - CONTEXT_MESSAGES):start], entries[-MAX_SPAN:],
-                          key, self.present(entries, same_place), ask, report)
+                          key, self.present(entries, same_place), ask, report, same_place)
             self.state["covered"] = covered
             self.store.mark_memory_covered(self.thread_id, entries[-1]["id"], covered)
             for entry in history[covered - 1:]:
@@ -232,7 +274,7 @@ class Memory:
             report["summary"] = self.consolidate(history[-1]["id"], ask)
         return report
 
-    def _extract(self, earlier, entries, key, present, ask, report):
+    def _extract(self, earlier, entries, key, present, ask, report, same_place=building_same_place):
         active = self.active()
         here = set(present)
         speakers = {entry["speaker"] for entry in entries}
@@ -272,7 +314,7 @@ class Memory:
 
         first_id, last_id = entries[0]["id"], entries[-1]["id"]
         common = {"location": key["place"], "story_day": key["day"], "first_message_id": first_id}
-        for item in self._validate(data.get("memories"), present, active, entries):
+        for item in self._validate(data.get("memories"), present, active, entries, same_place):
             memory_id = self.store.add_memory(
                 self.thread_id, item["kind"], item["text"], last_id, item["knowers"],
                 participants=item["participants"], importance=item["importance"],
@@ -311,15 +353,22 @@ class Memory:
             told = [names[str(name).strip().casefold()] for name in _list(item.get("with"))
                     if str(name).strip().casefold() in names]
             told = [name for name in dict.fromkeys(told) if name not in memory["knowers"]]
+            # Told means heard it from someone who knew (perception.py).
+            told = [name for name in told
+                    if any(entry["speaker"] in memory["knowers"]
+                           and name in self._perceivers(entry, perception.HEARS, same_place)
+                           for entry in entries)]
             for name in told:
                 self.store.add_knower(memory["id"], name, last_id)
             if told:
                 memory["knowers"] = memory["knowers"] + told
                 report["shared"].append({"text": memory["text"], "with": told})
 
-    def _validate(self, raw, present, active, entries=()):
+    def _validate(self, raw, present, active, entries=(), same_place=building_same_place):
         """Clean the model's memories: known kinds and names, no repeats, and
-        no promise the person didn't make out loud in `entries`."""
+        no promise the person didn't make out loud in `entries`. Knowers
+        come from who perceived the messages each note is about
+        (_note_knowers); the model's known_by can only narrow them."""
         everyone = {name.casefold(): name for name in self.people + self.supporting}
         here = {name.casefold(): name for name in present}
         seen = [key_words(memory["text"]) for memory in active[-40:]]
@@ -350,13 +399,18 @@ class Memory:
                         if str(name).strip().casefold() in here]
             if not known_by and kind == "secret":
                 known_by = [name for name in participants if name in present]
+            # Who perceived what the note is about; the model can only narrow it.
+            perceived = [name for name in self._note_knowers(text, entries, same_place) if name in present] \
+                if entries else list(present)
+            perceived = perceived or list(present)
             if known_by:
                 # Whoever the note is about knows it ("Bonnie hid her ankle
-                # injury" is known by Bonnie), even when the model forgets.
+                # injury" is known by Bonnie), even when the model forgets,
+                # if they perceived it.
                 subject = _first_named(text, present)
-                if subject and subject not in known_by:
+                if subject and subject not in known_by and subject in perceived:
                     known_by.insert(0, subject)
-            knowers = list(dict.fromkeys(known_by)) or list(present)
+            knowers = [name for name in dict.fromkeys(known_by) if name in perceived] or perceived
             memories.append({
                 "kind": kind,
                 "text": text,

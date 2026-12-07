@@ -361,6 +361,7 @@ def build_turn_prompt(
     voicing=None,
     memories=None,
     overused=None,
+    hearing=None,
 ):
     """`overused` lists words recent turns keep coming back to
     (motif_guard.py). `voicing` names the supporting character the narrator speaks for
@@ -369,13 +370,18 @@ def build_turn_prompt(
     copied), `took_control` (sentences deciding the user character's
     reactions) and `leaked` ([(sentence, people who don't know)]: a private
     fact said out loud; secret_guard.py); see conversation.py. `feelings` is the speaker's current
-    feelings toward the people in the scene (relationships.py), and
-    `memories` what the speaker remembers from earlier (memory.py)."""
+    feelings toward the people in the scene (relationships.py),
+    `memories` what the speaker remembers from earlier (memory.py), and
+    `hearing` who can and can't hear the speaker and how the latest message
+    reached them (perception.hearing_note). `scene_state` is the scene as
+    the speaker sees it (scene_manager.describe_for)."""
     sections = [memories] if memories else []
     sections += [
         f"THE STORY SO FAR:\n{transcript.strip() or '(The story is just beginning.)'}",
         f"CURRENT SCENE STATE:\n{scene_state}",
     ]
+    if hearing:
+        sections.append(hearing)
     if feelings:
         sections.append(feelings)
     if offscreen_location:
