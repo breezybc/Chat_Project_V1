@@ -125,6 +125,9 @@ class Renderer:
             print("\n[The interaction has naturally concluded.]")
             if event.get("reason"):
                 print(f"[Router: {event['reason']}]")
+        elif kind == "example":
+            if self.debug:
+                print(f"\n[example for {event['speaker']}: {event['name']}]")
         elif kind == "limit":
             print(f"\n[Response limit reached: {event['count']} AI responses for a {event['tier']} scene.]")
         elif kind == "notice":
@@ -296,7 +299,7 @@ def sync_packs(store, review_inbox=True):
         print(f"\n[Story pack problem: {error}]")
     for pack in packs:
         for warning in pack.get("warnings", []):
-            print(f"\n[Card warning ({pack['title']}): {warning}]")
+            print(f"\n[Story pack warning ({pack['title']}): {warning}]")
         store.sync_pack(pack)
     return packs
 
@@ -324,6 +327,8 @@ def show_change(change):
         print(f"    ! {change['conflict']}")
     if change.get("problem"):
         print(f"    ! can't use this: {change['problem']}")
+    for caution in change.get("cautions") or []:
+        print(f"    ? check: {caution}")
 
 
 def edit_texts(changes):
@@ -521,6 +526,8 @@ def evolve_one(conversation, name):
     proposals = propose_evolution(
         current, protected, conversation.history, cast,
         original=card, memories=conversation.remembered(name),
+        facts=conversation.story["settings"]["plot"]["fixed_facts"],
+        known=conversation.memory.active() if conversation.remember else (),
     )
     usable = [p for p in proposals if not p["problem"]]
     for proposal in proposals:
@@ -534,7 +541,9 @@ def evolve_one(conversation, name):
     for proposal in usable:
         print(f"\n{name}:")
         show_change(proposal)
-        choice = ask_choice("  (a)ccept, (e)dit text, (r)eject", ["a", "e", "r"], "a")
+        # A suggestion with something to check defaults to reject.
+        default = "r" if proposal.get("cautions") else "a"
+        choice = ask_choice("  (a)ccept, (e)dit text, (r)eject", ["a", "e", "r"], default)
         if choice == "r":
             continue
         if choice == "e":

@@ -2,11 +2,25 @@
 
 import copy
 import json
+import re
 
 from llm_client import generate_scene_update
 
 
 PARTICIPATION_STATES = {"available", "unavailable", "silent"}
+
+# Words in a location label that don't name the place ("The Rat", "Bonnie's
+# Room"): matching one of them in the narration proves nothing.
+_LABEL_FILLER = {"the", "and", "her", "his", "their", "room", "area"}
+
+# A scene header that moves the clock on, not just the camera.
+_TIME_SKIP = re.compile(
+    r"\b(?:next|following)\s+(?:morning|day|evening|night|week|afternoon)\b"
+    r"|\b(?:that|this)\s+(?:evening|night)\b"
+    r"|\b(?:later|tomorrow)\b"
+    r"|\b(?:hours|days|weeks)\s+later\b",
+    re.IGNORECASE,
+)
 
 # Spots inside a room. A "location" whose last part is one of these is a
 # position within the scene, not a new scene, so it's ignored.
@@ -58,7 +72,16 @@ class SceneManager:
         """Apply only explicit scene changes stated in one new message.
 
         Characters in `frozen` keep their state whatever the message says:
-        they haven't agreed to what it proposes (see agency.py)."""
+        they haven't agreed to what it proposes (see agency.py).
+
+        Rule 6 of the prompt (only narration places anyone) is also enforced
+        here, because the model doesn't always keep it: a message with no
+        narration changes nothing and costs no call, and a new place must be
+        named in the narration, unless it's a place already in the scene
+        ("Taylor walks in and sits down at our table")."""
+        narration = " ".join(s["text"] for s in segments if s.get("type") == "narration")
+        if not narration.strip():
+            return []
         message = self._render_segments(speaker, segments)
         system_prompt = f"""
 You are a state-extraction component for a fictional group-story application.
@@ -164,6 +187,8 @@ Extract only explicit state changes from this message.
             parts = self._location_parts(location)
             if parts and parts[-1].removeprefix("the ") in IN_ROOM_SPOTS:
                 location = ""
+            if location and not self.match_location(location) and not self._named_in(location, narration):
+                location = ""  # a place only talked about, not one anyone went to
             if location:
                 if location != character_state["location"]:
                     character_state["location"] = location
@@ -178,7 +203,55 @@ Extract only explicit state changes from this message.
             if len(change) > 1:
                 applied.append(change)
 
+        if speaker == self.user_character_name:
+            applied += self._follow_scene_header(segments, applied, frozen)
         return applied
+
+    def _follow_scene_header(self, segments, applied, frozen):
+        """The user narrates their own scene. A message that opens with a
+        scene header ("*That evening at The Rat, the campus bar.*", "*Next
+        morning, the film room.*") puts the user there, even when it only
+        says who else is there. After a time skip ("next morning", "that
+        evening"), anyone the message doesn't place is somewhere unknown
+        rather than still where the last scene left them."""
+        first = segments[0] if segments else {}
+        if first.get("type") != "narration":
+            return []
+        header = re.split(r"(?<=[.!?])\s", first["text"].strip(), maxsplit=1)[0]
+        names = [name.casefold() for name in self.all_character_names]
+        if any(re.search(rf"\b{re.escape(name)}\b", header.casefold()) for name in names):
+            return []  # "Jordan steps outside…" is an action, not a header
+        place = next(
+            (c["location"] for c in applied if c.get("location") and self._named_in(c["location"], header)),
+            None,
+        )
+        if place is None:
+            place = next((loc for loc in self.known_locations() if self._named_in(loc, header)), None)
+        if place is None:
+            return []
+        changes = []
+        user = self.user_character_name
+        moved = {c["character"] for c in applied if c.get("location")}
+        if user not in moved and not self._same_place(self.state["characters"][user]["location"] or "", place):
+            self.state["characters"][user]["location"] = place
+            changes.append({"character": user, "location": place})
+        if _TIME_SKIP.search(header):
+            for name in self.character_names:
+                location = self.state["characters"][name]["location"]
+                if name in moved or name in frozen or location is None or self._same_place(location, place):
+                    continue
+                self.state["characters"][name]["location"] = None
+                changes.append({"character": name, "location": None})
+        return changes
+
+    @staticmethod
+    def _named_in(label, narration):
+        """Whether a word of the location label appears in the narration
+        (compared on their first five letters, so "stadium's" counts)."""
+        def stems(text):
+            words = re.findall(r"[a-z]+", text.casefold())
+            return {word[:5] for word in words if len(word) >= 3 and word not in _LABEL_FILLER}
+        return bool(stems(label) & stems(narration))
 
     @staticmethod
     def _location_parts(label):

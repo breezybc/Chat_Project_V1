@@ -13,6 +13,26 @@ DEFAULT_FOCUS = "mixed"
 # An invalid pick gets one corrected retry before the batch ends.
 ROUTING_ATTEMPTS = 2
 
+_FIELD = re.compile(r'"(\w+)"\s*:\s*("(?:[^"\\]|\\.)*"|true|false|null|-?\d+)')
+
+
+def parse_decision(raw):
+    """The router's JSON object, or None. A reply cut off by its token
+    limit (usually inside a long "reason") still gives the fields that were
+    complete, as long as "next_speaker" is one of them (ROADMAP error 15)."""
+    try:
+        decision = json.loads(raw)
+        return decision if isinstance(decision, dict) else None
+    except (json.JSONDecodeError, TypeError):
+        pass
+    decision = {}
+    for key, value in _FIELD.findall(raw or ""):
+        try:
+            decision[key] = json.loads(value)
+        except json.JSONDecodeError:
+            continue
+    return decision if "next_speaker" in decision else None
+
 
 def _has_speech(message):
     """Whether a user message says something out loud: words outside its
@@ -39,6 +59,25 @@ def _match_voice(value, voices):
     for person in voices:
         if label in (name.casefold() for name in [person["name"], *person.get("aliases", [])]):
             return person["name"]
+    return None
+
+
+def _called_voice(message, voices):
+    """The supporting character a user message opens a line by speaking to
+    ("Priya, is it always like this?", "Coach, do you want…"), or None."""
+    return _called(message, [(name, person["name"]) for person in voices
+                             for name in [person["name"], *person.get("aliases", [])]])
+
+
+def _called(message, names):
+    """Who a user message opens a line by speaking to. `names` are
+    (name as written, who it means) pairs."""
+    names = sorted(names, key=lambda pair: len(pair[0]), reverse=True)
+    for line in (message or "").splitlines():
+        line = line.strip().lstrip("\"“'")
+        for name, person in names:
+            if re.match(rf"(?:(?:hey|okay|ok|so)\b[,\s]*)?{re.escape(name)}\s*[,:!?]", line, re.IGNORECASE):
+                return person
     return None
 
 
@@ -178,6 +217,28 @@ Choose the next speaker, or END if the interaction should stop.
         # Priya's answer as "Priya resolved it; a natural pause".
         spoken_to = user_present and not already_responded and _has_speech(latest_user_message)
         must_answer = not used_this_batch and bool(eligible) and (carry_on or spoken_to)
+        # Speaking to a supporting character by name gets them, whoever the
+        # model picks. Seen live: "Priya, what did Coach say…" answered by
+        # Coach, and "Coach, do you want me to pull the GPS numbers?" ended as
+        # "she is not an AI character". The call still rates intensity and focus.
+        # The same for a main character: "Maddie, nice pass" was answered by
+        # Bonnie first, and "Bonnie, the numbers have you three percent down"
+        # by Maddie and Malik but never Bonnie.
+        first_pick = user_present and not used_this_batch and not already_responded
+        called = _called_voice(latest_user_message, voices) if first_pick else None
+        called_main = None
+        if first_pick and not called:
+            called_main = _called(latest_user_message, [(n, n) for n in eligible + addressable_only])
+        must_answer = must_answer and not (called or called_main)
+
+        def answer(result):
+            if called and result.get("voice") != called:
+                result = {**self._result(NARRATOR_NAME, f"{called} was spoken to by name.",
+                                         result["intensity"], result["focus"]), "voice": called}
+            elif called_main and result["next_speaker"] != called_main:
+                result = self._result(called_main, f"{called_main} was spoken to by name.",
+                                      result["intensity"], result["focus"])
+            return result
         rejection = None
         for _ in range(ROUTING_ATTEMPTS):
             system_prompt = self._system_prompt(
@@ -210,25 +271,22 @@ Choose the next speaker, or END if the interaction should stop.
                         f"Choose who: {', '.join(eligible)}."
                     )
                 continue
-            if rejected_name is None:
-                return result
+            if rejected_name is None or called or called_main:
+                return answer(result)
             rejection = result["reason"]
             if rejected_name in addressable_only:
                 addressable_only = [name for name in addressable_only if name != rejected_name]
             if not eligible and not addressable_only:
                 break
-        return result
+        return answer(result)
 
     def _ask(self, system_prompt, user_prompt, user_character_name,
              eligible, addressable_only, narrator, voices=(), roles=()):
         """One routing call. Returns (result, rejected_name); rejected_name is
         set when the pick was invalid and worth one retry."""
         raw_response = generate_router_response(system_prompt, user_prompt)
-        try:
-            decision = json.loads(raw_response)
-            if not isinstance(decision, dict):
-                raise TypeError("Router output is not a JSON object.")
-        except (json.JSONDecodeError, TypeError):
+        decision = parse_decision(raw_response)
+        if decision is None:
             return self._result(
                 END_INTERACTION, "The router returned invalid JSON. Ending this batch safely."
             ), None
@@ -410,7 +468,7 @@ Rate what kind of moment it is ("focus"):
 
 OUTPUT:
 Return valid JSON only, with exactly these keys:
-{{"next_speaker": "name or END", "directly_addressed": true or false, "intensity": "low|medium|high", "focus": "dialogue|action|mixed", "reason": "brief explanation"{', "voice": "supporting character name or null"' if voices else ''}{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}
+{{"next_speaker": "name or END", "directly_addressed": true or false, "intensity": "low|medium|high", "focus": "dialogue|action|mixed", "reason": "one short sentence, at most 20 words"{', "voice": "supporting character name or null"' if voices else ''}{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}
 Use an exact name from the candidate lists, or END.
 Set "directly_addressed" to true only if the latest user message speaks
 directly to the chosen character or explicitly instructs them to respond.""")

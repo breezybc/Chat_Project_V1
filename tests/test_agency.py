@@ -1,8 +1,8 @@
 """Offline tests for agency.py: resistance levels, arguments, softening, and
 how persuasion outcomes move trust (relationships.py), with the model faked.
 
-Rewritten Dec 6: the original test_agency.py was lost. Still missing: decision
-freezing, /retry and /fork (ROADMAP task 6).
+Rewritten Dec 6: the original test_agency.py was lost. Decision freezing,
+/retry and /fork were added back the same day (ROADMAP task 6).
 """
 
 import json
@@ -111,13 +111,52 @@ class PersuasionOutcomeTests(unittest.TestCase):
         self.agency = Agency(CAST, USER)
         self.turn = 0
 
-    def message(self, *replies):
+    def message(self, *replies, text="Come on."):
         self.model.replies = list(replies)
         self.turn += 1
         return self.agency.process_user_message(
-            [{"type": "dialogue", "text": "Come on."}], [],
+            [{"type": "dialogue", "text": text}], [],
             turn=self.turn, index=self.turn, present=["Alex", "Jordan"],
         )
+
+    def open_to_both(self):
+        """Turn 1: Alex and Jordan both firmly refuse (locked from the start)."""
+        self.message(
+            detect(propose(affected=("Alex", "Jordan"))),
+            {"new": {"Alex": {"motive_fit": 2, "crosses_hard_line": True},
+                     "Jordan": {"motive_fit": 2, "crosses_hard_line": True}}},
+        )
+
+    def test_a_push_named_to_one_person_pushes_only_them(self):
+        # Live: "Maddie, your recovery scores…" added tension with Bonnie too.
+        self.open_to_both()
+        report = self.message(detect(revisits=[1]), text="Jordan, one night won't hurt.")
+        self.assertEqual(report["persuasion"], [("Jordan", "Eric", "dug_in")])
+        report = self.message(detect(revisits=[1]), text="Come on, both of you.")
+        self.assertEqual(sorted(report["persuasion"]),
+                         [("Alex", "Eric", "dug_in"), ("Jordan", "Eric", "dug_in")])
+        report = self.message(detect(revisits=[1]), text="Alex and Jordan: please.")
+        self.assertEqual(len(report["persuasion"]), 2)
+
+    def test_a_different_proposal_is_not_a_revisit(self):
+        # Live: "apologize to Maddie" while "go to the bonfire" was open was
+        # filed under the bonfire and never became a decision.
+        self.open_refusal()
+        report = self.message(
+            detect(propose("Apologize to Jordan in front of everyone"), revisits=[1]),
+            {"new": {"Alex": {"motive_fit": 0}}},
+        )
+        self.assertEqual([d["id"] for d in report["touched"]], [2])
+        self.assertEqual(report["persuasion"], [])
+
+    def test_the_same_proposal_again_is_a_revisit(self):
+        self.open_refusal()
+        report = self.message(
+            detect(propose("break into the shop tonight"), revisits=[1]),
+            {"arguments": [argue(1, "Alex", 2)]},
+        )
+        self.assertEqual([d["id"] for d in report["touched"]], [1])
+        self.assertEqual(report["persuasion"], [("Alex", "Eric", "reluctant")])
 
     def open_refusal(self, **rating):
         """Turn 1: Alex refuses a significant proposal (medium resistance)."""
@@ -204,6 +243,73 @@ class PersuasionTrustEngineTests(EngineTestCase):
         for _ in range(2):
             self.say_with("Come on, just do it.", detect(revisits=[1]))
         self.assertGreater(self.conv.relationships.value("Alex", "Eric", "tension"), 0)
+
+
+class DecisionEngineTests(EngineTestCase):
+    """Open decisions in the running engine: who a message can move, and
+    what /retry and /fork do with them."""
+
+    EVERYONE = ("Eric", "Alex", "Jordan", "Taylor")
+
+    def setUp(self):
+        super().setUp()
+        self.model = ScriptedModel()
+        patch = mock.patch.object(agency_module, "generate_agency_response", self.model)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.models.scene_updates["walk to the park"] = [
+            {"character": name, "location": "Park"} for name in self.EVERYONE]
+
+    def say_with(self, text, *replies, speakers=()):
+        self.model.replies = list(replies)
+        self.say(text, *speakers)
+
+    def propose_park(self, **speakers):
+        self.say_with(
+            "*We all walk to the park.*",
+            detect(propose("Walk to the park", affected=("Alex", "Jordan"))),
+            {"new": {"Alex": {"motive_fit": 0, "concern": "It's about to rain."},
+                     "Jordan": {"motive_fit": 2}}},
+            **speakers,
+        )
+
+    def test_someone_who_refused_is_not_moved(self):
+        self.propose_park()
+        where = self.conv.scene_manager.location_of
+        self.assertEqual(where("Eric"), "Park")
+        self.assertEqual(where("Jordan"), "Park")      # agreed
+        self.assertEqual(where("Taylor"), "Park")      # not asked
+        self.assertNotEqual(where("Alex"), "Park")     # refused: frozen
+        [decision] = self.conv.agency.open_decisions()
+        self.assertGreater(decision["positions"]["Alex"]["level"], 0)
+        self.assertEqual(decision["positions"]["Jordan"]["level"], 0)
+
+    def test_retry_keeps_the_decision_without_asking_again(self):
+        self.propose_park(speakers=("Alex",))
+        before = self.conv.agency.snapshot()
+        self.model.replies = ["unused"]
+        self.models.route_queue = ["Alex"]
+        self.assertTrue(self.conv.retry())
+        self.assertEqual(self.model.replies, ["unused"])          # no new decision call
+        self.assertEqual(self.conv.agency.snapshot(), before)
+        self.assertEqual(len(self.conv.agency.open_decisions()), 1)
+        self.assertNotEqual(self.conv.scene_manager.location_of("Alex"), "Park")
+        # And it survives reopening the thread.
+        self.assertEqual(self.open().agency.snapshot(), before)
+
+    def test_fork_copies_open_decisions_as_of_its_turn(self):
+        self.say_with("Morning.", detect())
+        self.propose_park()
+        whole = self.open(self.conv.fork()).agency
+        self.assertEqual(whole.snapshot(), self.conv.agency.snapshot())
+        early = self.open(self.conv.fork(up_to_turn=1)).agency
+        self.assertEqual(early.open_decisions(), [])
+        # Arguing in the fork leaves the original's decision alone.
+        fork = self.open(self.conv.fork())
+        self.model.replies = [detect(revisits=[1]), {"arguments": [argue(1, "Alex", 0, True)]}]
+        self.say("It'll clear up, I checked.", conv=fork)
+        self.assertEqual(fork.agency.open_decisions(), [])           # Alex won over: settled
+        self.assertEqual(len(self.conv.agency.open_decisions()), 1)  # the original still waits
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ Run from the project root:
 | `python tools/live/live_walk_ons.py` | Walk-ons get roles and names, can be reached again, and use plot hooks |
 | `python tools/live/live_memory.py` | Memories at scene ends, who knows them, and each character's memory block |
 | `python tools/live/replay_memory.py --work DIR` | The first scene of a `live_memory.py` run, extracted again N times |
+| `python tools/live/live_agency.py [--runs N]` | Decisions: a routine request, a real proposal and starting positions, a bare push, arguments that fit each card's `persuaded_by`, and a hard line pushed twice |
+| `python tools/live/live_long_play.py` | A 38-turn Pitch Rivals story over six competition scenes (the sprint leaderboard, a pair-graded game, the split armband, the Volta video, the away-trip room) with `/debug` on, then `/decisions`, `/relationships`, `/memories` and `/evolve` (shown, never accepted). About 20 minutes |
 | `python tools/live/live_warming_up.py` | Maddie and Bonnie warming up over four scenes, then `/evolve`, `/add` for this playthrough, a card edit with `/reload`, and `/bake playthrough`, with their feelings for each other after every step |
 
 Replays are the cheap way to check a prompt change: rerun only the model call that changed, several times, instead of the whole story.

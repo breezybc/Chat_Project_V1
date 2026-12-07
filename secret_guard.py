@@ -23,6 +23,12 @@ body. A fact is about whoever its text names with "'s" ("Bonnie's right
 ankle"), and from them "my ankle" is the secret itself. Narration is never
 checked: an outward sign (a wince, a glance at someone's tape) is how a
 secret is meant to show.
+
+Someone who isn't in on a fact can still give it away, having seen the
+signs in narration: they're checked too, but only with its owner in the
+scene and only when the sentence aims a key at the owner ("your ankle",
+"that ankle", "Bonnie's ankle"). Ankle talk with Bonnie elsewhere, or about
+their own body, is left alone.
 """
 
 import re
@@ -58,6 +64,28 @@ def _gives_away(sentence, speaker, fact):
         for match in _pattern(key).finditer(sentence):
             before = [w.strip('"“”*,').casefold() for w in sentence[:match.start()].split()[-2:]]
             if owner or "my" not in before:
+                return True
+    return False
+
+
+_POINTING = {"your", "her", "his", "their", "that", "those"}
+
+
+def _owner(fact):
+    """Whoever the fact is about: the first name with "'s" in its text."""
+    match = re.search(r"\b([A-Z][\w-]*)['’]s\b", fact["text"])
+    return match.group(1) if match else None
+
+
+def _points_at(sentence, fact, owner):
+    """For someone not in on a fact: whether `sentence` aims one of its keys
+    at the owner ("your ankle", "that ankle", "Bonnie's ankle"), as in the
+    Dec 6 run where Maddie, who no longer starts out knowing, mocked
+    Bonnie's ankle in front of the team three times."""
+    for key in fact["keys"]:
+        for match in _pattern(key).finditer(sentence):
+            before = [w.strip('"“”*,').casefold() for w in sentence[:match.start()].split()[-2:]]
+            if _POINTING & set(before) or re.search(rf"(?<!\w){re.escape(owner)}(?!\w)", sentence):
                 return True
     return False
 
@@ -104,8 +132,11 @@ def find_leaks(segments, speaker, facts, present, earlier=(), memories=()):
     `memories` the thread's memories. Returns [(sentence, fact text,
     [people who don't know])]."""
     leaks, flagged = [], set()
-    for fact in guarded(facts):
-        if speaker not in fact["known_by"]:
+    # Facts the speaker knows first: a slip is reported against their own.
+    for fact in sorted(guarded(facts), key=lambda fact: speaker not in fact["known_by"]):
+        knows = speaker in fact["known_by"]
+        owner = _owner(fact)
+        if not knows and (owner is None or owner == speaker or owner not in present):
             continue
         unaware = [
             person for person in present
@@ -114,7 +145,8 @@ def find_leaks(segments, speaker, facts, present, earlier=(), memories=()):
         if not unaware or _said_by_others(fact, speaker, earlier):
             continue
         for sentence in dialogue_sentences(segments):
-            if sentence not in flagged and _gives_away(sentence, speaker, fact):
+            hit = _gives_away(sentence, speaker, fact) if knows else _points_at(sentence, fact, owner)
+            if sentence not in flagged and hit:
                 flagged.add(sentence)
                 leaks.append((sentence, fact["text"], unaware))
     return leaks

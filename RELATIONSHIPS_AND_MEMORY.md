@@ -175,8 +175,26 @@ Each pair keeps its **last two reasons**, for example "Maddie covered for her in
 - **Days:** a "day" for the caps is a time skip or 40 messages, whichever comes first.
 - **Tension** has no per-day cap. With the ±25 cap, "tense" (30 or more) was unreachable in one scene, because tension starts at 0. It fades instead.
 - **The liking cap** uses familiarity from before the event, and never lowers a value the card set above it.
-- **Event names:** the catalog has 22 types. `praised_sincerely` is `praised` and `flirted_with` is `flirted`. Added: `impressed`, `teased_playfully`, `threatened`. The partner-tension side effect of flirting isn't built.
-- **Witnesses** are the AI characters present at the scene's location; the model doesn't list them. Hearsay ("told about it later") needs memory and comes with section 3.
+- **Event names (simplified Dec 6, evening):** the catalog went from 22 types to 12, built around a team that competes. With 22, the 9B model picked near-misses ("Eric asked Bonnie to apologize" became `kept_promise`, twice). Older names the model still returns are mapped onto the new ones, and `kept_promise` is dropped: promises are settled by memory, with evidence (below).
+
+  | Event | Effect on the target's view of the actor (matters 1) |
+  |---|---|
+  | `helped` (was also `defended`, `kept_secret`) | trust +8, warmth +6 |
+  | `praised` | warmth +6, respect +3 |
+  | `impressed` | respect +8 |
+  | `teamed_up` (both views change) | warmth +5, respect +4 |
+  | `beat_fairly` | respect +6, tension +6 |
+  | `opened_up` (was `shared_vulnerable`) | warmth +8, trust +6, familiarity +5 |
+  | `teased` | warmth +3, familiarity +2 |
+  | `flirted` | attraction +8, familiarity +2 |
+  | `apologized` | tension −20, trust +3 |
+  | `mocked` (was also `insulted`, `threatened`; `humiliated_publicly` is `mocked` at matters 2) | warmth −5, tension +8 |
+  | `rejected` (was also `excluded`) | warmth −6, tension +6 |
+  | `betrayed` (was `broke_promise`, `lied_caught`, `betrayed_confidence`, `cheated`, `sabotaged`) | trust −15, warmth −6, tension +12 |
+
+  At most 4 events per batch. A request, order, suggestion, question or stated number is not an event, and an event whose own reason reads as a request ("Eric told Bonnie to apologize") is dropped. The partner-tension side effect of flirting isn't built.
+- **Witnesses** are the AI characters present at the scene's location; the model doesn't list them. They react only to a public event that matters 2: a passing jab doesn't move the whole room. Hearsay ("told about it later") needs memory and comes with section 3.
+- **Promises:** when memory settles an open promise as kept or broken, it must quote evidence from the scene's messages that bears on the promise; without it the promise stays open. A settled promise changes each AI promisee's view of the promiser: kept trust +10; broken trust −12, warmth −4.
 - **Reasons** are stored as text with the day, without a message id; the snapshot itself is per message.
 - **Persuasion:** "dug_in" (a proposer keeps pushing after a firm no) adds tension.
 - **The events call** sees the batch's new messages plus the 4 messages before them, for context only.

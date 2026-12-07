@@ -52,7 +52,8 @@ stories/locked_box/
       - anything in narration: an outward sign, such as a wince or a glance at the tape, is how a secret should show;
       - "my ankle" from someone the fact isn't about, since they mean their own body.
     - A fact is about whoever its text names with "'s" ("**Bonnie's** right ankle"). From that person, "my ankle" in public is the secret itself, and is caught.
-    - To guard what a character has only *noticed*, give them a short private fact of their own with the same keys. Pitch Rivals does this for Maddie and Malik, who have each noticed Bonnie's ankle.
+    - To guard what a character has only *noticed*, give them a short private fact of their own with the same keys. Use this sparingly: every card and fact that carries a detail makes the model use it more. Pitch Rivals did this for Maddie and Malik with Bonnie's ankle, and the ankle took over scenes and got attached to the wrong person. Now only Bonnie carries it. Anyone who learns it in play is tracked by memory.
+    - A memory touching a private fact that nobody said out loud (a wince shown in narration) is known only by the people already in on it, plus the user if their own lines mention it.
 - **agency** (default `true`) lets characters accept, negotiate or refuse what you propose. Set it to `false` to treat your narration as fact for everyone, as before.
 - **memory** (default `true`): when a scene ends, the story writes down what happened and who saw it, and each character's prompt gets the memories they know. Set it to `false` to turn it off. `/memories` shows what's stored.
 - **relationships** (optional): `track` (default `true`) turns relationship tracking on. `pace` is `slow`, `normal` (the default) or `fast`, and sets how quickly feelings move. See [Relationships that change](#relationships-that-change).
@@ -115,7 +116,8 @@ A walk-on gets one or two lines, so every line has to carry something. Write rol
   - no main character's pet phrases.
 - **Hooks are where the plot moves.** Each hook is one piece of news or a rumor that creates pressure without resolving anything:
   - something coming ("a scout at the Duke game");
-  - something being watched ("Coach asked for every injury log");
+  - something being watched or scored ("Coach is grading the two captains as a pair on Friday");
+  - something that forces rivals to work together ("Volta will only use takes where both of them land the trick"). In a relationship story these drive the most change, because they create events like `teamed_up` and `beat_fairly`;
   - something odd ("Malik took a call in the parking lot").
   
   Make each one concrete, with a name, a place or a time, so the main characters have something to react to and argue about. Keep hooks consistent with `plot.fixed_facts`.
@@ -332,6 +334,7 @@ Each example file is one turn by one character, written exactly the way you want
 
 ```
 ---
+speaker: Taylor
 focus: action
 intensity: high
 context: A tall bookshelf starts to topple toward the group.
@@ -342,6 +345,7 @@ context: A tall bookshelf starts to topple toward the group.
 
 - **focus** is `dialogue`, `action` or `mixed`, and **intensity** is `low`, `medium` or `high`. The router rates every moment with these same labels, and the app shows the character the one example that matches best, so give each kind of moment you care about an example.
 - **context** is one line saying what happened just before.
+- **speaker** (optional) is the character whose voice the example shows. A character is shown their own examples first, then ones with no speaker, and another character's only if there's nothing else, because a small model copies the voice it's shown: Bonnie's "babe" and "literally" would leak into Maddie's lines. With a speaker on every example, give each character one example per focus (dialogue, action, mixed). Pitch Rivals does this with three each, at different intensities.
 - Use `*asterisks*` for narration and quotation marks for speech, in the story's tense.
 - Keep each example the length you want that kind of turn to be. The model copies length as much as it copies style.
 - Write original text. Don't paste passages from published books, especially into a public repository.
@@ -352,8 +356,16 @@ context: A tall bookshelf starts to topple toward the group.
 2. Edit `style.md` or an example (or add one).
 3. Type `/reload`, then `/retry`. The same moment is regenerated with the new style.
 
-`/debug` shows how the router rated the moment, and so which example was used. `/length` forces a tier when you want to test a specific example.
+`/debug` shows how the router rated the moment and which example each character was given (`[example for Maddie: maddie_trivia_scoresheet]`). `/length` forces a tier when you want to test a specific example.
 
 ## Checking a pack
 
 If a pack has a problem (invalid JSON, no user character, an unknown focus), the app says which file and what's wrong when it starts or reloads, and keeps loading the other packs.
+
+A key the loader doesn't know, in `story.json`, a card, a card's `relationships` entry or an example's header, is ignored with a warning that guesses what you meant:
+
+```
+[Story pack warning (Pitch Rivals): maddie.json: unknown key 'goal' is ignored. Did you mean 'goals'?]
+```
+
+Keys starting with `_` (`"_comment": "..."`) are treated as comments and never warned about.

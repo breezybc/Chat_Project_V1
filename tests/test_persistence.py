@@ -38,7 +38,10 @@ class FakeModels:
         self.turn_prompts = []         # (system prompt, turn prompt, num_predict)
         self.relationship_events = []  # one list of events per relationship call
         self.relationship_prompts = []
+        self.outcome_events = []       # one list per outcomes call (user narration naming the cast)
+        self.outcome_prompts = []
         self.memory_replies = []       # one dict per memory call (extraction or summary)
+        self.scripted = {}             # name -> lines a character says next, one per turn
         self.memory_prompts = []       # (system prompt, prompt)
 
     def memory(self, system_prompt, user_prompt):
@@ -55,6 +58,11 @@ class FakeModels:
         events = self.relationship_events.pop(0) if self.relationship_events else []
         return json.dumps({"events": events})
 
+    def outcomes(self, system_prompt, user_prompt):
+        self.outcome_prompts.append(user_prompt)
+        events = self.outcome_events.pop(0) if self.outcome_events else []
+        return json.dumps({"events": events})
+
     def router(self, system_prompt, user_prompt):
         self.router_prompts.append(system_prompt)
         entry = self.route_queue.pop(0) if self.route_queue else "END"
@@ -68,6 +76,8 @@ class FakeModels:
         if self.fail_on_reply and self.fail_on_reply[1] == self.replies:
             raise self.fail_on_reply[0]
         name = re.search(r"Write (\w+)'s next turn", conversation_prompt).group(1)
+        if self.scripted.get(name):
+            return f'*{name} nods.* {self.scripted[name].pop(0)}'
         return f'*{name} nods.* "Reply {self.replies}."'
 
     def scene(self, system_prompt, user_prompt):
@@ -87,6 +97,7 @@ class EngineTestCase(unittest.TestCase):
             mock.patch.object(scene_manager, "generate_scene_update", self.models.scene),
             mock.patch.object(agency_module, "generate_agency_response", self.models.agency),
             mock.patch.object(conversation_module, "generate_relationship_response", self.models.relationships),
+            mock.patch.object(conversation_module, "generate_outcome_response", self.models.outcomes),
             mock.patch.object(conversation_module, "generate_memory_response", self.models.memory),
         ]
         for patch in patches:

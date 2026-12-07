@@ -4,12 +4,12 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 
 This file covers where things stand, what's wrong, and what's next. The detailed history of each phase, with the live test results behind each decision, is in [BUILD_LOG.md](BUILD_LOG.md).
 
-*Last updated Dec 6. 289 offline tests pass.*
+*Last updated Dec 6. 427 offline tests pass.*
 
 ## Contents
 1. [Status at a glance](#status-at-a-glance)
 2. [Known errors and problems](#known-errors-and-problems)
-3. [Open tasks, in order](#open-tasks-in-order)
+3. [Open tasks, most urgent first](#open-tasks-most-urgent-first)
 4. [Hardware and context size](#hardware-and-context-size)
 5. [What's built](#whats-built)
 6. [Later phases](#later-phases)
@@ -22,7 +22,7 @@ This file covers where things stand, what's wrong, and what's next. The detailed
 | 0 | Groundwork: tests, `.gitignore`, requirements | ✅ Built |
 | 1 | SQLite persistence, `/undo`, `/retry`, `/fork`, an engine separate from the terminal front end | ✅ Built |
 | 2 | Story packs, motives, style examples, the narrator, momentum, reply length | ✅ Built |
-| 3 | Character agency and persuasion, echo guard, reply clean-up, private fixed facts | ✅ Built. Three small pack-loader items open (tasks 4–5) |
+| 3 | Character agency and persuasion, echo guard, reply clean-up, private fixed facts | ✅ Built, with a live agency check (`tools/live/live_agency.py`) |
 | 4.1 | Context budget, now at 32k | ✅ Built |
 | 4.2 | Relationship state, including persuasion → trust | ✅ Built |
 | 4.3 | Memory | ✅ Built |
@@ -38,17 +38,13 @@ This file covers where things stand, what's wrong, and what's next. The detailed
 Things that are wrong today, or that work worse than they should. Each points to the task that fixes it.
 
 ### Setup and repository
-1. **The GitHub repo can't run the current app.**
-   - `pitch_rivals/` sits at the repo root instead of under `stories/`.
-   - Most files from Dec 5–6 were never uploaded. That includes `memory.py`, `relationships.py`, `card_edits.py`, `character_arcs.py`, `walk_ons.py`, `echo_guard.py`, `length_profiles.py`, `reply_cleanup.py`, `text_utils.py`, `context_budget.py`, `tools/live/` and most tests.
-   - `__pycache__/`, the deleted `character.py` and the old `characters/` folder are still on GitHub.
-   - A fresh clone fails. → Task 1.
-2. **Two local copies.** `C:\GitHub\Chat_Project_V1` is current. `C:\Users\ericr\OneDrive\Documents\GitHub\Chat_Project_V1` is an older clone with no memory system, and it's easy to edit the wrong one by mistake. → Task 1.
+1. ~~**The GitHub repo can't run the current app.**~~ **Fixed Dec 6, apart from the push.** You uploaded the current files. The `__pycache__` folders are deleted, and a commit (4984506) is waiting to be pushed from GitHub Desktop. Work since then isn't committed yet.
+2. ~~**Two local copies.**~~ **Fixed Dec 6.** The old OneDrive copy's files are in the Recycle Bin. The empty folder couldn't be removed while it was open in another program; delete it after closing VS Code or this session.
 
 ### Performance and limits
 3. **The model doesn't fully fit on the GPU.**
    - Since task 2, the context is 32k and 19% of the model sits on the CPU.
-   - Your other apps use about 1.4 GB of the 8 GB of VRAM before the model loads.
+   - Your other apps use about 1.4 GB of the 8 GB of VRAM before the model loads. Rechecked Dec 6 evening: 1.64 GB, still 19% on the CPU at about 26 tokens a second. About 0.5 GB more would need to be freed for the model to fit.
    - Generation runs at about 25 tokens a second. It would be faster fully on the GPU.
    - → Task 2's optional VRAM step. See [Hardware and context size](#hardware-and-context-size).
 4. ~~**The card-size limit contradicts itself.**~~ **Fixed Dec 6 (task 3).**
@@ -56,25 +52,29 @@ Things that are wrong today, or that work worse than they should. Each points to
    - `card_size` counts the text the model reads, not the JSON.
 
 ### Story packs
-5. **Pitch Rivals has no style examples.** The pack has no `examples/` folder, so its scenes run with no sample turn: no voice, pacing or refusal to imitate. Locked Box has four. → Task 4.
-6. **Unknown keys in a pack disappear silently.** A typo like `"goal"` instead of `"goals"`, or a field the loader doesn't know, is dropped without a warning. → Task 5.
+5. ~~**Pitch Rivals has no style examples.**~~ **Fixed Dec 6.** Nine examples, three per main character, covering every focus and intensity. `/debug` shows which one is used.
+6. ~~**Unknown keys in a pack disappear silently.**~~ **Fixed Dec 6.** The loader warns about unknown keys and suggests the closest known one ("did you mean goals?").
 
 ### Model behaviour, seen in live runs
 7. **Priya brushes people off.**
    - Originally she opened with "Not now" in about half her answers, even after a prompt rule asking for real answers.
    - Live at 32k on Dec 6: 2 of 2 answers in the first run, then 0 of 5 in the next two runs.
-   - Better, but keep watching. → Task 8.
-8. **Eric's reactions written with a pronoun slip through.**
-   - Reply clean-up catches "Eric flinches", but not "his face reddens".
-   - A line written for another character with no speech tag isn't caught either.
-   - → Task 8.
-9. **Promise extraction invents promises.**
+   - **Improved Dec 6:** a rule that her first sentence answers, more answer-shaped voice lines, and the router now always gives a line opened with "Priya, …" to Priya. The long run: 3 of 4 answered. Keep watching.
+8. ~~**Eric's reactions written with a pronoun slip through.**~~ **Fixed Dec 6.** "His face reddens" is caught when "his" can only mean Eric: he's the only man present, or the sentence before is about him.
+9. **Promise extraction invents promises.** *Improved Dec 6.*
    - Malik's "I'm just here to ensure she doesn't limp" became a promise in 4 of 6 replays. A rule was added.
    - Live at 32k on Dec 6, the first run recorded a promise nobody made: "Maddie promised Eric she would cover his shift on Saturday".
-   - The second run was close to what she said.
-   - → Task 8.
-10. **Characters sometimes mix up whose fact is whose.** Maddie once called Bonnie's ankle her own. Memory and private facts should help, but this hasn't been rechecked since they were built. → Task 7.
-11. **Small relationship events get missed,** such as a quick dig. Missing an event is the safer failure, so it's low priority.
+   - **Fixed Dec 6:** a promise's key words must appear in what that person said, and a note that doesn't say anyone promised, or says they refused, is stored as an event. ("Maddie refused Eric's request to cover his shift" had been a promise, then "broken".)
+   - ~~**Still open:** real promises get marked broken with no reason.~~ **Fixed Dec 6 evening:** settling a promise now needs "evidence", words from the scene's messages that bear on the promise; without it the promise stays open. A settled promise moves the promisee's trust (kept +10; broken −12 and warmth −4).
+10. **Characters sometimes mix up whose fact is whose.** *Dec 6 evening: treated as a story-pack problem, not a code one; see task 8d.* *Rechecked Dec 6: still happens.* Maddie: "less exciting than my ankles", "I'm done hiding my ankles", and "wrapping her own ankle". Memory recorded "Bonnie's left ankle" (it's her right). The secret guard lets "my ankle" through on purpose. A fix needs the meaning checked, not just the words: either a model check or a clean-up rule for "my/her own" plus an injury word from someone else's private fact. → Task 8.
+11. **Relationship labels are the least reliable call.** *Re-rated Dec 6: worse than "small events get missed".*
+    - Missed events (a quick dig) are the safe failure.
+    - **Wrong labels are not.** In the Dec 6 runs:
+      - Eric's neutral lines were labelled "mocked": offering to log her injury, reading out her sprint numbers.
+      - "Eric asked Bonnie to apologize" became kept_promise (+12 trust).
+      - "Bonnie leaned on Malik" became defended (+20 trust and warmth from Malik, and +10 from Maddie as a witness).
+    - Because a witness takes half the effect, one wrong positive label moves three relationships.
+    - **Improved Dec 6 evening (task 8c):** 12 event types instead of 22, witnesses react only to public events that matter 2, `kept_promise` is gone (memory settles promises), and an event whose own reason is a request is dropped. Replays: "Eric asked Bonnie to apologize" now gives only "Bonnie apologized to Maddie" (was kept_promise; then "Eric helped Bonnie" 10 of 10 until the request check).
 12. **qwen3.5 once put a Chinese token in English narration** ("a指尖"). Seen once. If it recurs, reply clean-up could flag non-Latin characters in English stories.
 13. **Maddie raises Bonnie's ankle in public.** *Much better since Dec 6; see task 8b.*
     - This happened in 3 of 3 supporting-cast runs on Dec 6, in front of the team and the cameras:
@@ -83,18 +83,12 @@ Things that are wrong today, or that work worse than they should. Each points to
       - "where the cameras don't see you taping that ankle".
     - Rewording her secret ("keeps it to herself, digs included") didn't stop it.
     - Card wording can't hold a secret against a 9B model's urge to use it in trash talk. → Task 8b.
-14. **Memories credit people who weren't there.**
-    - In both memory runs, Malik "knows" a promise Maddie made in the locker room, although he wasn't there.
-    - The scene tracker counts anyone without a recorded location as present, so the knowers include them.
-    - → Task 8.
-15. **Token limits cut replies.**
-    - The router hit its 400-token output limit once in six runs, forcing a retry. Its "reason" field runs long.
-    - One of Maddie's replies hit its limit and repeated its speech tag ("Maddie says … Maddie replies").
-    - → Task 8.
-16. **Walk-ons regressed in one run.**
-    - Eric's question to the freshman got narration but no spoken line.
-    - "The defender from earlier" was refused: the router ended the batch, saying walk-ons aren't AI characters.
-    - The Dec 6 run before this one got both right. → Task 8.
+14. ~~**Memories credit people who weren't there.**~~ **Fixed Dec 6.** Someone with no recorded location counts as present for memory only if they spoke or were named in the scene. Most wrong knowers in the first long run came from Eric being left behind by scene headers (error 27), now fixed too.
+15. ~~**Token limits cut replies.**~~ **Fixed Dec 6.** The router's reason is capped at one short sentence, and a reply cut off by its limit is trimmed at its last complete sentence. A router reply cut off mid-JSON is salvaged when it names a speaker.
+16. **Walk-ons regressed in one run.** *Mostly fixed; rechecked Dec 6 with 3 runs.*
+    - "The defender from earlier" was reached again in 3 of 3.
+    - ~~1 of 9 walk-on turns lost its only spoken line.~~ **Fixed Dec 6 evening.** The cause wasn't her own name: the line was tagged "she says" right after narration about Eric, and the voice check took "she" for Eric. It now checks the pronoun fits (Eric is "he").
+    - ~~One `/continue` made a second freshman instead of reusing the first.~~ **Fixed Dec 6 evening:** a walk-on of the same role who already spoke since your last message comes back instead.
 17. ~~**The narrator guessed side characters' genders.**~~ **Fixed Dec 6.** It had called Coach Elena Reyes "his".
     - Supporting-cast entries and walk-on roles now have an optional `pronouns` field. It appears in the cast list and when the narrator speaks for them.
     - Pitch Rivals: Coach, Priya and Dana are she/her and Sam is he/him. Teammates and freshmen are she/her, and student trainers and football players he/him. The camera operator and student fan roles have mixed name pools, so they're left blank.
@@ -122,14 +116,14 @@ Things that are wrong today, or that work worse than they should. Each points to
       - Quoted speech inside a beat, and all dialogue, is left alone.
     - **Live check (3 runs, 34 character messages):** one first-person beat, rewritten cleanly ("Maddie glares at Malik, then tosses her phone into her bag so he can't see her checking her step count."). None left in saved narration.
     - **Limits:** a reply with no quotes and no asterisks at all is still left alone (there's no telling speech from narration). In a past-tense story, a present-tense verb after "I" isn't changed.
-23. **`/evolve` builds on mix-ups and on single scenes.**
+23. ~~**`/evolve` builds on mix-ups and on single scenes.**~~ **Fixed Dec 6.** A suggestion naming a private fact the character doesn't know is rejected. One touching a private fact, or resting on a single message, is shown with a "? check" caution, and the default answer becomes (r)eject. Live: every ankle-related suggestion carried the caution. The original report:
     - In the warming-up run, it proposed Bonnie "refuses to let Maddie win a point unless Maddie apologizes for the ankle incident". That came from one trivia-night line, which was itself a hamstring-for-ankle mix-up (error 10).
     - It also proposed adding "even if her ankle is bad" to Bonnie's goal, one more ankle mention in her card.
     - You review every suggestion, so rejecting these works today.
     - → Task 8: have `/evolve` mark a suggestion that rests on a single message, and check whose injury or fact a suggestion names.
-24. **The scene tracker misses moves written as time skips.**
+24. ~~**The scene tracker misses moves written as time skips.**~~ **Fixed Dec 6** (with error 27).
     - "*Next morning, a Breakaway camera finds the two of them stretching…*" left everyone at The Rat, and Dana's beat was set there.
-    - → Task 11 (places), or a scene-extraction rule for "next morning"/"later" plus a new activity.
+    - Now a scene header that moves the clock ("next morning", "that evening", "later") puts anyone it doesn't place somewhere unknown, which counts as present.
 25. ~~**A voiced side character's line can lose its quote but keep its tag.**~~ **Fixed Dec 6.**
     - Seen once in the error-22 check: the narrator, speaking for Coach Reyes, ended a turn with a bare "Coach Reyes says.". The saved message had no speech at all.
     - **Cause:** two steps together.
@@ -141,14 +135,25 @@ Things that are wrong today, or that work worse than they should. Each points to
       - A last sweep drops any tag left with nothing to tag.
       - Tests in `tests/test_reply_cleanup.py` and `tests/test_voice_and_echo.py`.
 
+**Found in the task 7 live check, Dec 6 evening** (details in BUILD_LOG.md, "Task 7: long live check"):
+
+26. ~~**Spoken invitations moved people.**~~ **Fixed Dec 6.** "Come with me to the bonfire at Crandon Park", with no narration, sent Bonnie and Maddie there while Eric stayed. Only narration can place anyone now, enforced in code. A message with no narration skips the scene call, and a new place must be named in the narration.
+27. ~~**Scene headers left Eric behind.**~~ **Fixed Dec 6.** This was the biggest problem found: about 20 of 36 turns in the first long run got no reply. "*That evening at The Rat… Bonnie and Malik arrive*" moved them, not Eric, so everyone he spoke to was "elsewhere". Now a message that opens with a scene header puts Eric there. The second run: every turn answered.
+28. ~~**Decisions swallowed new requests and pushed everyone.**~~ **Fixed Dec 6.**
+    - While one decision was open, every message counted as a push on it, for every character in it: +8 tension per message.
+    - A new request ("apologize to Maddie") was filed under the old one.
+    - Now a message that names someone pushes only them, and a proposal with a different subject is a new decision. Skipping training or breaking curfew now counts as significant, not routine.
+29. ~~**The person spoken to by name didn't always answer.**~~ **Fixed Dec 6.** "Priya, …" got Coach, "Coach, …" ended the batch, and "Bonnie, …" got Maddie and Malik. Now the first pick after a line opened with someone's name is that person.
+30. ~~**Echoes from further back, and a quote cut to bare words.**~~ **Fixed Dec 6.**
+    - A reply repeated word for word from ten messages back got past the 8-message window. The speaker's own last 4 replies are now always checked.
+    - An echo cut that took both ends of a quote left `To Carter?` without its quote marks.
+31. **One motif takes over a scene.** *Improved Dec 6 evening (task 8c): an "OVERUSED LATELY" note in the prompt; the leak path below is fixed.* In the long run, "glitter", "the click" and "spreadsheet" came back in almost every reply, and Maddie picked up Bonnie's "babe". The echo guard only catches repeated sentences, not repeated ideas.
+    - The ankle in particular became a public running joke once Bonnie's own narration showed her taped ankle. The actual path: memory turned that narration into "Bonnie has a stiff right ankle", known by everyone present, so the secret guard took everyone for an insider. **Fixed:** a memory touching a private fact nobody said out loud keeps only the people already in on it (and Eric if his own lines mention it).
+
 ### Untested
-18. **Some of the newest work hasn't been played live:**
-    - `/evolve` suggestions with memories and the anchor card;
-    - private fixed facts (does the narrator keep them quiet?);
-    - Dec 6's persuasion fixes.
-    The 32k context and the richer cards *have* been run live (see task 7). → Task 7.
-19. **Decisions have no tests for scene freezing, `/retry` or `/fork`.** The lost `tests/test_agency.py` covered them. The rewrite covers the arithmetic, persuasion and undo only. → Task 6.
-20. **The live agency check is missing.** `tests/live_agency_battery.py` (proposal detection, positions, a persuasion sequence) was on the other computer. → Task 6.
+18. **Persuasion outcomes haven't been seen live.** `/evolve` with memories and private facts were played in the Dec 6 long run (see task 7). In `live_agency.py`, the significant proposal was refused and "dug in" worked, but no argument won anyone over, so convinced, reluctant and pressured are covered only by offline tests. A scene built around a softer proposal, aimed at Malik (easygoing), would show them.
+19. ~~**Decisions have no tests for scene freezing, `/retry` or `/fork`.**~~ **Fixed Dec 6** (`tests/test_agency.py`, DecisionEngineTests).
+20. ~~**The live agency check is missing.**~~ **Fixed Dec 6:** `tools/live/live_agency.py`.
 
 ### Fixed during the Dec 6 live runs
 - **The echo guard missed trimmed copies.** Maddie said "Two smoothies you owe me now," from her new voice line "That's two smoothies you owe me now."
@@ -156,16 +161,80 @@ Things that are wrong today, or that work worse than they should. Each points to
   - Both are fixed, with tests.
 - **The live memory script narrated Bonnie's *left* ankle,** contradicting the story (it's her right). Fixed in `tools/live/live_memory.py`.
 
-## Open tasks, in order
+## Open tasks, most urgent first
 
-Each task says what "done" looks like.
+Each task says what "done" looks like. Task numbers are kept as they were, since BUILD_LOG.md and the error list refer to them.
 
-### 1. Sync GitHub and retire the old copy
+**Most urgent first:**
+1. **Commit and push** (task 1). Nothing has been committed since 4984506.
+2. **Finish the rivalry checks** (task 8d, "Left"): the guard's "her ankle" gap, coach and sponsor setups read as Eric's proposals, and the share of competition events.
+3. **See persuasion succeed live** (error 18): a scene with a softer proposal aimed at Malik, to reach convinced, reluctant and pressured.
+4. **Character details on demand** (task 9).
+5. **Character state and initiative** (task 10).
+6. **Places** (task 11).
+7. **The rest of the supporting cast** (task 12).
+8. **Optional:** free about 0.5 GB of VRAM so the model fits on the GPU (task 2, step 4).
+
+Keep watching: Priya's brush-offs (error 7) and whose fact is whose (error 10).
+
+### 1. Commit, push and retire the old copy (only this is left; the rest ✅ Dec 6)
+**Left:** commit the work since 4984506 (tasks 8b–8d, the outcomes call, the long-play rewrite), push from GitHub Desktop, and delete the empty OneDrive folder once nothing has it open.
+
+Done Dec 6:
 - **Move** `pitch_rivals/` to `stories/pitch_rivals/`.
 - **Upload** every file listed in error 1.
 - **Delete** `__pycache__/`, `character.py` and the old `characters/` folder.
 - **Retire the old copy:** archive or delete the OneDrive clone, or re-clone it from GitHub.
 - **Done when:** a fresh clone runs `main.py` and the test suite passes.
+
+### 8d. Make Pitch Rivals about the rivalry, not the ankle (applied Dec 6; three checks left)
+**Left:**
+- **The secret guard misses "her ankle".** Malik said "too lit for a close-up of her ankle" in run 6. Add "her" to the pointing words, but only when the fact's owner is the one being talked about.
+- **Setups still read as Eric's proposals.** The armband swap and the Volta shoot were refused as significant proposals (2 refusals, down from 4). Both are decisions made by Coach or a sponsor that Eric only passed on.
+- **Competition events are 4 of 11.** The rest are mostly teasing, the rivalry's banter. "Most are competition ones" is only nearly met.
+
+**Live results:**
+- **Run 4 (36 turns, old script):** the ankle is down to 0.36 mentions a turn, and Malik never raised it. Maddie mixed it up once and mocked it publicly three times. Since then the secret guard also checks people not in on a fact when they aim it at its owner.
+- **Run 6 (38 turns, rewritten script, Dec 6 night):** six competition scenes. A new outcomes call reads the user's narration, so plays like "Bonnie's cross finds Maddie" become `teamed_up` or `beat_fairly`.
+  - Events: 3 teased, 3 teamed_up, 2 mocked, 1 beat_fairly, 1 rejected, 1 praised. Mocked fell from 11 to 2.
+  - Bonnie and Maddie warmed through the matches: warmth −40 to about −22 and −25.
+  - The ankle came up only with Bonnie present, apart from the Malik line above.
+
+The story's goal is the relationships as the characters compete and try to perform. The ankle was in Bonnie's, Maddie's and Malik's cards, three private facts with the same keys, and a walk-on hook ("every player's injury log"). For a 9B model, the word that appears most gets used most, and gets attached to whoever is speaking (error 10).
+- **Kept one ankle fact, Bonnie's.** ✅ Maddie's and Malik's "noticed" facts are gone. Maddie's ankle secret became a competition one (she rates Bonnie as the best she's played with, and keeps a notebook on her from film). Malik's ankle note and "watched her limp" knowledge became "comes to her games" and "their best stretches came when Coach played them on the same side". The student trainer walk-on no longer "sees who limps". If anyone learns about the ankle in play, memory and the secret guard handle it. The author notes say how each would act then.
+- **Swapped the injury-log hook** ✅ for five competition hooks: the split captain's armband for the home opener, the GPS sprint leaderboard (tied), Friday's pair-graded small-sided game, an FSU captain's podcast jab at both, and a joint Volta skills video. 12 hooks in all.
+- **Done when:** in a long play, the ankle comes up only around Bonnie, and most relationship events are competition ones (`beat_fairly`, `impressed`, `teamed_up`).
+
+### 9. Character details on demand (new)
+The way to give characters much more description without overloading a 9B model.
+- **What it is:** an optional card field of short facts, each with trigger words:
+  ```json
+  "details": [{"when": ["ballet", "dance"], "text": "Did ballet until 14; still stretches like a dancer."}]
+  ```
+- **How it works:** a detail goes into the character's prompt only when its trigger words appear in the recent messages, the way task 11's places will work. So a card can hold pages of background, but each turn carries only what the scene touches.
+- **Size cap:** about 600 characters of details per turn.
+- **Done when:** offline tests cover matching and the cap, and a live check shows a detail coming up when its topic does.
+
+### 10. Phase 4.4: character state and initiative
+- **Character state:** each character's mood and its cause (fading over time), plus their current intention, stored in the per-message snapshot so `/undo` restores them.
+- **Initiative:** characters propose plans through the same decision check. Off-screen they can act alone, as a "Meanwhile…" beat or an off-screen scene, with a cap on solo actions. Hidden actions are known only to the characters who saw them.
+- **The automatic evolving system** (tentative), designed in [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md):
+  - a change ledger: noticed, then confirmed, then proposed at a milestone, then accepted;
+  - an optional `arc` card field limiting what can change;
+  - a `/changes <name>` command.
+
+### 11. Phase 4.5: places
+- **What it is:** a `places.json` per pack, as designed in [LORE_PLACES.md](LORE_PLACES.md).
+- **How it works:** the list of place names is always sent. The current place gets its full details, and places mentioned recently get a summary.
+- **Later:** a story calendar and an in-story clock.
+
+### 12. Phase 4.6: the rest of the supporting cast
+- **Step 6, relationships:** side characters become relationship *targets*. The main characters' views of Coach Reyes are tracked, but Coach's views aren't.
+- **Step 5, presence:** a light `extras` list per location, so the narrator knows who's actually around.
+- **Promotion:** suggest moving a walk-on who keeps coming back into `supporting_cast`.
+- **Flirting's side effect:** flirting with someone in a relationship adds tension for their partner. It's in the design but not built.
+
+**Done, kept for reference:**
 
 ### 2. Raise the context to 32k ✅ (Dec 6, except the optional step 4)
 See [Hardware and context size](#hardware-and-context-size) for the measurements.
@@ -204,24 +273,33 @@ See [Hardware and context size](#hardware-and-context-size) for the measurements
 - **Bonnie's Nursing major** now shows up in a goal (clinicals), a voice line and a knowledge clue about her own ankle.
 - **For larger amounts of detail, use task 9.**
 
-### 4. Write Pitch Rivals examples
+### 4. Write Pitch Rivals examples ✅ (Dec 6)
+Nine examples: for each of Bonnie, Maddie and Malik, one dialogue, one action and one mixed scene, at low, medium and high intensity between them. They include a refusal (Malik's "staff only"), a negotiation (Maddie's retest deal) and a high-stakes on-camera moment (Bonnie). None mentions the ankle or the agents. Live, `/debug` showed each speaker's own example chosen.
 - **Add `stories/pitch_rivals/examples/`.** Include an everyday scene, an action scene, a high-stakes scene, a refusal and a negotiation.
 - **Give each main character one example in their own voice,** once task 5's `speaker:` line exists.
 - **Done when:** `/debug` shows an example chosen for every focus and intensity.
 
-### 5. Pack-loader fixes
+### 5. Pack-loader fixes ✅ (Dec 6; tests in `tests/test_pack_loader.py`)
 - **Warn on unknown keys** in `story.json` and character cards.
 - **Add an optional `speaker:` line** to an example's front matter, and prefer the current speaker's example when choosing one.
 - **Done when:** both have offline tests, and a misspelt field shows a warning on `/reload`.
 
-### 6. Restore the agency checks
+### 6. Restore the agency checks ✅ (Dec 6)
+Offline: DecisionEngineTests in `tests/test_agency.py`. Live: `tools/live/live_agency.py`, which found error 28 and the routine-curfew rating on its first run. What's not yet seen live is in error 18.
 - **Add offline tests** for decisions:
   - scene freezing (characters who haven't agreed don't move);
   - `/retry` and `/fork` restoring open decisions.
 - **Rewrite the live agency battery** in `tools/live/`: proposal detection, starting positions, and a persuasion sequence with each outcome (convinced, reluctant, pressured, dug in).
 - **Do this before task 10 changes `agency.py`.**
 
-### 7. Live check of the Dec 6 work (partly done)
+### 7. Live check of the Dec 6 work ✅ (Dec 6 evening)
+**The 30–40 turn play is done:** two 36-turn runs of `tools/live/live_long_play.py`, plus the agency script and three walk-on runs. Results are in BUILD_LOG.md ("Task 7: long live check"). They found errors 26–31, and 26–30 are fixed. The answers to the questions below:
+- **`/evolve`:** earned and in voice, with cautions on everything touching the ankle.
+- **Private facts:** Malik's agent talks stayed hidden (the guard fired twice). The ankle leaked as a running joke (error 31).
+- **Persuasion:** "dug in" adds tension as it should. The winning outcomes weren't reached live (error 18).
+- **Error 10:** still happens. **Error 9:** better, with one gap left (promises marked broken).
+
+The earlier, partial check:
 **Done Dec 6, at 32k with the richer cards.** Eight runs of the `tools/live/` scripts, 7.3 minutes for the first five:
 - **Scene extraction:** 16 of 16 correct.
 - **Relationships:** labels right (Eric's praise of Maddie, Eric keeping Bonnie's secret). Calls took 0.9–2.4 seconds.
@@ -246,7 +324,7 @@ See [Hardware and context size](#hardware-and-context-size) for the measurements
   - Some of its suggestions built on mix-ups (error 23).
 - **How to make rivals friendlier over time:** play scenes where they have to cooperate, and run `/evolve` after the ones where it shows, rejecting anything unearned. Use `/add <name>: …` → (p)laythrough to write a turning point yourself. Edit the card only if every playthrough should start warmer.
 
-**Still to do:** play Pitch Rivals for 30–40 turns, with `/debug` on, and check:
+**Was still to do (done Dec 6 evening, above):** play Pitch Rivals for 30–40 turns, with `/debug` on, and check:
 - **`/evolve`:** are its suggestions earned, and in voice?
 - **Private facts:** does the narrator keep the ankle and the agent talks quiet, showing only outward signs?
 - **Persuasion:** are the trust changes right?
@@ -254,24 +332,33 @@ See [Hardware and context size](#hardware-and-context-size) for the measurements
 
 Record the results in BUILD_LOG.md.
 
-### 8. Fix the live-quality issues
-- **Priya's brush-offs (error 7):** try a voice-mode rule that her first sentence must answer the question, and add more answer-shaped `voice_lines`.
-- **Pronoun reactions (error 8):** extend the reply clean-up check to sentences where "he", "his" or "him" can only mean Eric (Eric is the only man present, or the sentence before is about Eric).
-- **Invented promises (error 9):** have validation check that a promise's key words appear in what that person actually said in the scene. Otherwise drop it.
-- **Absent knowers (error 14):** count only characters with a recorded location in the scene as present for memory, or have the extraction call confirm who was there.
-- **Token limits (error 15):**
-  - Cap the router's "reason" field at one short sentence.
-  - When a character reply is cut off by its limit, trim it at the last complete sentence instead of keeping the cut text.
-- **Walk-ons (error 16):** rerun `tools/live/live_walk_ons.py` 3 times. If "the defender from earlier" is refused again, add the router hint for returning walk-ons to the system prompt, not only the user prompt.
+### 8. Fix the live-quality issues (mostly done Dec 6)
+- ~~**Priya's brush-offs (error 7)**~~ ✅ improved Dec 6 (3 of 4 answered). Keep watching.
+- ~~**Pronoun reactions (error 8)**~~ ✅ Dec 6.
+- ~~**Invented promises (error 9)**~~ ✅ Dec 6: the key-word check, the refusal check, and evidence for kept or broken.
+- ~~**Absent knowers (error 14)**~~ ✅ Dec 6.
+- ~~**Token limits (error 15)**~~ ✅ Dec 6.
+- ~~**Walk-ons (error 16)**~~ ✅ Dec 6: returning walk-ons, the pronoun check, and reuse on `/continue`.
 - ~~**Side-character pronouns (error 17)**~~ ✅ Dec 6.
 - ~~**First-person narration (error 22)**~~ ✅ Dec 6.
+- ~~**`/evolve` quality (error 23)**~~ ✅ Dec 6.
 - ~~**Dangling voiced tag (error 25)**~~ ✅ Dec 6.
-- **`/evolve` quality (error 23):** mark a suggestion whose reason cites a single message. Reject one that credits someone else's injury or fact to the character (the injury words from the cards and private facts, matched against whose fact they are).
+- **Whose fact (error 10):** → task 8d. No new guard: it's a meaning problem, and the cause is how often the ankle appears in the prompts.
+
+### 8c. Relationship labels and motif loops ✅ (Dec 6 evening)
+The two biggest quality problems left after task 7 (errors 11 and 31). Built as below, except that witnesses react to any public event that matters 2 (not only negative ones), and promises get their evidence in memory rather than in the relationship call. Details in RELATIONSHIPS_AND_MEMORY.md and BUILD_LOG.md.
+- **Labels (error 11):**
+  - Witnesses take half only of negative public events, or only when "matters" is 2.
+  - Positive labels with a big effect (kept_promise, kept_secret, defended) need evidence: kept_promise only when an open promise in memory matches it.
+  - The prompt says a request, an order or a plain fact is not "mocked".
+  - Recheck with `tools/live/replay_events.py`.
+- **Motif loops (error 31):** give the character prompt a short "words this scene keeps using" list (the 3–4 content words repeated most in the last 8 messages) with an instruction not to reuse them. That's cheap and runs without a model call.
+- **The secret guard and narration:** a private fact shown only in its owner's narration ("taps her taped ankle") shouldn't count as raised in the open for everyone else. Count only dialogue, and narration written by someone who isn't the fact's subject.
 
 ### 8b. Secret guard ✅ built Dec 6 (live check below)
 Error 13 showed that a card can't make a 9B model keep a secret it enjoys using, so the engine checks, as the echo guard checks for repeats. `secret_guard.py`; how to use it is in STORY_PACKS.md, under fixed facts.
 - **Key words:** a private fixed fact can have `"keys"`, the words that would give it away. Pitch Rivals' ankle facts use `["ankle", "limping", "a limp", "favoring"]`. Plain "limp" was dropped in testing because it also catches "go limp".
-- **Guarded facts:** the guard works on private fixed facts, not on card `secrets`. What Maddie and Malik have noticed about the ankle is now a short private fact for each, with the same keys.
+- **Guarded facts:** the guard works on private fixed facts, not on card `secrets`. What Maddie and Malik had noticed about the ankle was a private fact for each, with the same keys, until task 8d removed both (Dec 6): only Bonnie's fact is left.
 - **What counts as a slip:** someone who knows the fact says a key out loud, in front of someone who doesn't. Narration is never checked.
 - **Who counts as knowing:**
   - `known_by`;
@@ -287,35 +374,6 @@ Error 13 showed that a card can't make a 9B model keep a secret it enjoys using,
     - A slip with no key word. Maddie, in front of Eric: "If I'm helping her hide pain…".
     - The mix-up where a character treats the ankle as their own ("my ankle isn't holding water", from Maddie). "My ankle" from someone the fact isn't about is let through on purpose.
   - Both need the meaning checked, not just the words. A model call would cost about a second per reply, so that's for later, if slips like these keep coming.
-
-### 9. Character details on demand (new)
-The way to give characters much more description without overloading a 9B model.
-- **What it is:** an optional card field of short facts, each with trigger words:
-  ```json
-  "details": [{"when": ["ballet", "dance"], "text": "Did ballet until 14; still stretches like a dancer."}]
-  ```
-- **How it works:** a detail goes into the character's prompt only when its trigger words appear in the recent messages, the way task 11's places will work. So a card can hold pages of background, but each turn carries only what the scene touches.
-- **Size cap:** about 600 characters of details per turn.
-- **Done when:** offline tests cover matching and the cap, and a live check shows a detail coming up when its topic does.
-
-### 10. Phase 4.4: character state and initiative
-- **Character state:** each character's mood and its cause (fading over time), plus their current intention, stored in the per-message snapshot so `/undo` restores them.
-- **Initiative:** characters propose plans through the same decision check. Off-screen they can act alone, as a "Meanwhile…" beat or an off-screen scene, with a cap on solo actions. Hidden actions are known only to the characters who saw them.
-- **The automatic evolving system** (tentative), designed in [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md):
-  - a change ledger: noticed, then confirmed, then proposed at a milestone, then accepted;
-  - an optional `arc` card field limiting what can change;
-  - a `/changes <name>` command.
-
-### 11. Phase 4.5: places
-- **What it is:** a `places.json` per pack, as designed in [LORE_PLACES.md](LORE_PLACES.md).
-- **How it works:** the list of place names is always sent. The current place gets its full details, and places mentioned recently get a summary.
-- **Later:** a story calendar and an in-story clock.
-
-### 12. Phase 4.6: the rest of the supporting cast
-- **Step 6, relationships:** side characters become relationship *targets*. The main characters' views of Coach Reyes are tracked, but Coach's views aren't.
-- **Step 5, presence:** a light `extras` list per location, so the narrator knows who's actually around.
-- **Promotion:** suggest moving a walk-on who keeps coming back into `supporting_cast`.
-- **Flirting's side effect:** flirting with someone in a relationship adds tension for their partner. It's in the design but not built.
 
 ## Hardware and context size
 

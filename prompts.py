@@ -261,10 +261,11 @@ def _voice_mode_section(person, user_name, cast, hook=None):
     main = ", ".join([profile["name"] for profile in cast] + [user_name])
     lines.append(f"""- Write a short narration beat and {name}'s answer: at most two spoken
   sentences, in quotation marks, each tagged with {name}'s name the first
-  time ('"Not now," {name.split()[0]} says.').
-- {name} answers what was actually said or asked, in their own words: give a
-  real answer, an order or a reason, not a brush-off, unless brushing it off
-  is exactly what {name} would do.
+  time ('"Yes. Ten minutes, no more," {name.split()[0]} says.').
+- {name}'s FIRST spoken sentence answers what was actually said or asked, in
+  their own words: a real answer, an order or a reason. "Not now", "later"
+  or a change of subject is not an answer; use it only if brushing it off is
+  exactly what {name} would do, and then say why.
 - Only {name} speaks. Never write dialogue for {main}, or for any other
   supporting character.
 - {name} answers in their own role. They can ask, order, refuse or comment,
@@ -359,8 +360,10 @@ def build_turn_prompt(
     feelings=None,
     voicing=None,
     memories=None,
+    overused=None,
 ):
-    """`voicing` names the supporting character the narrator speaks for
+    """`overused` lists words recent turns keep coming back to
+    (motif_guard.py). `voicing` names the supporting character the narrator speaks for
     this turn, if any. `already_said` is [(speaker, line)] spoken since the user's latest
     message. A rejected draft's problems come back as `avoid` (lines it
     copied), `took_control` (sentences deciding the user character's
@@ -411,6 +414,11 @@ def build_turn_prompt(
             f"{who_speaks} has {who_speaks}'s own reaction. Answer what was just said or "
             "move things on, in your own words. Do not repeat, reword or echo these "
             "lines, and do not open the same way they do."
+        )
+    if overused:
+        sections.append(
+            f"OVERUSED LATELY: {', '.join(overused)}. These keep coming back in recent turns. "
+            "Leave them out this turn: find something new to say, notice or do."
         )
     rejected = []
     if avoid:

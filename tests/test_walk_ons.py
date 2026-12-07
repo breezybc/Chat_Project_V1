@@ -231,6 +231,14 @@ class EngineTests(EngineTestCase):
         self.assertEqual(walk_ons.appeared(self.conv.history, SETTINGS), [])
         self.assertEqual(walk_ons.next_hook(SETTINGS, self.conv.history), HOOKS[0])
 
+    def test_continue_brings_back_the_same_walk_on(self):
+        self.replies = ['"Sure," Jess says.', '"And another thing," Jess says.']
+        self.say("Hey, you, the defender.", TEAMMATE_ROUTE)
+        self.models.route_queue = [TEAMMATE_ROUTE]
+        self.conv.continue_conversation()
+        self.assertEqual(self.last()[0]["voice"], "Jess Alvarez")
+        self.assertEqual([p["name"] for p in walk_ons.appeared(self.conv.history, SETTINGS)], ["Jess Alvarez"])
+
     def test_pool_used_up_ends_the_batch(self):
         self.replies = ['"One," Jess says.', '"Two," Kayla says.']
         self.say("You there.", TEAMMATE_ROUTE)

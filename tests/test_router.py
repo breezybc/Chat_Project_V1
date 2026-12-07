@@ -55,6 +55,48 @@ class RouterTests(unittest.TestCase):
             reply = {"next_speaker": "Taylor", "directly_addressed": flag}
             self.assertEqual(self.decide(reply)["next_speaker"], "Taylor")
 
+    VOICES = [{"name": "Priya Shah", "aliases": ["Priya"]},
+              {"name": "Coach Elena Reyes", "aliases": ["Coach", "Coach Reyes"]}]
+
+    def test_supporting_character_spoken_to_by_name_answers(self):
+        # Live: "Priya, what did Coach say…" was answered by Coach, and
+        # "Coach, do you want…?" ended with "she is not an AI character".
+        for message, reply, who in (
+            ("Priya, what did Coach say the pods are for?",
+             {"next_speaker": "Narrator", "voice": "Coach", "intensity": "medium"}, "Priya Shah"),
+            ("Coach pauses the clip.\nCoach, do you want the GPS numbers?",
+             {"next_speaker": "END"}, "Coach Elena Reyes"),
+            ("Hey Priya! Over here.", {"next_speaker": "Alex"}, "Priya Shah"),
+        ):
+            decision = self.decide(reply, latest_user_message=message, voices=self.VOICES)
+            self.assertEqual((decision["next_speaker"], decision.get("voice")), ("Narrator", who))
+        self.assertEqual(self.decide({"next_speaker": "Narrator", "voice": "Coach", "intensity": "medium"},
+                                     latest_user_message="Priya, well?", voices=self.VOICES)["intensity"],
+                         "medium")
+
+    def test_main_character_spoken_to_by_name_answers_first(self):
+        for reply in ({"next_speaker": "Alex", "intensity": "medium"}, {"next_speaker": "END"}):
+            decision = self.decide(reply, latest_user_message="Jordan, nice pass on that one.")
+            self.assertEqual(decision["next_speaker"], "Jordan")
+        self.assertEqual(self.decide({"next_speaker": "Alex", "intensity": "medium"},
+                                     latest_user_message="Jordan, well?")["intensity"], "medium")
+        # Out of the scene, a direct call still reaches them.
+        decision = self.decide({"next_speaker": "Alex"}, latest_user_message="Taylor, you there?")
+        self.assertEqual(decision["next_speaker"], "Taylor")
+        # Only the first pick: the second speaker is the model's call.
+        decision = self.decide({"next_speaker": "Alex"}, latest_user_message="Jordan, well?",
+                               used_this_batch=["Jordan"])
+        self.assertEqual(decision["next_speaker"], "Alex")
+
+    def test_naming_someone_mid_sentence_is_not_calling_them(self):
+        decision = self.decide({"next_speaker": "Alex"}, voices=self.VOICES,
+                               latest_user_message="Coach pauses the clip. What did Priya say?")
+        self.assertEqual(decision["next_speaker"], "Alex")
+        # Once someone has answered, /continue is the model's call again.
+        decision = self.decide({"next_speaker": "Alex"}, voices=self.VOICES,
+                               latest_user_message="Priya, well?", responded_to_latest=["Narrator"])
+        self.assertEqual(decision["next_speaker"], "Alex")
+
     def test_invalid_pick_gets_one_corrected_retry(self):
         replies = iter([{"next_speaker": "Taylor"}, {"next_speaker": "Jordan"}])
         prompts = []
@@ -159,6 +201,29 @@ class RouterTests(unittest.TestCase):
         with mock.patch.object(turn_router, "generate_router_response", lambda s, u: "not json"):
             decision = self.router.decide_next_speaker(**BASE)
         self.assertEqual(decision["next_speaker"], END_INTERACTION)
+
+
+
+class ParseDecisionTests(unittest.TestCase):
+    """ROADMAP error 15: a router reply cut off by its token limit."""
+
+    def test_whole_reply(self):
+        from turn_router import parse_decision
+        self.assertEqual(parse_decision('{"next_speaker": "Maddie", "reason": "x"}')["next_speaker"], "Maddie")
+
+    def test_cut_off_inside_the_reason_keeps_the_pick(self):
+        from turn_router import parse_decision
+        raw = ('{"next_speaker": "Maddie", "directly_addressed": false, "intensity": "medium", '
+               '"focus": "dialogue", "reason": "Maddie has the strongest stake because Bonnie just')
+        decision = parse_decision(raw)
+        self.assertEqual(decision, {"next_speaker": "Maddie", "directly_addressed": False,
+                                    "intensity": "medium", "focus": "dialogue"})
+
+    def test_nothing_usable(self):
+        from turn_router import parse_decision
+        self.assertIsNone(parse_decision('{"intensity": "low", "reas'))
+        self.assertIsNone(parse_decision("not json"))
+        self.assertIsNone(parse_decision('["Maddie"]'))
 
 
 if __name__ == "__main__":

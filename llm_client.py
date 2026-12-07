@@ -92,6 +92,12 @@ def generate_relationship_response(system_prompt: str, conversation_prompt: str)
                  temperature=0.1, num_predict=500, label="relationships")
 
 
+def generate_outcome_response(system_prompt: str, conversation_prompt: str) -> str:
+    """Contest results and teamwork in the user's narration (relationships.py)."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.1, num_predict=300, label="outcomes")
+
+
 def generate_memory_response(system_prompt: str, conversation_prompt: str) -> str:
     """Write down what a scene leaves behind, or merge old memories (memory.py)."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,

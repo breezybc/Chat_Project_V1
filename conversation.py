@@ -5,11 +5,13 @@ import character_arcs
 import context_budget
 
 from agency import Agency, stance
-from echo_guard import ECHO_WINDOW, dialogue_sentences, find_echoes, remove_sentences
+from echo_guard import ECHO_WINDOW, OWN_ECHO_MESSAGES, dialogue_sentences, find_echoes, remove_sentences
+from motif_guard import RECENT_MESSAGES, overused_words
 from secret_guard import SECRET_WINDOW, find_leaks, guarded
 from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
 from llm_client import (
-    CHARACTER_THINKING, generate_memory_response, generate_relationship_response, generate_response,
+    CHARACTER_THINKING, generate_memory_response, generate_outcome_response, generate_relationship_response,
+    generate_response,
 )
 from memory import Memory
 from prompts import (
@@ -83,6 +85,8 @@ class Conversation:
                       at a scene's end (memory.py): new notes, promises kept or
                       broken, who was told what, and a chapter summary if one
                       was made
+    - "example":      {"speaker", "name"} the style example chosen for a
+                      character's turn (story_pack.select_example; for debugging)
     - "cleanup":      {"speaker", "narration", "removed", "first_person"}
                       unmarked narration was separated from speech
                       ("narration" is a count), lines given to other
@@ -154,6 +158,7 @@ class Conversation:
         self.memory = Memory(
             store, thread_id, story["characters"], self.user_character,
             supporting_names(story["settings"]),
+            private_facts=story["settings"]["plot"]["fixed_facts"],
         )
         self._reload()
 
@@ -370,6 +375,23 @@ class Conversation:
             entries.append(entry)
         return entries[::-1]
 
+    def _overused(self, card=None):
+        """Words recent AI turns keep repeating (motif_guard.py), for the
+        prompt. `card` is the speaker's profile: its own voice may repeat a
+        little more."""
+        def text(entry):
+            return " ".join(segment["text"] for segment in entry["segments"])
+
+        ai = [text(e) for e in self.history if e["message_type"] != "user"][-RECENT_MESSAGES:]
+        users = [text(e) for e in self.history if e["message_type"] == "user"][-3:]
+        exempt = " ".join([
+            *(c["name"] for c in self.story["characters"]), self.user_character["name"],
+            *supporting_names(self.story["settings"]), *self.scene_manager.known_locations(),
+            self.story.get("premise") or "", *users,
+        ])
+        signature = " ".join([*(card or {}).get("voice_lines", []), (card or {}).get("speech_style", "")])
+        return overused_words(ai, exempt, signature)
+
     def _voiced_note(self):
         """Router note after a side character spoke: the exchange isn't over
         just because nobody new was addressed."""
@@ -472,10 +494,19 @@ class Conversation:
         return None
 
     def _bring_on(self, role_label, name=None):
-        """A new walk-on for the role the router chose, or None."""
+        """A walk-on for the role the router chose, or None. A walk-on of
+        that role who already spoke since the user's latest message comes
+        back instead of a new one, unless the router names someone else: on
+        /continue the router asked for "a teammate" again and a second one
+        appeared mid-exchange. A new user message ("And you?") can still
+        bring in someone new."""
         role = walk_ons.find_role(self.story["settings"], role_label)
         if role is None:
             return None
+        for person in reversed(walk_ons.appeared(self._said_since_user(), self.story["settings"])):
+            labels = {label.casefold() for label in [person["name"], *person["aliases"]]}
+            if person["role"] == role["role"] and (not name or str(name).strip().casefold() in labels):
+                return person
         taken = {name.casefold() for name in self.character_names}
         taken.add(self.user_character["name"].casefold())
         taken.update(label.casefold() for label in self._side_names())
@@ -498,10 +529,10 @@ class Conversation:
                 + self._side_names()
             )
         segments, report = repair_segments(segments, speaker, others)
-        if voice_labels:
-            segments, removed = keep_voice(segments, voice_labels, others)
-            report["removed"] += removed
         pronouns = self._pronouns_by_name()
+        if voice_labels:
+            segments, removed = keep_voice(segments, voice_labels, others, pronouns)
+            report["removed"] += removed
         segments, report["first_person"] = third_person(
             segments, speaker, pronouns.get(speaker, ""),
             {label: value for label, value in pronouns.items() if label != speaker},
@@ -526,7 +557,12 @@ class Conversation:
         user_name = self.user_character["name"]
         latest = self._latest_user_message()
         recent = self.recent_messages(ECHO_WINDOW)
-        earlier = [(entry["speaker"], entry["segments"]) for entry in recent]
+        # A character repeating themselves is checked further back: the
+        # window counts everyone's messages, and live, Maddie's reply from
+        # ten messages earlier came back word for word.
+        own = [entry for entry in self.history
+               if entry["speaker"] == speaker and entry not in recent][-OWN_ECHO_MESSAGES:]
+        earlier = [(entry["speaker"], entry["segments"]) for entry in own + recent]
         # For the secret guard, the user's own lines count as said out loud.
         heard = [
             (entry["speaker"], [
@@ -545,11 +581,15 @@ class Conversation:
             if entry["message_type"] == "character" and dialogue_sentences(entry["segments"])
         ]
         voice_lines = character_profile.get("voice_lines", [])
+        # Who else a "he" or "his" could mean: everyone here and the speaker.
+        pronouns = self._pronouns_by_name()
+        nearby = {name: pronouns.get(name, "") for name in [*present, who] if name != user_name}
+        user_pronouns = self.user_character.get("pronouns", "")
 
         def problems(reply):
             return (
                 find_echoes(reply, earlier, openers, voice_lines),
-                find_user_control(reply, user_name, latest),
+                find_user_control(reply, user_name, latest, user_pronouns, nearby),
                 find_leaks(reply, who, facts, present, heard, memories),
             )
 
@@ -719,7 +759,8 @@ class Conversation:
                 if voiced is None:
                     self._emit("end", reason="No walk-on could be brought in.")
                     return
-                hook = walk_ons.next_hook(self.story["settings"], self.history)
+                if voiced.get("new"):
+                    hook = walk_ons.next_hook(self.story["settings"], self.history)
             if speaker == END_INTERACTION:
                 self._emit("end", reason=decision.get("reason", ""))
                 return
@@ -774,7 +815,9 @@ class Conversation:
                 system_prompt = build_character_system_prompt(
                     profile_by_name[speaker], self.user_character, self.story
                 )
-                example = select_example(self.story["settings"]["examples"], focus, tier)
+                example = select_example(self.story["settings"]["examples"], focus, tier, speaker)
+                if example:
+                    self._emit("example", speaker=speaker, name=example["name"])
                 decisions = self.agency.speaker_note(
                     speaker, turn, fresh=speaker not in responded
                 )
@@ -792,6 +835,7 @@ class Conversation:
                 for entry in self._said_since_user()
                 if dialogue_sentences(entry["segments"])
             ]
+            overused = self._overused(voiced if voiced else profile_by_name.get(speaker))
 
             def produce(avoid=None, took_control=None, leaked=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
@@ -813,6 +857,7 @@ class Conversation:
                         feelings=feelings,
                         voicing=voiced["name"] if voiced else None,
                         memories=memories,
+                        overused=overused,
                     )
 
                 # Fit the story so far into what the context window has left.
@@ -921,6 +966,15 @@ class Conversation:
         report = self.memory.update(self.history, self.scene_manager.same_place, generate_memory_response)
         if any(report.values()):
             self._emit("memory", **report)
+        if report["resolved"] and self.track_relationships and self.history:
+            # A promise kept or broken (with evidence, memory.py checks it)
+            # moves trust. Saved on the last message like a batch's events.
+            changes = self.relationships.apply_promises(report["resolved"])
+            if changes:
+                snapshot = self.relationships.snapshot()
+                self.store.update_relationship_state(self.history[-1]["id"], snapshot)
+                self.history[-1]["relationship_state"] = snapshot
+                self._emit("relationships", events=[], changes=changes)
         if report.get("summary"):
             self._milestone("the end of a chapter")
 
@@ -941,7 +995,9 @@ class Conversation:
             return
         earlier = [entry for entry in self.history if entry["id"] < new[0]["id"]]
         present = self.scene_manager.eligible_characters(focus_location)[0]
-        report = self.relationships.process_batch(new, earlier, present, generate_relationship_response)
+        report = self.relationships.process_batch(
+            new, earlier, present, generate_relationship_response, ask_outcomes=generate_outcome_response,
+        )
         snapshot = self.relationships.snapshot()
         self.store.update_relationship_state(new[-1]["id"], snapshot)
         new[-1]["relationship_state"] = snapshot

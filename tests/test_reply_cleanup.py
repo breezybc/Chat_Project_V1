@@ -179,6 +179,29 @@ class UserControlTests(unittest.TestCase):
         reply = [n("Maddie catches the vest as Eric laughs.")]
         self.assertEqual(find_user_control(reply, "Eric", "*Eric laughs and tosses Maddie a vest.*"), [])
 
+    def test_pronoun_reactions_that_can_only_mean_the_user(self):
+        # ROADMAP error 8.
+        women = {"Maddie": "she/her", "Bonnie": "she/her"}
+        with_malik = {**women, "Malik": "he/him"}
+        cases = [
+            ("Maddie smirks. His face reddens.", women, ["His face reddens."]),
+            ("Maddie tosses Eric the ball and he flinches.", with_malik,
+             ["Maddie tosses Eric the ball and he flinches."]),
+            ("Malik grins and he laughs at Bonnie.", with_malik, []),
+            ("Eric holds out the tablet. Malik shrugs. He laughs.", with_malik, []),
+            ("She taps his tablet.", women, []),
+            ("Her cheeks redden.", women, []),
+        ]
+        for text, others, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(find_user_control([n(text)], "Eric", "", "he/him", others), expected)
+
+    def test_pronoun_reaction_the_user_wrote_is_allowed(self):
+        found = find_user_control([n("His face reddens.")], "Eric", "*Eric's face reddens.*", "he/him", {})
+        self.assertEqual(found, [])
+        found = find_user_control([n("Eric's face reddens.")], "Eric", "*Eric's face reddens.*")
+        self.assertEqual(found, [])
+
     def test_remove_narration(self):
         segments = [n("Maddie grins. Eric flinches."), d('"Too slow."'), n("Eric blushes.")]
         result = remove_narration(segments, ["Eric flinches.", "Eric blushes."])

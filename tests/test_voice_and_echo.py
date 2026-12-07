@@ -106,6 +106,20 @@ class RemoveSentencesTests(unittest.TestCase):
         result = remove_sentences(segments, ["Fix it on the field, not in my office."])
         self.assertEqual(result, said(("d", '"Now." Coach Reyes says.')))
 
+    def test_cutting_both_ends_of_a_quote_keeps_its_marks(self):
+        # Live: Bonnie's echo cut left a bare "To Carter?" that read as narration.
+        segments = said(("d", "\"Apologize? To Carter? Please, tell me you're joking, Eric.\""))
+        result = remove_sentences(segments, ['"Apologize?', "Please, tell me you're joking, Eric.\""])
+        self.assertEqual(result, said(("d", '"To Carter?"')))
+        segments = said(("d", "“Apologize? To Carter? Please.”"))
+        result = remove_sentences(segments, ["“Apologize?", "Please.”"])
+        self.assertEqual(result, said(("d", "“To Carter?”")))
+
+    def test_a_kept_tag_is_not_quoted(self):
+        segments = said(("d", '"Fix it." Coach Reyes says, arms folded.'))
+        result = remove_sentences(segments, ['"Fix it."'])
+        self.assertNotIn('"Coach', " ".join(s["text"] for s in result))
+
     def test_fully_copied_dialogue_segment_is_dropped(self):
         segments = said(("n", "Maddie shrugs."), ("d", '"Rooming together? Please."'))
         result = remove_sentences(segments, ['"Rooming together?', 'Please."'])
@@ -128,7 +142,29 @@ class EchoGuardEngineTests(EngineTestCase):
         name = re.search(r"Write (\w+)'s next turn", prompt).group(1)
         if name == "Jordan":
             return self.jordan_replies.pop(0)
+        if self.alex_replies:
+            return self.alex_replies.pop(0)
         return '*Alex grins.* "Road trip to Durham, everybody pack light."'
+
+    alex_replies = ()
+
+    def test_own_line_from_beyond_the_window_is_still_an_echo(self):
+        # Live: Maddie's reply came back word for word ten messages later,
+        # past the eight-message window.
+        self.jordan_replies = ['*Jordan leans back.* "Don\'t threaten me with glitter, that\'s a weapon."']
+        self.say("Glitter?", "Jordan")
+        self.alex_replies = ['"The bus leaves at six."', '"Bring a jacket, Durham gets cold."',
+                             '"Coach wants the bags labelled."', '"Snacks are on me this time."',
+                             '"Somebody wake Taylor up."', '"Last one on buys dinner."']
+        for i in range(6):
+            self.say(f"Next point {i}.", "Alex")
+        self.jordan_replies = [
+            '*Jordan leans back.* "Don\'t threaten me with glitter, that\'s a weapon."',
+            '*Jordan laughs.* "Fine, you win this one."',
+        ]
+        self.say("Jordan?", "Jordan")
+        self.assertEqual(self.last_reply()[1]["text"], '"Fine, you win this one."')
+        self.assertEqual(self.echo_events()[0]["sources"], ["Jordan"])
 
     def echo_events(self):
         return [event for event in self.events if event["type"] == "echo"]

@@ -138,6 +138,19 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(result, [segments[0], d('"Not now," Priya says.')])
         self.assertEqual(len(removed), 1)
 
+    def test_voice_mode_checks_the_pronoun_fits(self):
+        # The live case: Jess (a walk-on) answers after narration about Eric.
+        voice, others = ["Jess Alvarez", "Jess"], ["Eric", "Sam"]
+        pronouns = {"Eric": "he/him", "Sam": "he/him", "Jess Alvarez": "she/her"}
+        segments = [
+            n("The lights hum over the turf where Eric waits with his tablet."),
+            d('"Not exactly normal, but ask Jess Alvarez," she says.'),
+        ]
+        self.assertEqual(keep_voice(segments, voice, others, pronouns), (segments, []))
+        # "he says" after Eric could be Eric: still dropped.
+        segments[1] = d('"Log it," he says.')
+        self.assertEqual(len(keep_voice(segments, voice, others, pronouns)[1]), 1)
+
     def test_voice_mode_keeps_the_voiced_persons_pronoun_lines(self):
         voice, others = ["Priya Shah", "Priya"], ["Sam", "Alex", "Eric"]
         for segments in (
@@ -174,7 +187,7 @@ class EngineTests(EngineTestCase):
     def test_reply_loses_the_coachs_line(self):
         self.system_prompts = []
         self.replies = ['*Alex jogs over.* "Run it again," Coach shouts. "Yes, Coach."']
-        self.say("Priya, you're vice-captain, back me up.", "Alex")
+        self.say("Alex, Priya's vice-captain and she'd back me up.", "Alex")
         self.assertEqual(self.conv.history[-1]["segments"], [n("Alex jogs over."), d('"Yes, Coach."')])
         cleanup = [event for event in self.events if event["type"] == "cleanup"]
         self.assertIn("Coach shouts", cleanup[0]["removed"][0])

@@ -62,8 +62,17 @@ class FindLeaksTests(unittest.TestCase):
         hint = said(("n", "Maddie glances at Bonnie's taped ankle."), ("d", '"Nice pass."'))
         self.assertEqual(find_leaks(hint, "Maddie", FACTS, ["Maddie", "Eric"]), [])
 
-    def test_someone_who_does_not_know_the_fact_cannot_leak_it(self):
+    def test_someone_not_in_on_it_is_checked_only_around_the_owner(self):
+        # Bonnie isn't there: just a word.
         self.assertEqual(find_leaks(SLIP, "Malik", FACTS, ["Malik", "Eric"]), [])
+        # Live: Maddie (no longer starting out in on it) to Bonnie, in front of the team.
+        jab = said(("d", '"Your ankle\'s throbbing loud enough to hear across campus, Roberts."'))
+        self.assertEqual(len(find_leaks(jab, "Malik", FACTS, ["Malik", "Bonnie", "Eric"])), 1)
+        # Not aimed at her: their own body, or ankles in general.
+        for line in ('"My ankle is fine."', '"Ankles are the worst part of preseason."'):
+            self.assertEqual(find_leaks(said(("d", line)), "Malik", FACTS, ["Malik", "Bonnie", "Eric"]), [])
+        # Only Bonnie hears it: nobody to give it away to.
+        self.assertEqual(find_leaks(jab, "Malik", FACTS, ["Malik", "Bonnie"]), [])
 
     def test_talking_about_your_own_body_is_not_a_slip(self):
         own = said(("d", '"Grab my ankles, not the calf. And mind my left ankle."'))

@@ -27,6 +27,7 @@ imports them into the database at startup and on /reload.
 """
 
 import json
+import difflib
 import re
 from pathlib import Path
 
@@ -65,6 +66,61 @@ TRUST_RANGE = range(-2, 3)
 RELATIONSHIP_BANDS = ("warmth", "respect", "attraction")    # -2..2, like trust
 RELATIONSHIP_LEVELS = ("familiarity", "tension")          # 0..100
 RELATIONSHIP_PACES = ("slow", "normal", "fast")
+
+# Every key the loader reads, for warning about the rest (a typo such as
+# "goal" for "goals" would otherwise vanish silently). Keys starting with
+# "_" are comments and never warned about.
+CARD_KEYS = (
+    *CHARACTER_TEXT_FIELDS, *CHARACTER_LIST_FIELDS, "temperament", "relationships",
+    "is_user", "changes", "inbox", "pinned",
+)
+CARD_RELATIONSHIP_KEYS = ("trust", "note", *RELATIONSHIP_BANDS, *RELATIONSHIP_LEVELS)
+STORY_KEYS = (
+    "title", "premise", "narration", "narrator", "plot", "agency", "memory",
+    "relationships", "supporting_cast", "walk_ons",
+)
+STORY_SUBKEYS = {
+    "narration": ("person", "tense"),
+    "plot": ("outline", "fixed_facts"),
+    "relationships": ("track", "pace"),
+    "walk_ons": ("roles", "hooks"),
+}
+FACT_KEYS = ("text", "known_by", "keys")
+SUPPORTING_KEYS = ("name", "aliases", "pronouns", "description", "speech_style", "voice_lines")
+WALK_ON_ROLE_KEYS = ("role", "pronouns", "description", "speech_style", "voice_lines", "cues", "names")
+EXAMPLE_KEYS = ("focus", "intensity", "context", "speaker")
+
+
+def unknown_keys(data, known, where):
+    """Warnings for keys in `data` the loader doesn't read, with a guess at
+    the key that was meant."""
+    if not isinstance(data, dict):
+        return []
+    warnings = []
+    for key in data:
+        if key in known or str(key).startswith("_"):
+            continue
+        guess = difflib.get_close_matches(str(key), known, n=1, cutoff=0.6)
+        hint = f" Did you mean '{guess[0]}'?" if guess else ""
+        warnings.append(f"{where}: unknown key '{key}' is ignored.{hint}")
+    return warnings
+
+
+def _story_key_warnings(story, story_file):
+    """Unknown keys anywhere in story.json."""
+    name = story_file.name
+    warnings = unknown_keys(story, STORY_KEYS, name)
+    for section, known in STORY_SUBKEYS.items():
+        warnings += unknown_keys(story.get(section), known, f"{name} {section}")
+    plot = story.get("plot") if isinstance(story.get("plot"), dict) else {}
+    for index, fact in enumerate(plot.get("fixed_facts") or []):
+        warnings += unknown_keys(fact, FACT_KEYS, f"{name} plot.fixed_facts[{index}]")
+    for index, person in enumerate(story.get("supporting_cast") or []):
+        warnings += unknown_keys(person, SUPPORTING_KEYS, f"{name} supporting_cast[{index}]")
+    walk_ons = story.get("walk_ons") if isinstance(story.get("walk_ons"), dict) else {}
+    for index, role in enumerate(walk_ons.get("roles") or []):
+        warnings += unknown_keys(role, WALK_ON_ROLE_KEYS, f"{name} walk_ons.roles[{index}]")
+    return warnings
 
 
 class StoryPackError(ValueError):
@@ -275,6 +331,10 @@ def _load_character(path, warnings=None):
     data = _read_json(path)
     if not isinstance(data, dict):
         raise StoryPackError(f"{path}: must be a JSON object.")
+    if warnings is not None:
+        warnings.extend(unknown_keys(data, CARD_KEYS, path.name))
+        for other, entry in (data.get("relationships") or {}).items() if isinstance(data.get("relationships"), dict) else ():
+            warnings.extend(unknown_keys(entry, CARD_RELATIONSHIP_KEYS, f"{path.name} relationships.{other}"))
     # Apply the card's "changes" list on top of its written fields (see card_edits.py).
     # Pinned text travels with the profile, so a playthrough's development
     # (character_arcs.py) can't reword it either.
@@ -346,7 +406,9 @@ def _load_relationships(value, path):
     return relationships
 
 
-def _parse_example(path):
+def _parse_example(path, warnings=None):
+    """One examples/*.md file: a '---' header (focus, intensity, context and
+    an optional speaker, the character whose voice it shows), then the turn."""
     text = path.read_text(encoding="utf-8-sig").strip()
     meta = {}
     if text.startswith("---"):
@@ -363,6 +425,8 @@ def _parse_example(path):
         text = parts[2].strip()
     if not text:
         raise StoryPackError(f"{path}: the example has no text.")
+    if warnings is not None:
+        warnings.extend(unknown_keys(meta, EXAMPLE_KEYS, f"examples/{path.name}"))
 
     focus = meta.get("focus", "mixed").lower()
     intensity = meta.get("intensity", "low").lower()
@@ -375,6 +439,7 @@ def _parse_example(path):
         "focus": focus,
         "intensity": intensity,
         "context": meta.get("context", ""),
+        "speaker": meta.get("speaker", ""),
         "text": text,
     }
 
@@ -421,14 +486,16 @@ def load_pack(folder):
     if style_file.exists():
         settings["style"] = style_file.read_text(encoding="utf-8-sig").strip()
 
+    warnings = _story_key_warnings(story, story_file)
     examples_dir = folder / "examples"
     if examples_dir.is_dir():
-        settings["examples"] = [_parse_example(path) for path in sorted(examples_dir.glob("*.md"))]
+        settings["examples"] = [
+            _parse_example(path, warnings) for path in sorted(examples_dir.glob("*.md"))
+        ]
 
     character_files = sorted((folder / "characters").glob("*.json"))
     if not character_files:
         raise StoryPackError(f"{folder}: no character files in characters/.")
-    warnings = []
     profiles = [_load_character(path, warnings) for path in character_files]
 
     names = [profile["name"].casefold() for profile in profiles]
@@ -446,6 +513,15 @@ def load_pack(folder):
                 )
             fixed[known[name.casefold()]] = entry
         profile["relationships"] = fixed
+
+    for example in settings["examples"]:
+        if example["speaker"]:
+            if example["speaker"].casefold() not in known:
+                raise StoryPackError(
+                    f"{folder}: examples/{example['name']}.md has speaker '{example['speaker']}', "
+                    "who isn't one of the characters."
+                )
+            example["speaker"] = known[example["speaker"].casefold()]
 
     taken = set(known) | {NARRATOR_NAME.casefold()}
     for person in settings["supporting_cast"]:
@@ -513,13 +589,24 @@ def load_all_packs(root=STORIES_DIR):
     return packs, errors
 
 
-def select_example(examples, focus, intensity):
-    """Pick the example that best matches the moment: focus and intensity both,
-    then focus, then intensity, then any."""
+def select_example(examples, focus, intensity, speaker=None):
+    """Pick the example that best matches the moment.
+
+    The speaker's own examples come first, then examples written for nobody
+    in particular; within those, focus and intensity both, then focus, then
+    intensity. Another character's example is used only if there is nothing
+    else, since a model copies the voice it is shown."""
     if not examples:
         return None
 
     def score(example):
-        return (example["focus"] == focus) * 2 + (example["intensity"] == intensity)
+        owner = example.get("speaker") or ""
+        if not owner:
+            voice = 0
+        elif owner == speaker:
+            voice = 3
+        else:
+            voice = -10
+        return voice + (example["focus"] == focus) * 2 + (example["intensity"] == intensity)
 
     return max(examples, key=score)

@@ -45,7 +45,8 @@ import datetime
 import json
 from pathlib import Path
 
-from text_utils import segment_text, speaker_label
+from secret_guard import aware, guarded, mentions
+from text_utils import key_words, segment_text, speaker_label
 
 TEXT_FIELDS = ("description", "personality", "speech_style", "appearance", "under_stress")
 LIST_FIELDS = (
@@ -683,13 +684,53 @@ def render_transcript(messages):
     )
 
 
+def _support(proposal, messages, names):
+    """How many of `messages` share at least two key words (names aside,
+    compared by their first five letters) with a proposal's text and reason."""
+    wanted = {word[:5] for word in key_words(f"{proposal['text']} {proposal.get('reason', '')}") - names}
+    count = 0
+    for entry in messages:
+        said = " ".join(segment["text"] for segment in entry["segments"])
+        if len(wanted & {word[:5] for word in key_words(said)}) >= 2:
+            count += 1
+    return count
+
+
+def evolve_cautions(name, proposal, messages, cast_names, facts=(), known=()):
+    """Checks on one /evolve suggestion (ROADMAP error 23). Returns
+    (problem, cautions): a problem rejects it; cautions are shown so the
+    author looks twice.
+
+    - A suggestion that names a private fact's key words ("ankle") when
+      `name` doesn't know that fact would put it in their card: rejected.
+    - One that touches a private fact `name` does know is marked, since
+      it's the kind of detail a mix-up grows from.
+    - One that only a single recent message supports is marked.
+    `known` are the memories used to tell who knows what (secret_guard.aware)."""
+    text = f"{proposal['text']} {proposal.get('old', '')}"
+    cautions = []
+    touched = [fact for fact in guarded(facts) if mentions(text, fact["keys"])]
+    for fact in touched:
+        if not aware(name, fact, facts, known):
+            return f"it mentions something {name} doesn't know ({fact['text']})", []
+    if touched:
+        cautions.append(f"touches a private fact ({touched[0]['text']}): check it's earned and not a mix-up")
+    names = {word.casefold() for other in [name, *cast_names] for word in other.split()}
+    if proposal["action"] != "remove" and _support(proposal, messages, names) <= 1:
+        cautions.append("only one recent message supports this")
+    return "", cautions
+
+
 def propose_evolution(card, protected, messages, cast_names=(), ask=None, *,
-                      original=None, memories=()):
+                      original=None, memories=(), facts=(), known=()):
     """Ask the model for evidence-based card updates from recent messages.
     `card` is the character as they are now; `original`, if it differs, is
     the card as written, shown as an anchor against drift. `memories` are
     lines the character remembers from earlier in the story (memory.py).
-    Returns proposals with field, action, old, text, reason and problem."""
+    `facts` (the story's fixed facts) and `known` (memories) feed
+    evolve_cautions.
+    Returns proposals with field, action, old, text, reason, problem and
+    cautions."""
     ask = ask or _ask_model
     name = card.get("name", "")
     others = [other for other in cast_names if other != name]
@@ -717,5 +758,9 @@ def propose_evolution(card, protected, messages, cast_names=(), ask=None, *,
         proposal = _proposal(item, ACTIONS)
         proposal["reason"] = str(item.get("reason") or "").strip()
         proposal["problem"] = _check(card, proposal, allowed, others, protected)
+        proposal["cautions"] = []
+        if not proposal["problem"]:
+            proposal["problem"], proposal["cautions"] = evolve_cautions(
+                name, proposal, messages[-EVOLVE_MESSAGES:], others, facts, known)
         proposals.append(proposal)
     return proposals

@@ -111,30 +111,41 @@ class RelationshipArithmeticTests(unittest.TestCase):
     def test_only_ai_characters_have_views(self):
         self.assertTrue(self.r.tracks("Bonnie", "Eric"))
         self.assertFalse(self.r.tracks("Eric", "Bonnie"))
-        self.r.apply_event(event("Bonnie", "Eric", "insulted"))
+        self.r.apply_event(event("Bonnie", "Eric", "mocked"))
         self.assertEqual(self.r.state["pairs"].get("Eric>Bonnie"), None)
 
     def test_target_view_of_actor_changes(self):
         self.r.apply_event(event("Maddie", "Bonnie", "mocked"))
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "warmth"), -44)
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "warmth"), -45)
         self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 8)
         self.assertEqual(self.r.value("Maddie", "Bonnie", "warmth"), 0)   # unchanged
 
     def test_matters_scales_the_change(self):
-        self.r.apply_event(event("Maddie", "Bonnie", "insulted", matters=2))
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 24)
+        self.r.apply_event(event("Maddie", "Bonnie", "mocked", matters=2))
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 16)
         r = Relationships(CAST, USER)
-        r.apply_event(event("Maddie", "Bonnie", "insulted", matters=0))
+        r.apply_event(event("Maddie", "Bonnie", "mocked", matters=0))
         self.assertEqual(r.value("Bonnie", "Maddie", "tension"), 0)
         self.assertEqual(r.value("Bonnie", "Maddie", "familiarity"), 82)  # still got to know them
 
-    def test_witnesses_update_at_half_strength_only_if_public(self):
-        self.r.apply_event(event("Maddie", "Bonnie", "insulted", matters=2), witnesses=["Malik", "Bonnie", "Maddie"])
-        self.assertEqual(self.r.value("Malik", "Maddie", "tension"), 12)
-        self.assertEqual(self.r.value("Malik", "Maddie", "warmth"), -8)
+    def test_witnesses_update_at_half_strength_only_if_public_and_big(self):
+        self.r.apply_event(event("Maddie", "Bonnie", "mocked", matters=2), witnesses=["Malik", "Bonnie", "Maddie"])
+        self.assertEqual(self.r.value("Malik", "Maddie", "tension"), 8)
+        self.assertEqual(self.r.value("Malik", "Maddie", "warmth"), -5)
         r = Relationships(CAST, USER)
-        r.apply_event(event("Maddie", "Bonnie", "insulted", public=False), witnesses=["Malik"])
+        r.apply_event(event("Maddie", "Bonnie", "mocked", matters=2, public=False), witnesses=["Malik"])
         self.assertEqual(r.value("Malik", "Maddie", "tension"), 0)
+        # A passing jab (matters 1) doesn't move the room.
+        r = Relationships(CAST, USER)
+        r.apply_event(event("Maddie", "Bonnie", "mocked"), witnesses=["Malik"])
+        self.assertEqual(r.value("Malik", "Maddie", "tension"), 0)
+        self.assertEqual(r.value("Bonnie", "Maddie", "tension"), 8)
+
+    def test_teamed_up_changes_both_views(self):
+        self.r.apply_event(event("Bonnie", "Maddie", "teamed_up"))
+        self.assertEqual(self.r.value("Maddie", "Bonnie", "warmth"), 5)
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "warmth"), -35)
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "respect"), 79)
 
     def test_attraction_only_where_the_card_sets_it(self):
         self.r.apply_event(event("Malik", "Bonnie", "flirted"))
@@ -145,18 +156,18 @@ class RelationshipArithmeticTests(unittest.TestCase):
 
     def test_per_day_cap(self):
         for _ in range(5):
-            self.r.apply_event(event("Maddie", "Bonnie", "humiliated_publicly", matters=2))
+            self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
         self.assertEqual(self.r.value("Bonnie", "Maddie", "warmth"), -40 - WINDOW_CAP)
         self.r.advance(days=1)        # a new day: the cap resets
-        self.r.apply_event(event("Maddie", "Bonnie", "humiliated_publicly", matters=2))
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "warmth"), -40 - WINDOW_CAP - 24)
+        self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "warmth"), -40 - WINDOW_CAP - 12)
 
     def test_tension_can_spike_past_the_cap(self):
-        self.r.apply_event(event("Maddie", "Bonnie", "humiliated_publicly", matters=2))
-        self.r.apply_event(event("Maddie", "Bonnie", "insulted", matters=2))
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 74)
+        self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
+        self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 48)
         self.r.advance(days=1)
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 74 - TENSION_FADE)
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 48 - TENSION_FADE)
 
     def test_cap_also_resets_after_many_messages(self):
         for _ in range(3):
@@ -181,11 +192,11 @@ class RelationshipArithmeticTests(unittest.TestCase):
         self.assertGreaterEqual(self.r.value("Bonnie", "Malik", "trust"), 75)
 
     def test_tension_fades_with_messages(self):
-        self.r.apply_event(event("Maddie", "Bonnie", "insulted", matters=2))
+        self.r.apply_event(event("Maddie", "Bonnie", "mocked", matters=2))
         self.r.advance(messages=FADE_MESSAGES - 1)
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 24)
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 16)
         self.r.advance(messages=1)
-        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 24 - TENSION_FADE)
+        self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 16 - TENSION_FADE)
         self.r.advance(days=5)
         self.assertEqual(self.r.value("Bonnie", "Maddie", "tension"), 0)
 
@@ -223,7 +234,8 @@ class RelationshipWordsTests(unittest.TestCase):
         self.assertEqual(self.r.describe_view("Malik", "Eric"), "barely knows")
 
     def test_tension_and_shifts_show(self):
-        self.r.apply_event(event("Maddie", "Bonnie", "humiliated_publicly", matters=2))
+        self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
+        self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
         text = self.r.describe_view("Bonnie", "Maddie")
         self.assertIn("tense right now", text)
         self.assertIn("cooler than at the start", text)
@@ -239,7 +251,8 @@ class RelationshipWordsTests(unittest.TestCase):
 
     def test_router_note_lists_tension(self):
         self.assertEqual(self.r.router_note(["Bonnie"], ["Maddie"]), "")
-        self.r.apply_event(event("Maddie", "Bonnie", "humiliated_publicly", matters=2))
+        self.r.apply_event(event("Maddie", "Bonnie", "betrayed", matters=2))
+        self.r.apply_event(event("Maddie", "Bonnie", "mocked", matters=2))
         self.assertIn("Bonnie is tense with Maddie", self.r.router_note(["Bonnie"], ["Maddie", "Bonnie"]))
 
     def test_matrix(self):
@@ -275,6 +288,65 @@ class EventValidationTests(unittest.TestCase):
         events = self.detect([{"actor": "Eric", "target": "Bonnie", "type": "helped",
                                "reason": "Eric gave Bonnie an ice pack."}])
         self.assertEqual(events[0]["reason"], "Eric gave Bonnie an ice pack")
+
+    def test_old_names_map_onto_the_short_list(self):
+        events = self.detect([
+            {"actor": "Maddie", "target": "Bonnie", "type": "humiliated_publicly", "matters": 1},
+            {"actor": "Malik", "target": "Bonnie", "type": "defended"},
+            {"actor": "Eric", "target": "Bonnie", "type": "kept_promise"},     # memory.py's job
+        ])
+        self.assertEqual([(e["type"], e["matters"]) for e in events], [("mocked", 2), ("helped", 1)])
+
+    def entry(self, speaker, *parts):
+        return {"speaker": speaker, "segments": [
+            {"type": "narration" if p.startswith("*") else "dialogue", "text": p.strip("*")} for p in parts]}
+
+    def test_users_narration_is_its_own_scene_block(self):
+        prompts = []
+        self.r.detect_events([self.entry("Eric", "*Maddie sets up Bonnie's goal.*", "Nice!")], [], ["Bonnie"],
+                             lambda s, p: prompts.append((s, p)) or '{"events": []}')
+        self.assertIn("SCENE:\n*Maddie sets up Bonnie's goal.*\n\nEric:\nNice!", prompts[0][1])
+        self.assertIn("SCENE lines describe what happens", prompts[0][0])
+
+    def test_outcomes_from_the_users_narration(self):
+        goal = [self.entry("Eric", "*Maddie slips the ball inside and Bonnie scores.*", "That's the move.")]
+        reply = {"events": [
+            {"actor": "Maddie", "target": "Bonnie", "type": "teamed_up", "reason": "Maddie set up Bonnie's goal"},
+            {"actor": "Malik", "target": "Bonnie", "type": "impressed"},      # not named in the narration
+            {"actor": "Maddie", "target": "Bonnie", "type": "mocked"},        # not an outcome type
+        ]}
+        events = self.r.detect_outcomes(goal, [], lambda s, p: json.dumps(reply))
+        self.assertEqual([(e["actor"], e["type"]) for e in events], [("Maddie", "teamed_up")])
+
+    def test_outcomes_call_only_when_the_narration_names_the_cast(self):
+        calls = []
+        ask = lambda s, p: calls.append(p) or '{"events": []}'   # noqa: E731
+        self.r.detect_outcomes([self.entry("Eric", "*The whistle goes.*", "Again!")], [], ask)
+        self.r.detect_outcomes([self.entry("Maddie", "*Maddie scores.*")], [], ask)      # not the user's
+        self.assertEqual(calls, [])
+
+    def test_batch_merges_outcomes_without_doubles(self):
+        goal = [self.entry("Eric", "*Maddie slips the ball inside and Bonnie scores.*")]
+        outcome = {"actor": "Maddie", "target": "Bonnie", "type": "teamed_up"}
+        same_reversed = {"actor": "Bonnie", "target": "Maddie", "type": "teamed_up"}
+        report = self.r.process_batch(goal, [], ["Bonnie", "Maddie"],
+                                      lambda s, p: json.dumps({"events": [same_reversed]}),
+                                      ask_outcomes=lambda s, p: json.dumps({"events": [outcome]}))
+        self.assertEqual([(e["actor"], e["type"]) for e in report["events"]], [("Maddie", "teamed_up")])
+        self.assertEqual(self.r.value("Maddie", "Bonnie", "warmth"), 5)
+
+    def test_a_request_is_not_an_event(self):
+        events = self.detect([
+            {"actor": "Eric", "target": "Bonnie", "type": "helped",
+             "reason": "Eric told Bonnie to apologize and restart the drill"},
+            {"actor": "Eric", "target": "Maddie", "type": "praised",
+             "reason": "Eric told Maddie her sprint numbers were the best"},
+        ])
+        self.assertEqual([e["target"] for e in events], ["Maddie"])
+
+    def test_at_most_four_events(self):
+        events = self.detect([{"actor": "Maddie", "target": "Bonnie", "type": "teased"}] * 6)
+        self.assertEqual(len(events), 4)
 
     def test_matters_is_clamped(self):
         events = self.detect([{"actor": "Maddie", "target": "Bonnie", "type": "mocked", "matters": 9}])
@@ -373,7 +445,8 @@ class RelationshipEngineTests(EngineTestCase):
 
     def test_tension_reaches_the_router(self):
         insult = {"actor": "Jordan", "target": "Alex", "type": "humiliated_publicly", "matters": 2}
-        self.models.relationship_events = [[insult]]
+        betrayal = {"actor": "Jordan", "target": "Alex", "type": "betrayed", "matters": 2}
+        self.models.relationship_events = [[insult, betrayal]]
         self.say("Go on then.", "Jordan")
         self.say("Well?", "Alex")
         self.assertIn("Alex is tense with Jordan", self.models.router_prompts[-1])

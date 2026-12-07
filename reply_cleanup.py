@@ -21,6 +21,7 @@ fixed with plain text rules, so the engine never has to guess:
 import re
 
 from text_utils import split_sentences
+from third_person import pronoun_set
 
 _QUOTE = re.compile(r'"[^"]*(?:"|\Z)|“[^”]*(?:”|\Z)')
 _TERMINAL = re.compile(r"[.!?…][\"'”’)\]]*$")
@@ -208,21 +209,32 @@ _PRONOUN_TAG = re.compile(
 
 
 def _first_named(text, labels):
-    """For the person named first in `text`: True if it's the voiced one,
-    False if someone else, None if nobody is named."""
+    """The person named first in `text`, as (label, is the voiced one), or
+    None if nobody is named."""
     best = None
     for label, is_voice in labels:
         match = re.search(rf"(?<!\w){re.escape(label)}(?!\w)", text)
         if match and (best is None or match.start() < best[0]):
-            best = (match.start(), is_voice)
+            best = (match.start(), (label, is_voice))
     return best[1] if best else None
 
 
-def keep_voice(segments, voice_labels, other_labels):
+def _could_be(tag, pronouns):
+    """Whether a pronoun tag ("she says") can mean someone with `pronouns`
+    ("he/him"; "" if unknown, which could be anyone)."""
+    word = re.match(r"^\W*(\w+)", tag).group(1).lower()
+    return not pronouns or word in pronouns.lower().replace(" ", "").split("/")
+
+
+def keep_voice(segments, voice_labels, other_labels, pronouns=None):
     """When the narrator speaks for one side character, drop quotes with a
     pronoun tag ('"Log it," he says.') that points at someone else, judged
-    by who the sentence before them is about. Lines tagged by name are
-    handled by repair_segments. Returns (segments, removed lines)."""
+    by who the sentence before them is about, and whether the pronoun fits
+    them (`pronouns`: {label: "he/him"}). A live walk-on line, '"…," she
+    says.', after a sentence about Eric was dropped although Eric is "he".
+    Lines tagged by name are handled by repair_segments. Returns (segments,
+    removed lines)."""
+    pronouns = pronouns or {}
     labels = [(label, True) for label in voice_labels] + [(label, False) for label in other_labels]
     removed, result, subject = [], [], None
     for segment in segments:
@@ -239,7 +251,8 @@ def keep_voice(segments, voice_labels, other_labels):
             following = pieces[index + 1] if index + 1 < len(pieces) else None
             if kind == "quote":
                 tag = following[1] if following and following[0] == "plain" else ""
-                if subject is False and _PRONOUN_TAG.match(tag):
+                if (subject is not None and not subject[1] and _PRONOUN_TAG.match(tag)
+                        and _could_be(tag, pronouns.get(subject[0], ""))):
                     sentences = split_sentences(tag.strip())
                     removed.append(f"{text.strip()} {sentences[0]}")
                     pieces[index + 1] = ["plain", " ".join(sentences[1:])]
@@ -367,28 +380,89 @@ def _user_patterns(user_name):
     ]
 
 
-def find_user_control(segments, user_name, latest_user_message=""):
+def _pronoun_patterns(words):
+    """The reaction patterns with the user's pronouns in place of the name:
+    "he flinches", "makes him blush", "his flustered face", "his cheeks
+    redden". Each match's start is the pronoun."""
+    verbs = _alternatives(REACTION_VERBS)
+    person = rf"(?:{words['subject']}|{words['object']})"
+    possessive = words["possessive"]
+    return [
+        re.compile(rf"\b{person}\b\s+(?:\w+ly\s+)?(?:{verbs})(?:s|es|ed|d|ing)?\b", re.I),
+        re.compile(rf"\b{possessive}\s+(?:\w+\s+)?(?:{_alternatives(FEELING_WORDS)})\b", re.I),
+        re.compile(
+            rf"\b{possessive}\s+(?:{_alternatives(BODY_WORDS)})\s+(?:\w+ly\s+)?"
+            rf"(?:{_alternatives(BODY_CHANGES)})(?:s|es|ed|d|ing)?\b",
+            re.I,
+        ),
+    ]
+
+
+def _means_user(before, user_name, rivals):
+    """Whether a pronoun after the text `before` can only mean the user:
+    nobody else here shares it, or the user is the last of those who do to
+    be named before it."""
+    if not rivals:
+        return True
+    last, position = None, -1
+    for name in [user_name, *rivals]:
+        for match in re.finditer(rf"(?<!\w){re.escape(name)}(?!\w)", before):
+            if match.start() > position:
+                last, position = name, match.start()
+    return last == user_name
+
+
+def _user_wrote(match, user_name, user_text):
+    """Whether the user's own message already narrated this reaction: it
+    names them and uses the same reaction word ("*Eric's face reddens*")."""
+    stem = match.group(0).split()[-1].lower()[:5]
+    return user_name.lower() in user_text and re.search(rf"\b{re.escape(stem)}", user_text) is not None
+
+
+def find_user_control(segments, user_name, latest_user_message="", user_pronouns="", others=None):
     """Narration sentences that decide `user_name`'s reactions or feelings.
 
     A reaction the user already narrated ("*Eric laughs*") may be restated.
+    With `user_pronouns` ("he/him") and `others` (everyone else here,
+    speaker included, mapped to their pronouns), a reaction written with a
+    pronoun ("his face reddens") counts too, when the pronoun can only mean
+    the user (ROADMAP error 8).
     Returns the offending sentences.
     """
     patterns = _user_patterns(user_name)
+    words = pronoun_set(user_pronouns) if user_pronouns else None
+    pronoun_patterns = _pronoun_patterns(words) if words and words["subject"] != "they" else []
+    rivals = [
+        name for name, pronouns in (others or {}).items()
+        if name != user_name and (not pronouns or pronoun_set(pronouns)["subject"] == (words or {}).get("subject"))
+    ]
     user_text = latest_user_message.lower()
     found = []
     for segment in segments:
         if segment["type"] != "narration":
             continue
+        previous = ""
         for sentence in split_sentences(segment["text"]):
+            flagged = False
             for pattern in patterns:
                 match = pattern.search(sentence)
                 if not match:
                     continue
-                stem = match.group(0).split()[-1].lower()[:5]
-                if f"{user_name.lower()} {stem}" in user_text:
+                if _user_wrote(match, user_name, user_text):
                     continue
-                found.append(sentence)
+                flagged = True
                 break
+            for pattern in [] if flagged else pronoun_patterns:
+                match = pattern.search(sentence)
+                if not match or not _means_user(previous + " " + sentence[:match.start()], user_name, rivals):
+                    continue
+                if _user_wrote(match, user_name, user_text):
+                    continue
+                flagged = True
+                break
+            if flagged:
+                found.append(sentence)
+            previous = sentence
     return found
 
 

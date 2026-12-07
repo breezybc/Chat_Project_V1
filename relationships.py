@@ -20,8 +20,14 @@ model only labels; the arithmetic is here, so it stays predictable:
 
     change = EVENTS[type][measure] x MATTERS[matters] x pace
 
-- The target's view of the actor changes. Witnesses (AI characters present
-  for a public event) change their view of the actor at half strength.
+- The target's view of the actor changes. "teamed_up" is mutual: both views
+  change. Witnesses (AI characters present) change their view of the actor at
+  half strength, but only for a public event that matters 2: a passing jab
+  doesn't move the whole room.
+- The catalog is short on purpose (12 types). With 22, a 9B model reached for
+  near-misses: "Eric asked Bonnie to apologize" became kept_promise, twice.
+  Old names the model may still use map onto the new ones (ALIASES).
+  Promises are settled by memory.py, which checks the evidence, not here.
 - Each measure except tension moves at most WINDOW_CAP per pair per in-story
   day (a day ends at a time skip, or after WINDOW_MESSAGES messages). Tension
   can spike in one scene; it fades instead.
@@ -39,6 +45,7 @@ restore it exactly.
 
 import copy
 import json
+import re
 
 from text_utils import as_bool, clamp_int, render_messages
 
@@ -61,57 +68,65 @@ FADE_MESSAGES = 20
 FAMILIARITY_PER_EVENT = 2
 LIKING_ABOVE_FAMILIARITY = 20
 REASONS_KEPT = 2
-MAX_EVENTS = 6
+MAX_EVENTS = 4
 CONTEXT_MESSAGES = 4
 
 # What each event does to the TARGET's view of the ACTOR, at matters = 1.
+# Built around a team that competes: on the pitch, in training, for places.
 EVENTS = {
-    "helped":              {"trust": 8, "warmth": 8},
-    "defended":            {"trust": 10, "warmth": 10, "respect": 3},
-    "praised":             {"warmth": 6, "respect": 2},
-    "impressed":           {"respect": 8},
-    "teased_playfully":    {"warmth": 3, "familiarity": 2},
-    "kept_secret":         {"trust": 15},
-    "kept_promise":        {"trust": 12},
-    "shared_vulnerable":   {"warmth": 8, "trust": 6, "familiarity": 5},
-    "apologized":          {"tension": -20, "trust": 3},
-    "flirted":             {"attraction": 8, "familiarity": 2},
-    "beat_fairly":         {"respect": 8, "tension": 6},
-    "mocked":              {"warmth": -4, "tension": 8},
-    "insulted":            {"warmth": -8, "tension": 12},
-    "humiliated_publicly": {"warmth": -12, "trust": -6, "tension": 25},
-    "rejected":            {"warmth": -6, "tension": 8},
-    "excluded":            {"warmth": -6, "tension": 6},
-    "broke_promise":       {"trust": -15, "warmth": -6},
-    "lied_caught":         {"trust": -15, "warmth": -5},
-    "betrayed_confidence": {"trust": -20, "warmth": -10, "tension": 15},
-    "cheated":             {"respect": -12, "trust": -12, "tension": 20},
-    "sabotaged":           {"respect": -10, "trust": -15, "tension": 20},
-    "threatened":          {"trust": -8, "warmth": -6, "tension": 15},
+    "helped":      {"trust": 8, "warmth": 6},
+    "praised":     {"warmth": 6, "respect": 3},
+    "impressed":   {"respect": 8},
+    "teamed_up":   {"warmth": 5, "respect": 4},
+    "beat_fairly": {"respect": 6, "tension": 6},
+    "opened_up":   {"warmth": 8, "trust": 6, "familiarity": 5},
+    "teased":      {"warmth": 3, "familiarity": 2},
+    "flirted":     {"attraction": 8, "familiarity": 2},
+    "apologized":  {"tension": -20, "trust": 3},
+    "mocked":      {"warmth": -5, "tension": 8},
+    "rejected":    {"warmth": -6, "tension": 6},
+    "betrayed":    {"trust": -15, "warmth": -6, "tension": 12},
 }
 EVENT_HINTS = {
-    "helped": "did something useful for them",
-    "defended": "stood up for them against someone else",
+    "helped": "did something real for them, at some effort: backed them up, covered for them, stood up for them (telling them what to do, or stepping in to stop them, is not helping them)",
     "praised": "complimented them sincerely",
-    "impressed": "showed real skill or nerve they noticed",
-    "teased_playfully": "friendly teasing both enjoy",
-    "kept_secret": "kept something private for them",
-    "kept_promise": "did what they promised",
-    "shared_vulnerable": "opened up about something personal",
-    "apologized": "apologized sincerely",
+    "impressed": "showed skill or nerve they noticed (a goal, a save, a hard run)",
+    "teamed_up": "worked with them toward the same goal (a move, a drill, a plan); counts both ways",
+    "beat_fairly": "beat them in a fair contest or won the spot they wanted",
+    "opened_up": "told them something personal and true",
+    "teased": "teasing or trash talk that's part of how they get on, not meant to wound",
     "flirted": "flirted with them",
-    "beat_fairly": "beat them in a fair contest",
-    "mocked": "made fun of them, with an edge",
-    "insulted": "insulted them",
-    "humiliated_publicly": "embarrassed them in front of others",
-    "rejected": "turned them down or pushed them away",
-    "excluded": "left them out on purpose",
-    "broke_promise": "broke a promise to them",
-    "lied_caught": "was caught lying to them",
-    "betrayed_confidence": "told others something said in confidence",
-    "cheated": "cheated against them",
-    "sabotaged": "secretly worked against them",
-    "threatened": "threatened them",
+    "apologized": "apologized sincerely",
+    "mocked": "made fun of them or insulted them, with a real edge",
+    "rejected": "turned them down, shut them out or left them out",
+    "betrayed": "broke their trust: lied, cheated, told a secret, worked against them",
+}
+# A reason that only reports a request: "<Name> told/asked/urged <someone> to ...".
+_REQUEST = re.compile(
+    r"^\s*\w+\s+(?:\w+ly\s+)?(?:told|asked|ordered|urged|instructed|reminded|wanted|demanded|"
+    r"requested|encouraged|begged|suggested)\s+(?:\w+\s+){1,2}to\b",
+    re.I,
+)
+# Types the narrow outcomes call may report (detect_outcomes).
+OUTCOMES = {"beat_fairly", "teamed_up", "impressed"}
+# The label the user's narration gets in the events prompt (_split_scene).
+SCENE = "SCENE"
+# Events that change both views (actor -> target as well as target -> actor).
+MUTUAL = {"teamed_up"}
+# Older names (and near-misses) the model may still return: new type, and the
+# least "matters" it implies. None drops the event (promises are memory.py's).
+ALIASES = {
+    "defended": ("helped", 1), "kept_secret": ("helped", 1),
+    "shared_vulnerable": ("opened_up", 1), "confided": ("opened_up", 1),
+    "teased_playfully": ("teased", 1),
+    "insulted": ("mocked", 1), "threatened": ("mocked", 1),
+    "humiliated_publicly": ("mocked", 2), "humiliated": ("mocked", 2),
+    "excluded": ("rejected", 1),
+    "broke_promise": ("betrayed", 1), "lied_caught": ("betrayed", 1),
+    "betrayed_confidence": ("betrayed", 1), "cheated": ("betrayed", 1),
+    "sabotaged": ("betrayed", 1),
+    "cooperated": ("teamed_up", 1), "worked_together": ("teamed_up", 1),
+    "kept_promise": (None, 0),
 }
 # Persuasion outcomes (agency.py): the persuaded character's view of the proposer.
 PERSUASION = {
@@ -120,6 +135,11 @@ PERSUASION = {
     "pressured": {"trust": -5, "tension": 10},
     "dug_in":    {"tension": 8},
 }
+# A promise memory.py settled, with evidence: the promisee's view of the promiser.
+PROMISES = {
+    "kept":   {"trust": 10},
+    "broken": {"trust": -12, "warmth": -4},
+}
 
 WORDS = {
     "trust": {2: "trusts completely", 1: "trusts", -1: "doesn't trust", -2: "deeply distrusts"},
@@ -127,6 +147,14 @@ WORDS = {
     "respect": {2: "rates very highly", 1: "respects", -1: "looks down on", -2: "has no respect for"},
     "attraction": {2: "is strongly drawn to", 1: "is attracted to", -1: "is put off by", -2: "is repelled by"},
 }
+
+
+def _same_event(event):
+    """A key that matches the same event reported twice (teamed_up either way)."""
+    people = (event["actor"], event["target"])
+    if event["type"] in MUTUAL:
+        people = tuple(sorted(people))
+    return (*people, event["type"])
 
 
 def band(value):
@@ -270,8 +298,13 @@ class Relationships:
                 factor, reason,
             )
         if actor in self.profiles:
-            changes += self._apply(actor, target, {"familiarity": FAMILIARITY_PER_EVENT}, 1.0, None)
-        if event["public"]:
+            if kind in MUTUAL:
+                changes += self._apply(
+                    actor, target, {**effects, "familiarity": FAMILIARITY_PER_EVENT}, factor, reason,
+                )
+            else:
+                changes += self._apply(actor, target, {"familiarity": FAMILIARITY_PER_EVENT}, 1.0, None)
+        if event["public"] and event["matters"] == 2:
             seen = {dim: amount for dim, amount in effects.items() if dim not in ("familiarity", "attraction")}
             for witness in witnesses:
                 if witness in (actor, target) or witness not in self.profiles:
@@ -296,6 +329,21 @@ class Relationships:
                     "dug_in": f"{proposer} kept pushing {name} after a clear no",
                 }[outcome]
                 changes += self._apply(name, proposer, effects, self.pace, f"{reason} (day {self.state['day'] + 1})")
+        return changes
+
+    def apply_promises(self, resolved):
+        """`resolved` from memory.py's report: {"status", "promiser",
+        "participants"}. Each AI participant who was promised something
+        changes their view of the one who promised it."""
+        changes = []
+        for item in resolved:
+            promiser, effects = item.get("promiser"), PROMISES.get(item.get("status"))
+            if not promiser or not effects:
+                continue
+            for name in item.get("participants") or []:
+                if name != promiser and self.tracks(name, promiser):
+                    reason = f"{promiser} {item['status']} a promise to {name} (day {self.state['day'] + 1})"
+                    changes += self._apply(name, promiser, effects, self.pace, reason)
         return changes
 
     def advance(self, messages=0, days=0):
@@ -328,8 +376,8 @@ class Relationships:
         system_prompt = self._events_system_prompt(present)
         prompt = (
             "EARLIER (context only; don't report events from here):\n"
-            f"{render_messages(earlier) or '(nothing)'}\n\n"
-            f"NEW MESSAGES (report events from these only):\n{render_messages(new_messages)}"
+            f"{render_messages(self._split_scene(earlier)) or '(nothing)'}\n\n"
+            f"NEW MESSAGES (report events from these only):\n{render_messages(self._split_scene(new_messages))}"
         )
         try:
             data = json.loads(ask(system_prompt, prompt))
@@ -337,6 +385,25 @@ class Relationships:
             return []
         events = data.get("events") if isinstance(data, dict) else None
         return self._validate(events if isinstance(events, list) else [])
+
+    def _split_scene(self, entries):
+        """The user's narration as its own SCENE entries. Under the user's
+        name, the model credited the user with whatever it described:
+        "*Maddie slips the ball inside and Bonnie scores*" from Eric became
+        "Eric teamed_up Maddie", and Maddie's sprint win was never reported
+        (Dec 6 replays, 3 of 3 each)."""
+        result = []
+        for entry in entries:
+            if entry.get("speaker") != self.user_name:
+                result.append(entry)
+                continue
+            for segment in entry["segments"]:
+                speaker = SCENE if segment["type"] == "narration" else self.user_name
+                if result and result[-1]["speaker"] == speaker and result[-1].get("split"):
+                    result[-1]["segments"].append(segment)
+                else:
+                    result.append({"speaker": speaker, "segments": [segment], "split": True})
+        return result
 
     def _validate(self, raw_events):
         names = {name.casefold(): name for name in self.people}
@@ -346,23 +413,80 @@ class Relationships:
                 continue
             actor = names.get(str(item.get("actor", "")).strip().casefold())
             target = names.get(str(item.get("target", "")).strip().casefold())
-            kind = str(item.get("type", "")).strip().lower().replace(" ", "_")
+            kind = str(item.get("type", "")).strip().lower().replace(" ", "_").replace("-", "_")
+            least = 0
+            if kind in ALIASES:
+                kind, least = ALIASES[kind]
             if not actor or not target or actor == target or kind not in EVENTS:
+                continue
+            if _REQUEST.match(str(item.get("reason") or "")):
+                # The model's own reason says it was a request ("Eric told
+                # Bonnie to apologize"), which the rules say is no event. Seen
+                # 10 of 10 as "helped" in the replay even with the rule stated.
                 continue
             events.append({
                 "actor": actor,
                 "target": target,
                 "type": kind,
                 "public": as_bool(item.get("public"), True),
-                "matters": clamp_int(item.get("matters"), 0, 2, 1),
+                "matters": max(least, clamp_int(item.get("matters"), 0, 2, 1)),
                 "reason": " ".join(str(item.get("reason") or "").split())[:120].rstrip(" .;"),
             })
         return events[:MAX_EVENTS]
 
-    def process_batch(self, new_messages, earlier, present, ask):
+    def detect_outcomes(self, new_messages, earlier, ask):
+        """Contest results and teamwork the user's narration describes.
+
+        The events call never reported them: in Dec 6 replays, "Maddie
+        crosses half a stride ahead" (a sprint) and "Maddie slips the ball
+        inside and Bonnie scores" gave no beat_fairly or teamed_up in 3 of 3,
+        whatever the rules said; a long prompt about speech acts reads
+        narration as background. This narrow call reads only that narration
+        and got 14 of 14 sample lines right. It runs only when the user's
+        narration names an AI character."""
+        narration = " ".join(
+            segment["text"] for entry in new_messages if entry.get("speaker") == self.user_name
+            for segment in entry["segments"] if segment["type"] == "narration"
+        )
+        if not narration or not any(re.search(rf"\b{re.escape(name)}\b", narration) for name in self.viewers):
+            return []
+        before = render_messages(self._split_scene(earlier[-1:])) or "(nothing)"
+        try:
+            data = json.loads(ask(self._outcomes_system_prompt(), f"BEFORE:\n{before}\nNARRATION:\n{narration}"))
+        except (json.JSONDecodeError, TypeError):
+            return []
+        raw = data.get("events") if isinstance(data, dict) else None
+        events = []
+        for event in self._validate(raw if isinstance(raw, list) else []):
+            # Only these types, and the actor must be named in the narration.
+            if event["type"] in OUTCOMES and re.search(rf"\b{re.escape(event['actor'])}\b", narration):
+                events.append(event)
+        return events
+
+    def _outcomes_system_prompt(self):
+        return f"""You read one piece of narration from a sports story and list what it says happened between named people. You do not write story.
+
+PEOPLE: {", ".join(self.people)}
+TYPES:
+- beat_fairly: actor and target were on OPPOSITE sides and target lost: a race, a duel, a drill, a place in the team
+- teamed_up: actor and target were on the SAME side and made something work together: one passes and the other scores, a give-and-go, a trick they both land
+- impressed: actor made a standout play that target saw up close
+
+Only what the NARRATION says happened, between two PEOPLE. Use BEFORE only to tell who "they" or "them" are. Plans, orders, line-ups and what someone asks for are not events: being put on the same team is not teamed_up until they pull off a play. Most narration has none.
+"reason": what happened, in at most 12 words, with names, past tense.
+Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "beat_fairly", "reason": "..."}}]}} or {{"events": []}}"""
+
+    def process_batch(self, new_messages, earlier, present, ask, ask_outcomes=None):
         """Label and apply one batch's events, then move the clock.
+        `ask_outcomes`, if given, runs detect_outcomes first.
         Returns {"events": [...], "changes": [...]}."""
-        events = self.detect_events(new_messages, earlier[-CONTEXT_MESSAGES:], present, ask)
+        events = self.detect_outcomes(new_messages, earlier, ask_outcomes) if ask_outcomes else []
+        seen = {_same_event(event) for event in events}
+        for event in self.detect_events(new_messages, earlier[-CONTEXT_MESSAGES:], present, ask):
+            if _same_event(event) not in seen:
+                seen.add(_same_event(event))
+                events.append(event)
+        events = events[:MAX_EVENTS]
         changes = []
         witnesses = [name for name in present if name in self.profiles]
         for event in events:
@@ -391,15 +515,21 @@ EVENT TYPES (actor does this to target):
 RULES:
 - Report only things that clearly happen in the NEW MESSAGES, between two people from PEOPLE. Ignore people not listed.
 - Ordinary chat, small talk and plain disagreement are not events. Most batches have 0 to 2 events.
-- One event per action. If two people trade insults, that is two events, one each way.
+- Saying something is not doing it: a request, an order, a suggestion, a question, or reading out a fact or a number is not an event by itself. "Eric asked Bonnie to apologize" is no event; Bonnie apologizing is. (What SCENE lines say happened did happen.)
+- "mocked" needs a real edge: scorn, a put-down meant to sting. Blunt honesty, coaching or a neutral remark is not mocking. Trash talk and banter between rivals or teammates, the everyday back-and-forth of people who compete, is "teased", or no event at all.
+- Actions in narration count: who wins a race, sets up a goal or combines on a play is often only in narration. {SCENE} lines describe what happens; the people they name are the actors ({self.user_name} only if named there).
+- Competing: winning a race, a duel or a spot against someone is "beat_fairly" (winner to loser). Setting up a teammate's goal, or two people pulling off a play together, is "teamed_up". A standout play someone sees up close is "impressed".
+- Pick the closest type from the list. If none fits well, it is not an event.
+- One event per action. If two people trade insults, that is two events, one each way. "teamed_up" counts both ways already: report it once.
 - Judge an action by what the actor actually said or did, not by how others took it. Praising one person can be a jab at another: report each separately.
 - Something a character only thinks, or says about someone who isn't there, is not an event (unless it's a betrayal of a confidence).
 - "public": true if others in the scene could see or hear it.
-- "matters": how much it matters to the target, judged by what the target cares about and fears: 0 shrugs it off, 1 normal, 2 cuts deep or means a lot.
+- "matters": how much it matters to the target, judged by what the target cares about and fears: 0 shrugs it off, 1 normal, 2 cuts deep or means a lot. Use 2 rarely: only 2 changes how onlookers see the actor.
 - "reason": what happened, in at most 12 words, with names, past tense.
 
 Return JSON only:
-{{"events": [{{"actor": "Name", "target": "Name", "type": "mocked", "public": true, "matters": 1, "reason": "Maddie mocked Bonnie's sprint numbers in front of the team"}}]}}
+{{"events": [{{"actor": "Maddie", "target": "Bonnie", "type": "teamed_up", "public": true, "matters": 1, "reason": "Maddie set up Bonnie's goal with a through ball"}}, {{"actor": "Bonnie", "target": "Maddie", "type": "teased", "public": true, "matters": 1, "reason": "Bonnie joked that Maddie's pass was late"}}]}}
+(The names and events above only show the format: report what the NEW MESSAGES show.)
 If nothing relationship-relevant happened: {{"events": []}}"""
 
     # ----- words for prompts and commands ----------------------------------------

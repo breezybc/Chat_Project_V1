@@ -11,6 +11,7 @@ from reply_cleanup import is_bare_tag
 from text_utils import split_sentences
 
 ECHO_WINDOW = 8              # recent messages a reply is checked against
+OWN_ECHO_MESSAGES = 4        # plus the speaker's own last replies before that
 ECHO_SENTENCE_WORDS = 4      # shorter sentences ("Fine.", "Seriously?") may repeat
 ECHO_SENTENCE_RATIO = 0.9
 ECHO_MESSAGE_RATIO = 0.85
@@ -130,8 +131,18 @@ def _copied_from(plain, old_sentences):
     return None
 
 
-def _fix_quotes(text):
-    """Re-pair quotation marks after sentences were cut out of a line."""
+def _fix_quotes(text, original=""):
+    """Re-pair quotation marks after sentences were cut out of a line. When
+    the cuts took both ends of a quote ('"Apologize? To Carter? Please…"'
+    leaving 'To Carter?'), the line gets its marks back."""
+    original = original.strip()
+    if not any(mark in text for mark in '"“”'):
+        # Only when the line was one quote, end to end: what's left of
+        # '"Fix it," Coach says, arms folded.' may be the tag.
+        if original.count('"') == 2 and original.startswith('"') and original.endswith('"'):
+            return f'"{text}"'
+        if original.startswith("“") and original.endswith("”") and original.count("“") == 1:
+            return f"“{text}”"
     if text.count('"') % 2:
         text = text + '"' if text.startswith('"') else '"' + text
     opens, closes = text.count("“"), text.count("”")
@@ -161,5 +172,5 @@ def remove_sentences(segments, unwanted):
         if len(kept) == len(sentences):
             kept_segments.append(segment)
         elif kept:
-            kept_segments.append({"type": "dialogue", "text": _fix_quotes(" ".join(kept))})
+            kept_segments.append({"type": "dialogue", "text": _fix_quotes(" ".join(kept), segment["text"])})
     return kept_segments

@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from card_edits import (  # noqa: E402
     MAX_EVOLVE_CHANGES,
     effective_card,
+    evolve_cautions,
     inbox_notes,
     pinned_texts,
     propose_evolution,
@@ -231,6 +232,49 @@ class EvolveTests(unittest.TestCase):
     def test_at_most_three_proposals(self):
         ask = fake({"changes": [{"field": "fears", "text": f"Fear {i}."} for i in range(6)]})
         self.assertEqual(len(propose_evolution(CARD, [], self.messages, ask=ask)), MAX_EVOLVE_CHANGES)
+
+
+class EvolveCautionTests(unittest.TestCase):
+    """ROADMAP error 23: /evolve building on mix-ups and single scenes."""
+
+    FACTS = [
+        {"text": "Bonnie's right ankle is hurt.", "known_by": ["Bonnie"], "keys": ["ankle"]},
+        {"text": "Maddie has noticed Bonnie favoring her ankle.", "known_by": ["Maddie"], "keys": ["ankle"]},
+    ]
+
+    @staticmethod
+    def said(speaker, text):
+        return {"speaker": speaker, "segments": [{"type": "dialogue", "text": text}]}
+
+    def check(self, name, text, messages, reason=""):
+        proposal = {"field": "fears", "action": "add", "old": "", "text": text, "reason": reason}
+        return evolve_cautions(name, proposal, messages, ["Bonnie", "Maddie", "Malik"], self.FACTS)
+
+    def test_someone_who_doesnt_know_the_fact_is_refused(self):
+        problem, _ = self.check("Malik", "Worries about Bonnie's ankle before games.", [])
+        self.assertIn("doesn't know", problem)
+
+    def test_a_knower_gets_a_caution_not_a_refusal(self):
+        messages = [self.said("Bonnie", "My ankle is fine, stop asking about the ankle tape.")] * 2
+        problem, cautions = self.check("Bonnie", "Snaps when anyone asks about the ankle tape.", messages)
+        self.assertEqual(problem, "")
+        self.assertEqual(len(cautions), 1)
+        self.assertIn("private fact", cautions[0])
+
+    def test_single_message_support_is_marked(self):
+        once = [self.said("Maddie", "Trivia nights are war, and I keep the scoresheet."),
+                self.said("Maddie", "Pass the fries.")]
+        _, cautions = self.check("Maddie", "Treats trivia nights like war and keeps the scoresheet.", once)
+        self.assertEqual(cautions, ["only one recent message supports this"])
+        twice = once + [self.said("Maddie", "Trivia is war. Scoresheet's mine again.")]
+        _, cautions = self.check("Maddie", "Treats trivia nights like war and keeps the scoresheet.", twice)
+        self.assertEqual(cautions, [])
+
+    def test_propose_evolution_fills_in_cautions(self):
+        ask = fake({"changes": [{"field": "fears", "action": "add", "text": "Fears Malik's agents."}]})
+        proposal = propose_evolution(CARD, [], EvolveTests.messages, ["Bonnie", "Maddie"], ask=ask)[0]
+        self.assertEqual(proposal["problem"], "")
+        self.assertEqual(proposal["cautions"], ["only one recent message supports this"])
 
 
 if __name__ == "__main__":

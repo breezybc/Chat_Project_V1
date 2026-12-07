@@ -33,7 +33,9 @@
       "voice_lines": [
         "I love you both, which is exactly why I'm not picking a side.",
         "Can we get through one drill without a documentary moment?",
-        "Maddie, breathe. Bonnie, stop smiling like that."
+        "Maddie, breathe. Bonnie, stop smiling like that.",
+        "Short version? Coach is tired of it, I'm tired of it, and tomorrow they're in the same passing pod.",
+        "Honestly? Since their first scrimmage. Most weeks it's funny; this week it isn't."
       ]
     },
     {
@@ -75,11 +77,11 @@
       },
       {
         "role": "student trainer", "pronouns": "he/him",
-        "description": "A sports-medicine student working under Sam Ortiz. Sees who limps and who lies about it.",
+        "description": "A sports-medicine student working under Sam Ortiz. Knows everyone's recovery numbers and who skips the ice bath.",
         "speech_style": "Careful and procedural; hints instead of naming names.",
         "voice_lines": [
           "Sam wants everything logged. Even the 'it's nothing' stuff.",
-          "You can tape over a lot of things. Not that.",
+          "Coach reads the recovery sheets before she reads the lineup.",
           "I can't say who's been in the ice bath. But it's a lot of people."
         ],
         "cues": ["trainer", "trainers", "training room"],
@@ -124,7 +126,11 @@
     ],
     "hooks": [
       "A U-23 national-team scout is supposed to be at the Duke game, and nobody knows who invited them.",
-      "Coach Reyes asked the trainers for every player's injury log before she decides on the camp invite.",
+      "Coach is splitting the captain's armband for the home opener: Bonnie wears it one half, Maddie the other, and whoever's team is ahead at their half gets the post-game interview.",
+      "Eric's GPS leaderboard got pinned up in the locker room, and Bonnie and Maddie are tied at the top for sprint distance.",
+      "Friday's small-sided game is the two captains on one team against the starting back line, and Coach is grading them as a pair.",
+      "FSU's captain said on a podcast that Miami's midfield 'eats itself', and named Bonnie and Maddie.",
+      "Volta wants a joint skills video, and will only use takes where both of them land the trick.",
       "Volta's rep wants to shoot the 'Rivals' campaign the day before the Durham trip.",
       "Dana Kim has been asking players which captain would 'crack first' on camera.",
       "A few football players have a betting pool on which captain gets the camp invite.",
@@ -148,16 +154,6 @@
       {
         "text": "Bonnie's right ankle has been hurt since summer workouts. She tapes it herself, hides it from the trainers, and it is slowly getting worse.",
         "known_by": ["Bonnie"],
-        "keys": ["ankle", "limping", "a limp", "favoring"]
-      },
-      {
-        "text": "Maddie has noticed Bonnie favoring her right ankle in training.",
-        "known_by": ["Maddie"],
-        "keys": ["ankle", "limping", "a limp", "favoring"]
-      },
-      {
-        "text": "Malik suspects Bonnie's right ankle is worse than she admits.",
-        "known_by": ["Malik"],
         "keys": ["ankle", "limping", "a limp", "favoring"]
       },
       {

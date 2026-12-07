@@ -24,7 +24,8 @@ Deliberately not borrowed: no characters, scenes, settings or plot points from a
 - **The roommate rule** puts Bonnie and Maddie alone together on every away trip.
 - **Breakaway's cameras** can catch a moment out of context: a kind gesture that looks like sabotage, or a fight that looks like flirting.
 - **The Volta shoot:** being paid to perform hatred while things are changing in private.
-- **Bonnie's ankle:** Eric's GPS and recovery data, Maddie's eye and Malik's stairs all point at it. Who tells, and when?
+- **Competing side by side:** the shared armband, the GPS leaderboard, Friday's pair grading, the FSU podcast jab and the joint Volta video (walk-on hooks) all force them to perform together while competing for one invite. This is the story's main engine.
+- **Bonnie's ankle:** only Bonnie knows at the start (her card and one private fact). Eric's GPS and recovery data point at it. Who else finds out, and how, happens in play. Kept to one character on purpose (Dec 6): when three cards carried it, the model raised it constantly and mixed up whose ankle it was.
 - **Malik's draft calls** and his flirting with Maddie in front of Bonnie.
 - **The ACC tournament and Coach's decision**, which ends the season either way.
 

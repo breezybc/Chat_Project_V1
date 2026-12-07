@@ -33,9 +33,10 @@ state, so undo, retry and fork restore it exactly.
 
 import copy
 import json
+import re
 
 from llm_client import generate_agency_response
-from text_utils import as_bool, clamp_int
+from text_utils import as_bool, clamp_int, key_words
 
 
 SIGNIFICANCE_COST = {"routine": 0, "significant": 1, "major": 2}
@@ -110,6 +111,40 @@ def stance(position):
     if position["locked"] or level == 3:
         return STANCE_FIRM
     return STANCE_REFUSE if level == 2 else STANCE_NEGOTIATE
+
+
+def _subject_stems(summary):
+    """Meaningful words of a decision summary, cut to five letters, leaving
+    out names (capitalised), which say who, not what."""
+    words = {word for word in re.findall(r"[A-Za-z0-9'-]+", summary) if not word[0].isupper()}
+    return {word[:5] for word in key_words(" ".join(words))}
+
+
+def _same_subject(a, b):
+    """Whether two decision summaries share a meaningful word ("invite them
+    to the bonfire" and "skip curfew for the bonfire")."""
+    return bool(_subject_stems(a) & _subject_stems(b))
+
+
+_OPENERS = r"(?:(?:hey|look|listen|okay|ok|so|and)\b[,\s]*)?"
+
+
+def addressed_names(segments, names):
+    """The names a message opens by speaking to ("Bonnie, …", "Bonnie and
+    Maddie: …"), or None when it opens with no one's name (said to everyone)."""
+    names = sorted(set(names), key=len, reverse=True)
+    speech = next((s["text"] for s in segments if s.get("type") == "dialogue"), "")
+    speech = speech.strip().lstrip("\"“'")
+    if not names or not speech:
+        return None
+    name = "(?:" + "|".join(re.escape(n) for n in names) + r")\b"
+    match = re.match(
+        rf"{_OPENERS}({name}(?:\s*(?:,|and|&)\s*{name})*)\s*[,:!—-]", speech, re.IGNORECASE
+    )
+    if not match:
+        return None
+    said = match.group(1).casefold()
+    return {n for n in names if re.search(rf"\b{re.escape(n.casefold())}\b", said)}
 
 
 def apply_argument(position, strength, meets_condition, index):
@@ -300,17 +335,31 @@ class Agency:
         revisits = [d for d in revisits if d is not None]
 
         # A message that argues about an open decision is about that decision;
-        # the model sometimes also reports it as a fresh proposal.
-        proposal = None if revisits else self._parse_proposal(detected.get("proposal"), present)
+        # the model sometimes also reports it as a fresh proposal. But a
+        # proposal about something else ("apologize to Maddie" while "go to
+        # the bonfire" is open) is new, and the revisit is the mistake.
+        proposal = self._parse_proposal(detected.get("proposal"), present)
+        if proposal and revisits:
+            if any(_same_subject(proposal["summary"], d["summary"]) for d in revisits):
+                proposal = None
+            else:
+                revisits = []
         if proposal and proposal["significance"] == "routine":
             report["routine"] = proposal["summary"]
             proposal = None
+
+        # A message that speaks to someone by name ("Maddie, your scores…")
+        # argues with them only: the others aren't being pushed.
+        addressed = addressed_names(segments, [n for d in revisits for n in d["positions"]])
+
+        def pushed(name):
+            return addressed is None or name in addressed
 
         to_argue = [
             (decision, name)
             for decision in revisits
             for name, position in decision["positions"].items()
-            if position["level"] > 0 and not position["locked"]
+            if position["level"] > 0 and not position["locked"] and pushed(name)
         ]
 
         evaluation = {}
@@ -370,7 +419,8 @@ class Agency:
         # still wears on them: each push adds tension (relationships.py).
         for decision in revisits:
             for name, position in decision["positions"].items():
-                if position["locked"] and position["level"] > 0 and (decision, name) not in to_argue:
+                if (position["locked"] and position["level"] > 0 and pushed(name)
+                        and (decision, name) not in to_argue):
                     report["persuasion"].append((name, decision["proposer"], "dug_in"))
         for decision in revisits:
             decision["updated_turn"] = turn
@@ -496,7 +546,12 @@ TASKS:
    come*", "*we all leave for the station*").
    NOT proposals: {user}'s own actions ("*{user} opens the box*"), events in
    the world ("*the lights go out*"), questions that only ask for information
-   or an opinion, and ordinary conversation.
+   or an opinion, and ordinary conversation. Also not: what someone else in
+   charge has already decided or set up (a coach's line-up, drill or rule, a
+   referee's call, a sponsor's terms), a match or drill already under way,
+   and {user} passing that on ("*Coach puts them on one team*", "Coach wants
+   you two to swap the armband at half"). Only what {user} adds to it is
+   {user}'s proposal.
    If the message repeats, or argues for or against, an OPEN DECISION, do not
    make a new proposal: put that decision's number in "revisits".
 2. "significance" of a new proposal:
@@ -504,7 +559,8 @@ TASKS:
      room, going for a walk, opening a door, waiting, looking around.
    - "significant": risky, costly or hard to undo. Breaking into a building,
      calling the police, confronting a dangerous person, staying out all
-     night, revealing a secret.
+     night, revealing a secret, skipping work, training or another duty,
+     breaking a rule they live under (a curfew, a team or house rule).
    - "major": life-changing or permanent. Moving to another city, ending a
      relationship, giving up a goal for good, putting someone in serious danger.
    If it would cross an affected character's hard line, it is at least

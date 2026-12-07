@@ -163,6 +163,8 @@ class SceneBoundaryTests(MemoryTestCase):
 class UndoTests(MemoryTestCase):
     def setUp(self):
         super().setUp()
+        self.models.scripted["Alex"] = ['"Fine, I\'ll bring you my notes on Friday."',
+                                        '*Alex slaps a folder on the bench.* "There. The notes, as promised."']
         self.say(CAFE, "Alex")
         self.models.memory_replies = [{"memories": [
             note("Alex promised Eric to bring the notes on Friday.", kind="promise"),
@@ -196,7 +198,8 @@ class UndoTests(MemoryTestCase):
         self.assertEqual(texts.count("Jordan bet Alex five dollars on the race."), 1)
 
     def test_kept_promise_replaces_the_open_one_until_undone(self):
-        self.models.memory_replies = [{"promises": [{"id": "P1", "status": "kept"}]}]
+        self.models.memory_replies = [{"promises": [
+            {"id": "P1", "status": "kept", "evidence": "Alex: There. The notes, as promised."}]}]
         self.say(HOME)
         self.assertIn("OPEN PROMISES:\nP1: Day 1: Alex promised Eric", self.models.memory_prompts[-1][1])
         promise = next(m for m in self.memories() if m["kind"] == "promise")
@@ -209,6 +212,33 @@ class UndoTests(MemoryTestCase):
         promise = next(m for m in self.memories() if m["kind"] == "promise")
         self.assertEqual(promise["status"], "open")
         self.assertIsNone(promise["replaced_by"])
+
+    def test_a_promise_needs_evidence(self):
+        self.models.memory_replies = [{"promises": [
+            {"id": "P1", "status": "broken"},                                    # no evidence
+            {"id": "P1", "status": "broken", "evidence": "Eric goes home early"},  # not in the scene
+        ]}]
+        self.say(HOME)
+        promise = next(m for m in self.memories() if m["kind"] == "promise")
+        self.assertEqual(promise["status"], "open")
+        self.models.memory_replies = []
+        memory = self.conv.memory
+        entries = [{"speaker": "Alex", "segments": [{"type": "dialogue", "text": "The weather is great today."}]}]
+        # Quoted from the scene, but nothing to do with the notes.
+        self.assertFalse(memory._evidence_holds("the weather is great", promise["text"], entries))
+
+    def test_a_settled_promise_moves_trust_until_undone(self):
+        before = self.conv.relationships.snapshot()
+        report = {"added": [], "shared": [], "summary": None, "resolved": [{
+            "text": "Jordan promised Alex a lift.", "status": "broken",
+            "promiser": "Jordan", "participants": ["Jordan", "Alex"]}]}
+        with mock.patch.object(self.conv.memory, "update", return_value=report):
+            self.say(HOME)
+        self.assertEqual(self.conv.relationships.value("Alex", "Jordan", "trust"), -12)
+        self.assertEqual(self.rows()[-1]["relationship_state"], self.conv.relationships.snapshot())
+        self.assertTrue(any(e["type"] == "relationships" and e["changes"] for e in self.events))
+        self.conv.undo_last_turn()
+        self.assertEqual(self.conv.relationships.snapshot(), before)
 
     def test_telling_someone_adds_a_knower_until_undone(self):
         self.models.memory_replies = [{"shared": [{"id": "K1", "with": ["Jordan"]}]}]
@@ -234,7 +264,7 @@ class UndoTests(MemoryTestCase):
 
     def test_fork_copies_memories_with_new_ids(self):
         self.models.memory_replies = [{
-            "promises": [{"id": "P1", "status": "broken"}],
+            "promises": [{"id": "P1", "status": "broken", "evidence": "the notes, as promised"}],
             "shared": [{"id": "K1", "with": ["Taylor"]}],
         }]
         self.say(HOME)
@@ -281,6 +311,7 @@ class ConsolidationTests(MemoryTestCase):
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)
+        self.models.scripted["Alex"] = ['"Coffee tomorrow is on me."']
         self.say(CAFE, "Alex")
         self.models.memory_replies = [{"memories": notes}, {"summary": summary}]
         self.say(PARK, "Jordan")
@@ -300,6 +331,77 @@ class ConsolidationTests(MemoryTestCase):
         self.conv.undo_last_turn()                          # the turn that made the summary
         self.assertEqual(len(self.memories()), 4)
         self.assertTrue(all(m["replaced_by"] is None for m in self.memories()))
+
+
+class PromiseCheckTests(MemoryTestCase):
+    """ROADMAP error 9: the extraction model invented a promise nobody made."""
+
+    def promise(self, text):
+        return note(text, kind="promise")
+
+    def test_invented_promise_is_dropped_and_a_real_one_kept(self):
+        self.models.scripted["Alex"] = ['"Relax. I\'ll cover your shift on Saturday."']
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [
+            self.promise("Alex promised Eric he would cover his shift on Saturday."),
+            self.promise("Alex promised Jordan to drive everyone to the beach."),
+        ]}]
+        self.say(PARK, "Jordan")
+        self.assertEqual(self.texts(), ["Alex promised Eric he would cover his shift on Saturday."])
+
+    def test_a_promise_from_someone_who_said_nothing_is_dropped(self):
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [self.promise("Taylor promised Eric to repaint the flat.")]}]
+        self.say(PARK, "Jordan")
+        self.assertEqual(self.texts(), [])
+
+    def test_a_refusal_filed_as_a_promise_is_an_event(self):
+        # Live: "Maddie refused Eric's request to cover his equipment shift on
+        # Saturday" was a promise, then "broken".
+        self.models.scripted["Alex"] = ['"Cover your shift? Don\'t be stupid."']
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [
+            self.promise("Alex refused Eric's request to cover his shift on Saturday."),
+        ]}]
+        self.say(PARK, "Jordan")
+        kinds = {m["text"]: m["kind"] for m in self.conv.memory.active()}
+        self.assertEqual(kinds, {"Alex refused Eric's request to cover his shift on Saturday.": "event"})
+
+    def test_asking_for_a_promise_is_an_event(self):
+        # Live: "Eric asked Bonnie to promise she would ice her ankle tonight."
+        self.models.scripted["Alex"] = ['"Ice it? Sure, whatever."']
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [
+            self.promise("Eric asked Alex to promise he would ice his knee tonight."),
+        ]}]
+        self.say(PARK, "Jordan")
+        self.assertEqual([m["kind"] for m in self.conv.memory.active()], ["event"])
+
+    def test_a_promise_turned_round_from_a_request_is_dropped(self):
+        # Live: Eric said "promise me you'll ice it"; the note became "Eric promised Bonnie she would".
+        self.models.scripted["Alex"] = ['"Fine. Ice. Tonight."']
+        self.say(CAFE, "Alex")
+        self.conv.user_message("Okay. Then promise me you'll ice the knee tonight, at least.")
+        self.models.memory_replies = [{"memories": [
+            self.promise("Eric promised Alex he would ice his knee tonight."),
+        ]}]
+        self.say(PARK, "Jordan")
+        self.assertEqual([m["kind"] for m in self.conv.memory.active()], [])
+
+    def test_a_promise_not_to_do_something_is_a_promise(self):
+        self.models.scripted["Alex"] = ['"Fine. I won\'t tell Taylor about the dent."']
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [
+            self.promise("Alex promised Eric he would not tell Taylor about the dent."),
+        ]}]
+        self.say(PARK, "Jordan")
+        self.assertEqual([m["kind"] for m in self.conv.memory.active()], ["promise"])
+
+    def test_other_kinds_are_not_checked(self):
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [note("Taylor decided to repaint the flat.")]}]
+        self.say(PARK, "Jordan")
+        self.assertEqual(self.texts(), ["Taylor decided to repaint the flat."])
 
 
 class UnitTests(MemoryTestCase):
@@ -354,6 +456,30 @@ class UnitTests(MemoryTestCase):
         self.assertEqual(present_at(state, None, "Eric", same), ["Eric", "Alex"])
         self.assertEqual(present_at(state, "Park", "Eric", same), ["Jordan"])
 
+    def test_unplaced_people_count_only_if_seen_or_heard(self):
+        # ROADMAP error 14: Malik "knew" a locker-room promise he wasn't at.
+        same = SceneManager._same_place
+        state = {"characters": {
+            "Eric": {"location": "Locker room", "participation": "available"},
+            "Alex": {"location": "Locker room", "participation": "available"},
+            "Jordan": {"location": None, "participation": "available"},
+            "Taylor": {"location": None, "participation": "available"},
+        }}
+
+        def entry(speaker, *segments):
+            return {"speaker": speaker, "scene_state": state, "focus_location": None,
+                    "segments": [{"type": kind, "text": text} for kind, text in segments]}
+
+        entries = [
+            entry("Eric", ("narration", "Eric shuts the locker-room door."), ("dialogue", '"Jordan would hate this."')),
+            entry("Alex", ("narration", "Alex glances at Taylor, stretching on the bench."), ("dialogue", '"I promise."')),
+        ]
+        memory = self.open().memory
+        # Taylor is in the narration; Jordan is only talked about.
+        self.assertEqual(memory.present(entries, same), ["Alex", "Taylor", "Eric"])
+        entries.append(entry("Jordan", ("dialogue", '"Heard that."')))
+        self.assertEqual(memory.present(entries, same), ["Alex", "Jordan", "Taylor", "Eric"])
+
     def test_old_thread_starts_remembering_from_now(self):
         self.say(CAFE, "Alex")
         self.store.conn.execute("UPDATE messages SET memory_state = NULL")
@@ -371,6 +497,27 @@ class UnitTests(MemoryTestCase):
         self.assertIn("[fact, importance 4] Day 1: Jordan is allergic to peanuts.", mem.describe())
         self.assertIn("known by: Jordan, Eric", mem.describe())
         self.assertEqual(mem.describe("Alex"), "Alex doesn't remember anything yet.")
+
+    def test_a_secret_shown_in_narration_stays_with_the_insiders(self):
+        facts = [
+            {"text": "Alex's knee is injured.", "known_by": ["Alex"], "keys": ["knee", "limp"]},
+            {"text": "Jordan noticed Alex limping.", "known_by": ["Jordan"], "keys": ["knee", "limp"]},
+        ]
+        mem = Memory(self.store, self.thread_id, CAST, USER, private_facts=facts)
+        everyone = ["Alex", "Jordan", "Taylor", "Eric"]
+
+        def entry(speaker, kind, text):
+            return {"speaker": speaker, "segments": [{"type": kind, "text": text}]}
+
+        shown = [entry("Alex", "narration", "Alex hides a limp behind the bench.")]
+        self.assertEqual(mem._private_knowers("Alex has a stiff knee.", everyone, everyone, shown),
+                         ["Alex", "Jordan"])
+        noticed = shown + [entry("Eric", "narration", "I spot the limp.")]
+        self.assertEqual(mem._private_knowers("Alex has a stiff knee.", everyone, everyone, noticed),
+                         ["Alex", "Jordan", "Eric"])
+        said = shown + [entry("Jordan", "dialogue", "How's the knee?")]
+        self.assertEqual(mem._private_knowers("Alex has a stiff knee.", everyone, everyone, said), everyone)
+        self.assertEqual(mem._private_knowers("Alex won the race.", everyone, everyone, shown), everyone)
 
 
 if __name__ == "__main__":

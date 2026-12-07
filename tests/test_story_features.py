@@ -7,10 +7,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import scene_manager  # noqa: E402
 from conversation import MOMENTUM_THRESHOLD  # noqa: E402
 from length_profiles import ACTION_PROFILES, build_profile  # noqa: E402
 from prompts import (  # noqa: E402
@@ -367,6 +369,82 @@ class SceneSpotTests(EngineTestCase):
             self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Flat / Kitchen")
         self.say("*Alex walks out to the street.*")
         self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Street")
+
+
+class SceneNarrationGuardTests(EngineTestCase):
+    """Only narration places anyone, whatever the extraction model returns
+    (live: an invitation "come with me to the bonfire at Crandon Park"
+    moved two characters there)."""
+
+    def setUp(self):
+        super().setUp()
+        self.models.scene_updates["cafe"] = [
+            {"character": name, "location": "Cafe"} for name in ("Eric", "Alex", "Jordan")
+        ]
+        self.say("*We all sit down in the cafe.*")
+
+    def test_dialogue_alone_moves_nobody(self):
+        self.models.scene_updates["bonfire"] = [
+            {"character": name, "location": "Crandon Park"} for name in ("Alex", "Jordan")
+        ]
+        self.say("Alex, Jordan: come with me to the bonfire at Crandon Park tonight.")
+        self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Cafe")
+        self.assertEqual(self.conv.scene_manager.location_of("Jordan"), "Cafe")
+
+    def test_place_named_only_in_dialogue_is_not_a_move(self):
+        self.models.scene_updates["Crandon"] = [{"character": "Alex", "location": "Crandon Park"}]
+        self.say('*Alex leans back in his chair.* "Crandon Park? Maybe."')
+        self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Cafe")
+
+    def test_place_named_in_narration_is_a_move(self):
+        self.models.scene_updates["Crandon"] = [{"character": "Alex", "location": "Crandon Park"}]
+        self.say("*Alex drives off to Crandon Park.*")
+        self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Crandon Park")
+
+    def test_known_place_needs_no_name(self):
+        self.models.scene_updates["street"] = [{"character": "Jordan", "location": "Street"}]
+        self.say("*Jordan steps out to the street.*")
+        self.models.scene_updates["walks back in"] = [{"character": "Jordan", "location": "Cafe"}]
+        self.say("*Jordan walks back in and sits down.*")
+        self.assertEqual(self.conv.scene_manager.location_of("Jordan"), "Cafe")
+
+    def test_scene_header_puts_the_user_there(self):
+        # Live: "*That evening at The Rat… Bonnie and Malik arrive*" moved them
+        # and left Eric at the stadium, so nobody could answer him there.
+        self.models.scene_updates["The Rat"] = [
+            {"character": name, "location": "The Rat"} for name in ("Alex", "Jordan")
+        ]
+        self.say("*That evening at The Rat, the campus bar. Alex and Jordan hold a table.* Over here!")
+        self.assertEqual(self.conv.scene_manager.location_of("Eric"), "The Rat")
+
+    def test_header_sentence_must_not_be_an_action(self):
+        self.models.scene_updates["steps outside"] = [{"character": "Jordan", "location": "Outside"}]
+        self.say("*Jordan steps outside to take a call.* See you in a bit.")
+        self.assertEqual(self.conv.scene_manager.location_of("Eric"), "Cafe")
+        self.assertEqual(self.conv.scene_manager.location_of("Jordan"), "Outside")
+
+    def test_time_skip_leaves_nobody_in_last_nights_place(self):
+        # Live: "*Next morning, the film room.*" left everyone else at the bar.
+        self.models.scene_updates["film room"] = [{"character": "Eric", "location": "Film Room"}]
+        self.say("*Next morning, the film room. Coach pauses the clip.* Ready?")
+        manager = self.conv.scene_manager
+        self.assertEqual(manager.location_of("Eric"), "Film Room")
+        self.assertIsNone(manager.location_of("Alex"))
+        eligible, _ = manager.eligible_characters()
+        self.assertIn("Alex", eligible)
+
+    def test_a_move_without_a_time_skip_keeps_the_others(self):
+        self.models.scene_updates["parking lot"] = [{"character": "Eric", "location": "Parking Lot"}]
+        self.say("*Outside, by the parking lot fence.* Anyone here?")
+        self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Cafe")
+
+    def test_no_narration_makes_no_call(self):
+        calls = []
+        original = self.models.scene
+        self.models.scene = lambda *args: calls.append(args) or original(*args)
+        with mock.patch.object(scene_manager, "generate_scene_update", self.models.scene):
+            self.say("Hi, everyone.")
+        self.assertEqual(calls, [])
 
 
 class MigrationTests(unittest.TestCase):

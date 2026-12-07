@@ -350,6 +350,131 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
 
 **When.** Step 4 (the clean-up and prompt rule) can go in any time. Steps 1–3 and 6 belong after 4.2 and before 4.3. Steps 5, 7 and 8 come with 4.3, because they need memory and knowers.
 
+## Task 7: long live check (Dec 6, evening)
+
+Qwen3.5 9B at 32k, Pitch Rivals with the new examples. Scripts: `tools/live/live_long_play.py` (36 turns over five scenes: practice, the training room, Malik at the fence, trivia night at The Rat, film the next morning; then `/decisions`, `/relationships`, `/memories` and `/evolve` for Bonnie and Maddie), `tools/live/live_agency.py` (new, ROADMAP task 6) and `tools/live/live_walk_ons.py` ×3. Each long run took about 20 minutes.
+
+**First long run: most of the story went unanswered.** About 20 of 36 turns got no reply, or a reply from the wrong place. The saved scene states showed why:
+- **Scene headers left Eric behind.** "*After practice, the training room. Bonnie is on the table, alone with Eric…*" moved Bonnie and left Eric at the stadium; the same happened at the parking-lot fence and at The Rat. From then on the people he spoke to were "elsewhere": the router ended with "Bonnie can't speak right now", and `/continue` said "Nobody is with Eric. Continuing at The Rat."
+- **Time skips left everyone else behind** (error 24). After "*Next morning, the film room.*", Bonnie, Maddie and Malik stayed at The Rat; Maddie, spoken to in the film room, talked about "this date".
+- **Fix (`scene_manager.py`):** a user message whose first narration sentence is a scene header (it names a place and no character) puts the user there. If the header moves the clock ("next morning", "that evening", "later"), anyone the message doesn't place is somewhere unknown, which counts as present, instead of where the last scene left them.
+
+**The agency script found two more scene and decision problems:**
+- **An invitation moved people.** "Come with me to the bonfire at Crandon Park" (pure dialogue) sent Bonnie and Maddie to Crandon Park while Eric stayed at the stadium. The prompt's rule 6 (only narration places anyone) is now enforced in code: a message with no narration changes nothing and costs no call, and a new place must be named in the narration unless it's a place already in the scene.
+- **Skipping recovery and curfew was "routine".** The significance examples were all crime and danger. "Skipping work, training or another duty" and "breaking a rule they live under" are now significant examples. After the fix: Bonnie refused (medium), Maddie firmly refused ("breaking team rules undermines fair play").
+- **Every later message counted as a push on that decision,** for everyone. "Maddie, your recovery scores…" added +8 tension with Bonnie too, and "Bonnie, apologize to Maddie" was filed under the bonfire, so the apology (one of Bonnie's hard lines) never became a decision. Now a message that opens by naming someone pushes only them, and a proposal about something else (no shared meaningful word) is a new decision, not a revisit.
+- **Persuasion outcomes weren't reached live.** The arguments the script tries didn't move anyone (Maddie started at "firmly refuse"), so convinced, reluctant and pressured are covered by the offline tests only. "Dug in" works: pushing after a firm no added tension each time.
+
+**Second long run, with the scene and decision fixes: every turn got a reply,** in the right place. Bonnie, Maddie and Malik followed Eric to the training room, The Rat and the film room.
+
+**What the second run showed:**
+- **Private facts:** the secret guard fired 5 times, correctly: Bonnie ("My ankles are fine"), Maddie twice ("limping" in front of Eric), and Malik twice ("checking if any agents decided to stop by", "calling an agent"). Malik's draft talk stayed hidden all run. The ankle did not: from turn 6 it became the scene's running joke ("Your ankle clicks loud enough to be heard in Miami Beach"). The guard let that through because Bonnie's own narration had shown her taped ankle a message earlier, which counts as raised. Sam and Coach (voiced by the narrator) then ordered Eric to "log the click".
+- **Whose fact (error 10): still happens.** Maddie: "less exciting than my ankles", "I'm done hiding my ankles" (a walk-on run), "wrapping her own ankle" (an agency run). Memory recorded "Bonnie's left ankle is taped" (it's her right).
+- **Promises (error 9): better, not solved.** Before the fix, "Maddie refused Eric's request to cover his shift" was stored as a promise and then "broken". Now a promise note must say someone promised, and not that they refused. Two real promises from Maddie ("I'll call your odds on that bet") were then marked broken a scene later with no reason.
+- **Priya (error 7):** answered 3 of 4 questions ("Not always. Today's just the baseline noise."). Her new "log it now" voice line was paraphrased as a brush-off in the first run, so it was replaced with an answer-shaped line.
+- **Who answers:** "Priya, what did Coach say…" was answered by Coach, and "Coach, do you want the GPS numbers?" ended with "she is not an AI character". Main characters spoken to by name were often skipped: "Maddie, nice pass" got Bonnie first, and "Bonnie, the numbers have you three percent down…" got Maddie and Malik, never Bonnie. **Fix (`turn_router.py`):** when the user opens a line by speaking to someone by name, the first pick is that person (or the narrator in their voice). The model call still sets intensity and focus.
+- **Echoes:** Maddie repeated a reply from ten messages back word for word. The 8-message window counts Eric's messages too. The speaker's own last 4 replies are now checked whatever the window. An echo cut that took both ends of a quote also left "To Carter?" without its quote marks, so it read as narration; fixed.
+- **Relationships: labels are the weak point.** Eric's neutral lines were labelled "mocked" (offering to log her injury, reading out her sprint numbers). In the agency runs, "Eric asked Bonnie to apologize" became kept_promise (+12 trust), and "Bonnie leaned on Malik" became defended (+20 trust from Malik, and +10 from Maddie as a witness).
+- **Repetition across a scene:** one motif takes over a scene ("glitter", "the click", "spreadsheet"). Maddie picks up Bonnie's "babe".
+- **`/evolve`:** the suggestions were earned and in voice, and each one touching the ankle carried the new "? check" caution. Maddie's suggested hard line ("letting anyone log Bonnie's ankle click without Maddie knowing first") is overreach, the kind you'd reject.
+
+**Walk-ons (error 16), 3 runs:** "the defender from earlier" was reached again in 3 of 3. One of 9 walk-on turns lost its only spoken line, because clean-up dropped a line where Jess named herself ("ask Jess Alvarez"). One `/continue` made a second freshman instead of reusing the first. Hooks were used in 1 of 3 runs.
+
+**Final check after all fixes** (`live_supporting_cast.py` and `live_agency.py`, one run each):
+- Lines opened with "Priya, …", "Coach, …", "Maddie, …" and "Bonnie, …" all went to that person.
+- Priya answered 2 of 2.
+- The apology demand became its own decision (#2, Bonnie: firmly refuse).
+- "Maddie, your recovery scores…" pushed only Maddie, and "Just say sorry" added tension only on the apology.
+- The secret guard caught 3 slips (Bonnie "before the ankle actually gives out", Maddie and Malik "limping").
+- Still wrong: "Eric asked Bonnie to apologize" was labelled kept_promise again (+12 trust), the same mislabel as before. It's reproducible, which makes it a good first case for task 8c.
+
+**Tests:** 405 offline tests (up from 385): the scene guards, scene headers and time skips (`test_story_features.py`), push targeting and new-versus-revisit (`test_agency.py`), callers by name (`test_router.py`), the own-echo window and quote repair (`test_voice_and_echo.py`), and refusals filed as promises (`test_memory.py`).
+
+## Task 8c: simpler relationships, motif loops, promise evidence (Dec 6, late evening)
+
+**Why:** the code wasn't bloated, but each turn makes about ten model calls, and the relationship call was the least reliable. A 22-type catalog gave a 9B model room for near-misses, and witnesses multiplied every wrong label by three.
+
+**Relationships (`relationships.py`):**
+- 12 event types instead of 22, built for a team that competes: helped, praised, impressed, teamed_up (both views change), beat_fairly, opened_up, teased, flirted, apologized, mocked, rejected, betrayed. Old names the model still returns map onto them (`humiliated_publicly` is `mocked` at matters 2); `kept_promise` is dropped.
+- Witnesses react only to a public event that matters 2.
+- At most 4 events per batch. The prompt says a request, order, suggestion, question or stated number is no event, and "mocked" needs a real edge.
+- The model's own reason is checked: "Eric told Bonnie to apologize" as a reason means a request, so the event is dropped. Without this, the replay below gave "Eric helped Bonnie" 10 times in 10, with the rule in the prompt.
+
+**Promises (`memory.py`):** kept or broken needs "evidence", words from the scene that bear on the promise (most of its key words appear in the messages, and at least one is a word of the promise itself). Otherwise the promise stays open. A settled promise moves each AI promisee's view of the promiser: kept trust +10, broken trust −12 and warmth −4, saved with the batch's snapshot so undo takes it back.
+
+**Motif loops (`motif_guard.py`, new):** before each reply, content words used in 3 of the last 8 AI messages go into an "OVERUSED LATELY" note in the prompt. Names, places, the premise, the user's own recent words and common words are exempt, and a word from the speaker's own card needs 4 uses (Maddie may mention her spreadsheet, not in every line). No model call.
+
+**The ankle leak (error 31):** the real path was memory, not the guard's "raised" rule. Bonnie's narration ("hiding the stiff angle of her right ankle") became the memory "Bonnie has a stiff right ankle", known by everyone present, and the secret guard counts memory knowers as insiders. Now a memory touching a private fact that nobody said out loud keeps only the people already in on it, plus Eric if his own lines mention it.
+
+**Walk-ons (error 16):**
+- The dropped line wasn't about her own name. Jess's `"…ask Jess Alvarez," she says.` came right after narration about Eric, and the voice check read "she" as Eric. It now checks the pronoun fits the person.
+- A walk-on of the same role who already spoke since your last message comes back on `/continue`, instead of a new one.
+
+**Replays (qwen3.5:9b, 32k):**
+- `replay_events.py`, 8 runs: Eric's jab at Bonnie and Maddie's dig at Eric, every time; Eric's praise of Maddie not mislabelled.
+- A new apology batch ("Eric: Apologize to Maddie" / Bonnie: "Sorry, Carter" / Maddie sets up a drill), 7 runs: before the request check, "Eric helped Bonnie" plus "Bonnie apologized to Maddie" every time; after it, only "Bonnie apologized to Maddie". No kept_promise in any run.
+
+**Error 10 (whose fact):** no new guard. It's a meaning problem caused by the ankle's weight in the pack: three cards, three private facts and a hook. Task 8d in ROADMAP.md proposes keeping only Bonnie's fact and adding competition hooks.
+
+**Long play (`live_long_play.py`), stopped at turn 21 of 36:** Ollama hit "CUDA error: out of memory" because GTA V was running on the same GPU; later calls ran at about 1.5 tokens a second. What the 21 turns showed:
+- Every turn was answered.
+- Motif loops per turn, against the previous 36-turn run: "click" 0.92 → 0.05, "spreadsheet" 0.42 → 0.14, "glitter" 0.92 → 0 (it may simply not have come up), the ankle 0.83 → 0.38. "babe" 0.64 → 0.52, all of it Bonnie's own (it's in her speech style); Maddie no longer copies it.
+- The secret guard caught one slip (Maddie). The ankle memories went to Bonnie, Maddie and Eric only: Maddie is in on it, and Eric's own lines asked about it.
+- **Found:** 12 of 13 relationship events were "mocked" at matters 1, mostly rivals' banter. That would slowly sour every relationship in a story about rivals. The prompt now files trash talk between rivals or teammates as "teased" (or nothing), keeping "mocked" for put-downs meant to sting. **Not yet rechecked live.**
+- **Found:** "Eric asked Bonnie to promise she would ice her ankle tonight" was stored as a promise. A note saying someone asked, told or urged another *to promise* is now an event.
+- Witnesses never fired (no event mattered 2), so no wrong label spread to the room.
+
+**Tests:** 422 offline tests (up from 405).
+
+## Task 8d: Pitch Rivals rebalanced toward the rivalry (Dec 6, late evening)
+
+**Pack changes:** only Bonnie carries the ankle now (her card and one private fact). Removed: Maddie's and Malik's "noticed" private facts, Maddie's ankle secret (now: she rates Bonnie as the best she's played with, and keeps a notebook on her from film), Malik's ankle note and "watched her limp" knowledge (now: he comes to her games, and has seen that their best stretches came when Coach played them on the same side), and the student trainer's "sees who limps". The injury-log hook became five competition hooks: the split captain's armband, the tied GPS sprint leaderboard, Friday's pair-graded game, an FSU podcast jab at both, and a joint Volta skills video. Author notes say how Maddie and Malik would act if they learn about the ankle in play.
+
+**Long play, all 36 turns** (rebalanced pack, banter rule, GPU free this time):
+- Every turn was answered.
+- The ankle: 13 mentions (0.36 a turn, from 0.83 two runs ago). Eric's own scripted turn 8 raises it ("You were favoring your right side"), so it comes up legitimately. Malik never mentioned it in play. Maddie did 4 times: once as her own ("Don't worry about my ankle", error 10, once in 36 turns), and three times mocking Bonnie's ankle in front of the team.
+- **Found and fixed:** the secret guard only checked people in a fact's `known_by`, so removing Maddie's "noticed" fact took her out of it. Now someone not in on a fact is checked too, but only with its owner in the scene and only when the sentence aims a key at her ("your ankle", "that ankle", "Bonnie's ankle"). All three of Maddie's public jabs match. **Not yet rechecked live.**
+- Relationship events: 16 mocked, 4 teased, 2 praised (mocked 73%, down from 92%). No competition events (`teamed_up`, `beat_fairly`, `impressed`), because the script's 36 turns were written for the old pack: none of them sets up a competition scene, and the new hooks only reach play through walk-ons. The armband showed up in narration.
+- Repeated words per turn: "click" 0.11, "glitter" 0.06, "spreadsheet" 0.19. "babe" 0.5, all Bonnie's own.
+
+## Long play rewritten around competition (Dec 6, night)
+
+**Script:** `tools/live/live_long_play.py` now has 38 turns across six competition scenes:
+- the tied GPS sprint leaderboard and a sprint;
+- Friday's pair-graded game and a suggested play;
+- the training room (Eric sees Bonnie favoring her leg, says "promise me you'll ice it", and Maddie walks in);
+- Malik at the fence ("better together or apart?");
+- the home opener (the split armband, an assist, the FSU podcast in the tunnel);
+- the Volta shoot, then the Durham hotel room.
+
+**Run 5 (before the fixes below):**
+- Events: 11 mocked and 3 teased, again with no competition events.
+- When Eric's narration says "Bonnie's cross finds Maddie, who scores", the events call still read only the dialogue. Changing the prompt rules didn't help, and neither did a new example. Thinking mode did report the outcomes but took about 84 s a call and ran past the token limit.
+- A coach's line-up and a sponsor shoot that Eric passed on were taken as Eric's own significant proposals. Four were refused.
+- "Promise me you'll ice it" was stored as Eric's promise.
+
+**Fixes:**
+- **Outcomes call** (`relationships.detect_outcomes`, about 1 s, json, no thinking). It runs only when the user's narration names someone in the cast. It reads that narration plus the line before it and returns only `beat_fairly`, `teamed_up` and `impressed`, with the actor named in the narration. Its results go first, then the main events (deduped, max 4). Scored 14 of 14 on sample lines. A narrow question gets the 9B model's full attention, where a long rule list doesn't.
+- **SCENE lines:** the user's narration reaches the events call as `SCENE` entries, so "Eric passes to Maddie" isn't read as something Eric said.
+- **Events prompt example:** changed to `teamed_up` and `teased`, with a note that the names in it only show the format (the old example's types were copied).
+- **Promises:** "promise me…" or "swear to me…" from the person who'd be the promiser, without an "I'll" or "I promise" of their own, no longer counts as their promise (`_ASKED_FOR` / `_GAVE` in memory.py).
+- **Agency:** something already decided or set up by someone else in charge (a coach's line-up, drill or rule, a referee, a sponsor), or a match or drill already under way, isn't a proposal. Neither is Eric passing it on.
+
+**Run 6, all 38 turns, every turn answered:**
+- **Events:** 3 teased, 3 teamed_up, 2 mocked, 1 beat_fairly, 1 rejected, 1 praised. Mocked dropped from 11 to 2, and competition events now come up (4 of 11). Teasing is the rivalry's banter. So most events come from competing, though only 4 of 11 are strictly competition types.
+- **Bonnie and Maddie warmed through competing:**
+  - Bonnie toward Maddie: warmth −40 → −22, respect 75 → 93.
+  - Maddie toward Bonnie: warmth −40 → −25, respect 40 → 52.
+- **Decisions:** 17. Most setups are routine now. The armband swap and the Volta shoot were still taken as Eric's significant proposals and refused (both softened later). Down from 4.
+- **Promises:** "Bonnie promises to ice her ankle" became a routine decision, not a wrong memory. One real promise was kept ("Maddie promised Eric she would not drink his water").
+- **The ankle:** 19 lines in 38 turns, mostly Bonnie narrating her own tape.
+  - Maddie mentions it only with Bonnie present: in the training room, where she inspects it herself, and once later in the same room. Ankle memories are known by Bonnie and Eric only.
+  - One Malik line ("too lit for a close-up of her ankle") wasn't caught. The guard's pointing words are "your / that / Bonnie's", not "her".
+- **The secret guard** caught one Bonnie slip.
+- **Small glitch:** one narration line had Maddie grab "Maddie's" bottle.
+
+**Tests:** 427 offline tests.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.

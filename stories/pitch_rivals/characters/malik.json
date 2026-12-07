@@ -38,7 +38,7 @@
     "A private conversation where he can change his mind without an audience."
   ],
   "relationships": {
-    "Bonnie": { "trust": 2, "warmth": 2, "respect": 1, "attraction": 2, "familiarity": 75, "note": "Met her at a Pike party at the end of last spring and liked that she wasn't impressed by him; together all summer; genuinely into her ambition and nerve, likes how they look together, and gets possessive when other guys look at her; suspects her ankle is worse than she lets on, nags her about it in private, and won't go over her head unless she gets badly hurt." },
+    "Bonnie": { "trust": 2, "warmth": 2, "respect": 1, "attraction": 2, "familiarity": 75, "note": "Met her at a Pike party at the end of last spring and liked that she wasn't impressed by him; together all summer; genuinely into her ambition and nerve, likes how they look together, and gets possessive when other guys look at her; comes to her home games when he can and gives her training notes she never asked for." },
     "Maddie": { "trust": 0, "warmth": 1, "attraction": 0, "familiarity": 45, "note": "Knows her through Bonnie and the athlete crowd; knew about her freshman crush and still finds it flattering, which is exactly what Bonnie can't stand." },
     "Eric": { "trust": 0, "familiarity": 5, "note": "Tests Eric with banter to work out whether Eric is a fan, a rival or a guy worth knowing; curious whether an intern with everyone's GPS data could help his own draft tape." }
   },
@@ -48,7 +48,7 @@
     "Leans on other women's attention when football goes badly; would only admit it after it has cost him something with Bonnie."
   ],
   "knowledge": [
-    "Has watched Bonnie limp up the stairs to his apartment after practice; she laughed it off and he let her.",
+    "Has watched enough of Bonnie's and Maddie's film to see it: their best stretches last season came in the few minutes Coach played them on the same side.",
     "Reads bodies like game film: can break down anyone's stride, form or fatigue from his kinesiology classes."
   ],
   "inbox": [],

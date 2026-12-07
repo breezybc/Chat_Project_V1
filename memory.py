@@ -38,6 +38,7 @@ Promises, secrets and importance 4-5 are never merged.
 import json
 import re
 
+from secret_guard import guarded, mentions
 from text_utils import clamp_int, key_words, render_messages
 
 EVERY_MESSAGES = 12          # write memories at least this often within a scene
@@ -45,6 +46,19 @@ MAX_SPAN = 30                # most messages one extraction reads
 CONTEXT_MESSAGES = 3         # earlier messages shown for context only
 MAX_NEW = 5                  # most memories one scene adds
 KINDS = ("event", "fact", "promise", "secret")
+# Words every promise note uses, which prove nothing about what was said.
+PROMISE_WORDS = {
+    "promised", "promise", "promises", "swore", "vowed", "agreed", "pledged", "would",
+    "will", "later", "next", "told", "said", "make", "sure",
+}
+_PROMISE_VERB = re.compile(r"\b(?:promis\w*|swore|sworn|vow\w*|pledg\w*|agree\w*|committed|gave (?:his|her|their) word)\b", re.I)
+# Not "won't"/"would not": "promised he would not tell" is still a promise.
+_REFUSAL = re.compile(r"\b(?:refus\w*|declin\w*|reject\w*|turned down|did not agree|didn't agree)\b", re.I)
+# "Eric asked Bonnie to promise she would ice it" is a request, not her promise.
+_ASKED_TO = re.compile(r"\b(?:asked|wanted|told|begged|urged)\b[^.]*?\bto (?:promise|swear|vow|agree)\b", re.I)
+# In the promiser's own words: asking for a promise, and giving one.
+_ASKED_FOR = re.compile(r"\b(?:promise|swear(?: to)?) me\b", re.I)
+_GAVE = re.compile(r"\bI(?:'ll| will| promise| swear)\b", re.I)
 TEXT_LIMIT = 220
 DUPLICATE_SHARE = 0.75       # key-word overlap that makes a new memory a repeat
 SHARE_CANDIDATES = 8         # things-not-everyone-knows offered to the extraction
@@ -103,7 +117,7 @@ def render(memory):
 
 
 class Memory:
-    def __init__(self, store, thread_id, characters, user, supporting=()):
+    def __init__(self, store, thread_id, characters, user, supporting=(), private_facts=()):
         self.store = store
         self.thread_id = thread_id
         self.cast = [profile["name"] for profile in characters]
@@ -111,6 +125,8 @@ class Memory:
         self.people = self.cast + [self.user_name]
         # Supporting cast can be in a memory, but only main characters know.
         self.supporting = list(supporting)
+        # Private facts with give-away keys (secret_guard.py): who may learn them.
+        self.private = guarded(private_facts)
         self.state = empty_state()
 
     # ----- state ---------------------------------------------------------------
@@ -169,11 +185,26 @@ class Memory:
         return groups
 
     def present(self, entries, same_place):
-        """Everyone who was there for any of `entries`, in cast order."""
-        names = set()
+        """Everyone who was there for any of `entries`, in cast order.
+
+        Someone with no recorded place counts only if they spoke in the
+        scene or its narration mentions them: the scene tracker leaves
+        people without a place until narration puts them somewhere, and
+        routing treats them as around, but a memory shouldn't credit Malik
+        with a locker-room talk nobody saw him at (ROADMAP error 14)."""
+        speakers = {entry["speaker"] for entry in entries}
+        narration = " ".join(
+            segment["text"] for entry in entries for segment in entry["segments"]
+            if segment["type"] == "narration"
+        )
+        names = set(speakers)
         for entry in entries:
-            names.update(present_at(entry["scene_state"], entry["focus_location"], self.user_name, same_place))
-            names.add(entry["speaker"])
+            people = entry["scene_state"].get("characters", {})
+            for name in present_at(entry["scene_state"], entry["focus_location"], self.user_name, same_place):
+                unplaced = name != self.user_name and not (people.get(name) or {}).get("location")
+                if unplaced and name not in speakers and not _named(name, narration):
+                    continue
+                names.add(name)
         return [name for name in self.people if name in names]
 
     # ----- writing memories ---------------------------------------------------------
@@ -241,7 +272,7 @@ class Memory:
 
         first_id, last_id = entries[0]["id"], entries[-1]["id"]
         common = {"location": key["place"], "story_day": key["day"], "first_message_id": first_id}
-        for item in self._validate(data.get("memories"), present, active):
+        for item in self._validate(data.get("memories"), present, active, entries):
             memory_id = self.store.add_memory(
                 self.thread_id, item["kind"], item["text"], last_id, item["knowers"],
                 participants=item["participants"], importance=item["importance"],
@@ -254,6 +285,11 @@ class Memory:
             status = str(item.get("status", "")).strip().lower()
             if original is None or status not in ("kept", "broken"):
                 continue
+            if not self._evidence_holds(_clean_text(item.get("evidence")), original["text"], entries):
+                # Live runs marked promises broken with nothing in the scene
+                # about them. Without words from the messages that bear on
+                # the promise, it stays open.
+                continue
             memory_id = self.store.add_memory(
                 self.thread_id, "promise", f"{original['text']} ({status} on day {key['day'] + 1})",
                 last_id, list(dict.fromkeys(original["knowers"] + present)),
@@ -261,7 +297,11 @@ class Memory:
                 status=status, **common,
             )
             self.store.replace_memories([original["id"]], memory_id)
-            report["resolved"].append({"text": original["text"], "status": status})
+            report["resolved"].append({
+                "text": original["text"], "status": status,
+                "promiser": _first_named(original["text"], self.people),
+                "participants": original["participants"],
+            })
 
         names = {name.casefold(): name for name in present}
         for item in _items(data.get("shared")):
@@ -277,8 +317,9 @@ class Memory:
                 memory["knowers"] = memory["knowers"] + told
                 report["shared"].append({"text": memory["text"], "with": told})
 
-    def _validate(self, raw, present, active):
-        """Clean the model's memories: known kinds and names, no repeats."""
+    def _validate(self, raw, present, active, entries=()):
+        """Clean the model's memories: known kinds and names, no repeats, and
+        no promise the person didn't make out loud in `entries`."""
         everyone = {name.casefold(): name for name in self.people + self.supporting}
         here = {name.casefold(): name for name in present}
         seen = [key_words(memory["text"]) for memory in active[-40:]]
@@ -292,6 +333,14 @@ class Memory:
                 continue
             kind = str(item.get("kind", "event")).strip().lower()
             kind = kind if kind in KINDS else "event"
+            if kind == "promise" and (_REFUSAL.search(text) or _ASKED_TO.search(text)
+                                      or not _PROMISE_VERB.search(text)):
+                # "Maddie refused to cover Eric's shift" was filed as a promise
+                # (and later "broken"). A note that doesn't say anyone promised
+                # is something that happened.
+                kind = "event"
+            if kind == "promise" and entries and not self._promise_was_said(text, entries):
+                continue
             participants = [everyone[str(name).strip().casefold()] for name in _list(item.get("participants"))
                             if str(name).strip().casefold() in everyone]
             participants += [name for name in everyone.values()
@@ -307,17 +356,81 @@ class Memory:
                 subject = _first_named(text, present)
                 if subject and subject not in known_by:
                     known_by.insert(0, subject)
+            knowers = list(dict.fromkeys(known_by)) or list(present)
             memories.append({
                 "kind": kind,
                 "text": text,
                 "participants": participants,
                 "importance": clamp_int(item.get("importance"), 1, 5, 2),
-                "knowers": list(dict.fromkeys(known_by)) or list(present),
+                "knowers": self._private_knowers(text, knowers, present, entries),
             })
             seen.append(words)
             if len(memories) == MAX_NEW:
                 break
         return memories
+
+    def _promise_was_said(self, text, entries):
+        """True if the person a promise names first said, in these messages,
+        something with its key words ("cover", "shift", "Saturday"). The
+        extraction model sometimes invents promises nobody made (ROADMAP
+        error 9); one with no words in common with the promiser's own lines
+        is dropped."""
+        promiser = _first_named(text, self.people)
+        if promiser is None:
+            return False
+        said = " ".join(
+            segment["text"] for entry in entries if entry["speaker"] == promiser
+            for segment in entry["segments"] if segment["type"] == "dialogue"
+        )
+        if _ASKED_FOR.search(said) and not _GAVE.search(said):
+            # They asked for the promise ("promise me you'll ice it"); the
+            # note turned it round into "Eric promised Bonnie she would ice
+            # her ankle" (Dec 6 long play).
+            return False
+        names = {word.casefold() for name in self.people + self.supporting for word in name.split()}
+        wanted = {
+            word[:5] for word in key_words(text)
+            if word not in names and word not in PROMISE_WORDS
+        }
+        return bool(wanted & {word[:5] for word in key_words(said)})
+
+    def _private_knowers(self, text, knowers, present, entries):
+        """Narrow a note's knowers when it touches a private fact nobody said
+        out loud. In a live run Bonnie's own narration ("hiding the stiff
+        angle of her right ankle") became "Bonnie has a stiff right ankle",
+        known by everyone present, and from then on the secret guard took
+        everyone for an insider. A secret shown in narration is a sign, not
+        news: only the people already in on it, and the user if their own
+        lines mention it (they saw it), keep the note."""
+        keys = [key for fact in self.private if mentions(text, fact["keys"]) for key in fact["keys"]]
+        if not keys:
+            return knowers
+        segments = [(entry["speaker"], segment) for entry in entries for segment in entry["segments"]]
+        if any(segment["type"] == "dialogue" and mentions(segment["text"], keys) for _, segment in segments):
+            return knowers          # said out loud: everyone there heard it
+        insiders = {name for fact in self.private if set(fact["keys"]) & set(keys) for name in fact["known_by"]}
+        if any(who == self.user_name and mentions(segment["text"], keys) for who, segment in segments):
+            insiders.add(self.user_name)
+        narrowed = [name for name in knowers if name in insiders]
+        return narrowed or [name for name in present if name in insiders] or knowers
+
+    def _evidence_holds(self, evidence, promise_text, entries):
+        """True if `evidence` (the model's quote for a kept or broken
+        promise) comes from these messages and bears on the promise: most of
+        its key words appear in them, and at least one is a word of the
+        promise itself ("notes", "Friday"), not a name or "promised"."""
+        names = {word.casefold() for name in self.people + self.supporting for word in name.split()}
+        quoted = {word[:5] for word in key_words(evidence) if word not in names}
+        if not quoted:
+            return False
+        said = {
+            word[:5] for entry in entries for segment in entry["segments"]
+            for word in key_words(segment["text"])
+        }
+        if len(quoted & said) * 2 < len(quoted):
+            return False
+        topic = {word[:5] for word in key_words(promise_text) if word not in names and word not in PROMISE_WORDS}
+        return bool(quoted & topic)
 
     def _extract_system_prompt(self, present, key):
         where = key["place"] or "unknown"
@@ -337,12 +450,12 @@ RULES:
 - "importance": 1 trivial, 2 minor, 3 notable, 4 major, 5 changes the story.
 - "participants": the people involved.
 - "known_by": only if not everyone present knows it: everyone who does, always including the person it is about. A whisper between two people: both of them. Something only thought, felt or hidden in narration: only that person.
-- "promises": for each OPEN PROMISE the new messages show was kept or broken, its id and "kept" or "broken".
+- "promises": for each OPEN PROMISE the new messages clearly show was kept or broken, its id, "kept" or "broken", and "evidence": the words from the new messages that show it. Not mentioning a promise does not break it. No evidence, no entry.
 - "shared": for each THING NOT EVERYONE KNOWS that someone was clearly told in the new messages, its id and who was told.
 - Report only from the NEW MESSAGES. Never invent anything.
 
 Return JSON only:
-{{"memories": [{{"kind": "promise", "text": "Maddie promised Eric she would cover his shift on Saturday.", "participants": ["Maddie", "Eric"], "importance": 3}}], "promises": [{{"id": "P1", "status": "kept"}}], "shared": [{{"id": "K1", "with": ["Bonnie"]}}]}}
+{{"memories": [{{"kind": "promise", "text": "Maddie promised Eric she would cover his shift on Saturday.", "participants": ["Maddie", "Eric"], "importance": 3}}], "promises": [{{"id": "P1", "status": "kept", "evidence": "Maddie: Saturday's covered, go."}}], "shared": [{{"id": "K1", "with": ["Bonnie"]}}]}}
 If nothing worth remembering happened: {{"memories": [], "promises": [], "shared": []}}"""
 
     # ----- consolidation -------------------------------------------------------------
@@ -483,6 +596,11 @@ If nothing worth remembering happened: {{"memories": [], "promises": [], "shared
             if not name:
                 lines.append(f"     known by: {', '.join(memory['knowers']) or 'nobody'}")
         return "\n".join(lines)
+
+
+def _named(name, text):
+    """True if `name` appears in `text` as a whole word."""
+    return bool(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text))
 
 
 def _first_named(text, names):
