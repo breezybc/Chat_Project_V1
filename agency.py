@@ -246,8 +246,11 @@ class Agency:
              "frozen": {names}            characters this message can't move,
              "days_passed": n             in-story days the message skips,
              "persuasion": [(name, proposer, outcome)]  outcome is "convinced"
-                                          (won over fairly), "pressured" (gave in
-                                          reluctantly) or "dug_in" (turned firm)}
+                                          (won over), "reluctant" (argued into a
+                                          reluctant yes), "pressured" (a reluctant
+                                          yes after earlier failed pushes) or
+                                          "dug_in" (turned firm, or pushed again
+                                          after a firm no)}
         """
         user_name = self.user["name"]
         report = {"routine": None, "touched": [], "softened": [], "withdrawn": [], "frozen": set(),
@@ -339,6 +342,7 @@ class Agency:
                 item = item if isinstance(item, dict) else {}
             position = decision["positions"][name]
             before = (position["level"], position["locked"])
+            failed_before = position["attempts"]
             meets_condition = as_bool(item.get("meets_condition"))
             apply_argument(
                 position,
@@ -349,13 +353,25 @@ class Agency:
             position["touched_turn"] = turn
             position["changed"] = (position["level"], position["locked"]) != before
             if before[0] > 0 and position["level"] == 0:
-                # Getting their condition met, or a strong argument, is winning
-                # them over; giving in reluctantly is being pressured.
-                fair = meets_condition or position["accepted"] == STANCE_AGREE
-                outcome = "convinced" if fair else "pressured"
+                # Getting their condition met, or an argument with room to
+                # spare, is winning them over. A bare reluctant yes is a lost
+                # argument, fairly argued, unless it came only after earlier
+                # pushes had failed: then they were worn down. (Pure pressure
+                # rates 0 and never moves anyone, so "pressured" can't mean that.)
+                if meets_condition or position["accepted"] == STANCE_AGREE:
+                    outcome = "convinced"
+                else:
+                    outcome = "pressured" if failed_before else "reluctant"
                 report["persuasion"].append((name, decision["proposer"], outcome))
             elif position["locked"] and not before[1]:
                 report["persuasion"].append((name, decision["proposer"], "dug_in"))
+        # Arguing again with someone who already firmly refused (a locked
+        # position, or a hard line from the start) can't move them, but it
+        # still wears on them: each push adds tension (relationships.py).
+        for decision in revisits:
+            for name, position in decision["positions"].items():
+                if position["locked"] and position["level"] > 0 and (decision, name) not in to_argue:
+                    report["persuasion"].append((name, decision["proposer"], "dug_in"))
         for decision in revisits:
             decision["updated_turn"] = turn
             self._refresh_status(decision)

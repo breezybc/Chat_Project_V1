@@ -10,6 +10,7 @@ import shutil
 
 from agency import LEVEL_NAMES
 from card_edits import (
+    CARD_BOOKKEEPING,
     CARD_SIZE_GUIDE,
     EVOLVE_MIN_MESSAGES,
     CardEditError,
@@ -17,6 +18,7 @@ from card_edits import (
     card_size,
     effective_card,
     inbox_notes,
+    is_pinned,
     propose_evolution,
     read_card,
     record_changes,
@@ -53,8 +55,10 @@ Commands:
 /new [name]       - start a new conversation in this story (/reset does the same)
 /load <id>        - switch to a saved conversation
 /fork [turn]      - copy this conversation (optionally only up to a turn) and switch to it
-/reload           - re-read the story packs, and sort any notes in the cards' "inbox"
-/add <name>: <note> - add something to a character card; you approve where it goes
+/reload           - re-read the story packs (edits apply here from the next message),
+                    list what changed, and sort any notes in the cards' "inbox"
+/add <name>: <note> - add something to a character, in the card (every playthrough)
+                    or this playthrough only; you approve where it goes
 /evolve [name]    - suggest how characters have changed in this playthrough; you
                     accept, edit or reject each change (it applies here only)
 /milestones [on|off] - offer /evolve at time skips and chapter ends
@@ -141,6 +145,12 @@ class Renderer:
                 what = "regenerating" if event["action"] == "retried" else "cut from the reply"
                 lines = "; ".join(f'"{line}"' for line in event["lines"])
                 print(f"\n[{event['speaker']} described your reaction: {lines}; {what}]")
+        elif kind == "secret":
+            if self.debug:
+                what = "regenerating" if event["action"] == "retried" else "cut from the reply"
+                lines = "; ".join(f'"{line}"' for line in event["lines"])
+                print(f"\n[secret: {event['speaker']} gave away a private fact in front of "
+                      f"{', '.join(event['unaware'])}: {lines}; {what}]")
         elif kind == "relationships":
             if self.debug:
                 for item in event["events"]:
@@ -171,6 +181,8 @@ class Renderer:
                     parts.append(f"moved {plural(event['narration'], 'unmarked narration sentence')} out of speech")
                 if event["removed"]:
                     parts.append("dropped lines written for others: " + "; ".join(event["removed"]))
+                if event.get("first_person"):
+                    parts.append(f"rewrote {plural(event['first_person'], 'first-person narration beat')} in the third person")
                 print(f"\n[cleanup: {event['speaker']}: {', '.join(parts)}]")
 
 
@@ -223,6 +235,55 @@ def open_conversation(store, thread_id, renderer, quiet=False):
     for warning in conversation.arc_warnings:
         print(f"\n[Playthrough change warning: {warning}]")
     return conversation
+
+
+def _field_changes(before, after):
+    """Names of the card fields that differ, relationships one by one."""
+    changed = []
+    for key in dict.fromkeys([*before, *after]):
+        if key in CARD_BOOKKEEPING:
+            continue
+        old, new = before.get(key), after.get(key)
+        if key == "relationships" and isinstance(old or {}, dict) and isinstance(new or {}, dict):
+            old, new = old or {}, new or {}
+            changed += [f"relationships.{name}" for name in dict.fromkeys([*old, *new])
+                        if old.get(name) != new.get(name)]
+        elif old != new:
+            changed.append(key)
+    return changed
+
+
+def reload_report(old, new):
+    """Lines saying what /reload changed in this playthrough: which card
+    fields, the story file, and whether starting relationship values moved."""
+    lines = []
+    for name, profile in new.card_profiles.items():
+        before = old.card_profiles.get(name)
+        if before is None:
+            lines.append(f"{name} is new in this story.")
+            continue
+        fields = _field_changes(before, profile)
+        if fields:
+            lines.append(f"{name}: {', '.join(fields)} changed.")
+        moved = [
+            other for other, entry in (profile.get("relationships") or {}).items()
+            if {k: v for k, v in entry.items() if k != "note"}
+            != {k: v for k, v in ((before.get("relationships") or {}).get(other) or {}).items() if k != "note"}
+        ]
+        if moved:
+            lines.append(
+                f"  {name}'s starting feelings toward {', '.join(moved)} changed: what happened "
+                "in this playthrough stays on top, so the current values move by the same amount."
+            )
+    for name in old.card_profiles:
+        if name not in new.card_profiles:
+            lines.append(f"{name} is no longer in this story.")
+    user_fields = _field_changes(old.user_character, new.user_character)
+    if user_fields:
+        lines.append(f"{new.user_character['name']} (you): {', '.join(user_fields)} changed.")
+    if old.story["settings"] != new.story["settings"] or old.story.get("premise") != new.story.get("premise"):
+        lines.append("story.json changed.")
+    return lines
 
 
 def sync_packs(store, review_inbox=True):
@@ -372,7 +433,9 @@ def find_card(pack, name):
 
 
 def handle_add(packs, conversation, argument):
-    """/add <name>: <note>. Returns True if a card changed."""
+    """/add <name>: <note>. For an AI character in a story that has begun,
+    first asks where the change goes: the card file (every playthrough) or
+    this playthrough only. Returns True if the card file changed."""
     name, sep, note = argument.partition(":")
     if not sep or not name.strip() or not note.strip():
         print("\nUsage: /add <name>: <what to add>   e.g. /add Bonnie: terrified of deep water")
@@ -381,6 +444,25 @@ def handle_add(packs, conversation, argument):
     card_name, path = find_card(pack, name) if pack else (None, None)
     if not card_name:
         print(f"\nNo character called '{name.strip()}' in this story.")
+        return False
+    here = False
+    if card_name in conversation.character_names and conversation.history:
+        here = ask_choice(
+            "  Save it in (c)ard: every playthrough, or (p)laythrough: this one only?",
+            ["c", "p"], "c",
+        ) == "p"
+    if here:
+        print(f"\n[Sorting your note into {card_name} as they are in this playthrough...]")
+        current = conversation.profile(card_name)
+        result = sort_notes(current, [note.strip()], cast_names(pack))[0]
+        accepted, _ = review_note(card_name, result, from_inbox=False)
+        if accepted:
+            conversation.accept_arc_changes(card_name, accepted)
+            print(
+                f"\n[{card_name} has changed in this playthrough only, from the next message on. "
+                f"/card {card_name} lists it; /undo of your last turn takes it back with the turn. "
+                f"/bake {card_name} playthrough would write it into the card for every playthrough.]"
+            )
         return False
     data = read_card(path)
     print(f"\n[Sorting your note into {card_name}'s card...]")
@@ -429,9 +511,15 @@ def evolve_one(conversation, name):
     card = conversation.card_profile(name)
     current = conversation.profile(name)
     cast = conversation.character_names + [conversation.user_character["name"]]
+    # Your own changes are pinned: the card's, and those you made for this
+    # playthrough with /add.
+    protected = (card.get("pinned") or []) + [
+        change["text"] for change in conversation.arc_changes(name)
+        if is_pinned(change) and change.get("text")
+    ]
     print(f"\n[Reviewing the story for changes to {name}...]")
     proposals = propose_evolution(
-        current, card.get("pinned") or [], conversation.history, cast,
+        current, protected, conversation.history, cast,
         original=card, memories=conversation.remembered(name),
     )
     usable = [p for p in proposals if not p["problem"]]
@@ -742,13 +830,25 @@ def main():
             print(f"\n[debug {'on' if renderer.debug else 'off'}]")
         elif command == "/reload":
             packs = sync_packs(store)
+            old = conversation
+            conversation = open_conversation(store, conversation.thread_id, renderer, quiet=True)
+            changes = reload_report(old, conversation)
             print(f"\n[Reloaded {plural(len(packs), 'story pack')}.]")
-            conversation = open_conversation(store, conversation.thread_id, renderer)
+            if changes:
+                print("[Changed, in this playthrough from the next message on:]")
+                for line in changes:
+                    print(f"  {line}")
+            else:
+                print("[No changes to this story's cards or story file.]")
+            for warning in conversation.arc_warnings:
+                print(f"\n[Playthrough change warning: {warning}]")
         elif command in ("/add", "/bake"):
             handler = handle_add if command == "/add" else handle_bake
             if run_engine_action(lambda: handler(packs, conversation, argument)):
                 packs = sync_packs(store, review_inbox=False)
                 conversation = open_conversation(store, conversation.thread_id, renderer, quiet=True)
+                for warning in conversation.arc_warnings:
+                    print(f"\n[Playthrough change warning: {warning}]")
         elif command == "/evolve":
             run_engine_action(lambda: handle_evolve(conversation, argument))
         elif command == "/card":

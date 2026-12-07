@@ -71,11 +71,25 @@ class StoryPackError(ValueError):
     pass
 
 
+def fixed_fact(entry):
+    """One plot.fixed_facts entry as {"text", "known_by", "keys"}. A plain
+    string (the older format) is a public fact: known_by is empty. "keys" are
+    words that would give a private fact away (secret_guard.py)."""
+    if isinstance(entry, dict):
+        return {
+            "text": str(entry.get("text", "")).strip(),
+            "known_by": list(entry.get("known_by") or []),
+            "keys": list(entry.get("keys") or []),
+        }
+    return {"text": str(entry).strip(), "known_by": [], "keys": []}
+
+
 def story_settings(settings):
     """Fill in defaults for a story's settings (older stories have none)."""
     merged = {**DEFAULT_SETTINGS, **(settings or {})}
     merged["narration"] = {**DEFAULT_SETTINGS["narration"], **merged.get("narration", {})}
     merged["plot"] = {**DEFAULT_SETTINGS["plot"], **merged.get("plot", {})}
+    merged["plot"]["fixed_facts"] = [fixed_fact(fact) for fact in merged["plot"]["fixed_facts"]]
     merged["relationships"] = {**DEFAULT_SETTINGS["relationships"], **(merged.get("relationships") or {})}
     merged["walk_ons"] = {**DEFAULT_SETTINGS["walk_ons"], **(merged.get("walk_ons") or {})}
     return merged
@@ -93,8 +107,8 @@ def _relationship_settings(value, story_file):
 
 
 def _load_supporting_cast(value, story_file):
-    """story.json "supporting_cast": [{"name", "aliases", "description",
-    "speech_style", "voice_lines"}].
+    """story.json "supporting_cast": [{"name", "aliases", "pronouns",
+    "description", "speech_style", "voice_lines"}].
 
     Side characters who live in the story world but aren't played: Coach,
     the trainer, a best friend. Only the narrator speaks for them, when
@@ -113,7 +127,7 @@ def _load_supporting_cast(value, story_file):
         if not isinstance(name, str) or not name.strip():
             raise StoryPackError(f"{where}: 'name' is required.")
         person = {"name": name.strip()}
-        for field in ("description", "speech_style"):
+        for field in ("pronouns", "description", "speech_style"):
             text = entry.get(field, "")
             if not isinstance(text, str):
                 raise StoryPackError(f"{where}: '{field}' must be text.")
@@ -129,7 +143,7 @@ def _load_walk_ons(value, story_file):
 
     One-off people the narrator can bring in when someone talks to a person
     nobody has named ("one of the freshmen", "a reporter"). Each role has a
-    `role` label, a `description`, a `speech_style`, a few `voice_lines`,
+    `role` label, optional `pronouns`, a `description`, a `speech_style`, a few `voice_lines`,
     a pool of `names`, and optional `cues`: words that point at the role in
     a message ("defender", "keeper" for a teammate). `hooks` are small pieces of news a walk-on can
     let slip to move the plot along, each used at most once (walk_ons.py)."""
@@ -146,7 +160,7 @@ def _load_walk_ons(value, story_file):
         if not isinstance(entry, dict):
             raise StoryPackError(f"{where} must be an object with a 'role'.")
         role = {}
-        for field in ("role", "description", "speech_style"):
+        for field in ("role", "pronouns", "description", "speech_style"):
             text = entry.get(field, "")
             if not isinstance(text, str):
                 raise StoryPackError(f"{where}: '{field}' must be text.")
@@ -163,6 +177,54 @@ def _load_walk_ons(value, story_file):
     if len(set(labels)) != len(labels):
         raise StoryPackError(f"{story_file}: two walk-on roles share a name.")
     return {"roles": roles, "hooks": _string_list(value.get("hooks"), f"{story_file}: walk_ons.hooks")}
+
+
+def _load_fixed_facts(value, story_file):
+    """story.json plot.fixed_facts: each entry is a string (a public fact) or
+    {"text": "...", "known_by": ["Name", ...]} (a private one), optionally
+    with "keys": ["word", ...] that would give it away (secret_guard.py).
+    Names are checked against the cast once the characters are loaded."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise StoryPackError(f"{story_file}: plot.fixed_facts must be a list.")
+    facts = []
+    for index, entry in enumerate(value):
+        where = f"{story_file}: plot.fixed_facts[{index}]"
+        if isinstance(entry, str):
+            if entry.strip():
+                facts.append({"text": entry.strip(), "known_by": [], "keys": []})
+            continue
+        if not isinstance(entry, dict):
+            raise StoryPackError(f"{where} must be text or an object with 'text' and 'known_by'.")
+        text = entry.get("text", "")
+        if not isinstance(text, str) or not text.strip():
+            raise StoryPackError(f"{where}: 'text' is required.")
+        known_by = _string_list(entry.get("known_by"), f"{where}: 'known_by'")
+        if "known_by" in entry and not known_by:
+            raise StoryPackError(f"{where}: 'known_by' must name at least one person; leave it out for a public fact.")
+        keys = _string_list(entry.get("keys"), f"{where}: 'keys'")
+        if keys and not known_by:
+            raise StoryPackError(f"{where}: 'keys' guard a private fact; add 'known_by'.")
+        facts.append({"text": text.strip(), "known_by": known_by, "keys": keys})
+    return facts
+
+
+def _resolve_knowers(facts, labels, story_file):
+    """Swap each known_by name for the canonical name of the character or
+    supporting cast member it names. `labels` maps casefolded names and
+    aliases to canonical names."""
+    for index, fact in enumerate(facts):
+        resolved = []
+        for name in fact["known_by"]:
+            canonical = labels.get(name.casefold())
+            if canonical is None:
+                raise StoryPackError(
+                    f"{story_file}: plot.fixed_facts[{index}] is known_by '{name}', who isn't "
+                    "a character or in the supporting cast."
+                )
+            resolved.append(canonical)
+        fact["known_by"] = list(dict.fromkeys(resolved))
 
 
 def supporting_names(settings, exclude=None):
@@ -344,7 +406,7 @@ def load_pack(folder):
         "narrator": bool(story.get("narrator", False)),
         "plot": {
             "outline": _string_list(plot.get("outline"), f"{story_file}: plot.outline"),
-            "fixed_facts": _string_list(plot.get("fixed_facts"), f"{story_file}: plot.fixed_facts"),
+            "fixed_facts": _load_fixed_facts(plot.get("fixed_facts"), story_file),
         },
         "style": "",
         "examples": [],
@@ -402,7 +464,13 @@ def load_pack(folder):
                     "supporting character's name or alias."
                 )
 
-    users =[profile for profile in profiles if profile["is_user"]]
+    labels = dict(known)
+    for person in settings["supporting_cast"]:
+        for label in [person["name"], *person["aliases"]]:
+            labels[label.casefold()] = person["name"]
+    _resolve_knowers(settings["plot"]["fixed_facts"], labels, story_file)
+
+    users = [profile for profile in profiles if profile["is_user"]]
     if len(users) != 1:
         raise StoryPackError(
             f"{folder}: exactly one character needs \"is_user\": true (found {len(users)})."

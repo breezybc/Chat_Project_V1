@@ -25,7 +25,7 @@ Four fixes matter before you write characters, because they change what you writ
 | --- | --- | --- |
 | Unknown fields vanish silently | `story_pack.py` copies only the fields it knows. A typo like `"goal"` or a new field you add is dropped with no warning. | Warn on unknown keys when a pack loads, then add new fields to the loader on purpose. |
 | No per-character voice examples | The `examples/` turns are shared and matched by focus and intensity, not by speaker. Alex, Jordan and Taylor get the same sample, so they drift toward one voice. | Add an optional `speaker:` line to example front matter and prefer the current speaker's example. Or add a `voice_lines` field (below). |
-| Every character sees all fixed facts | `_story_section` puts `plot.fixed_facts` ("Mr. Hale is alive and hiding") in every character's prompt. A 9B model leaks what it's told. | Show fixed facts only to the narrator and the agency checker, or give each fact a `known_by` list and show characters only their own. |
+| Every character sees all fixed facts | `_story_section` puts `plot.fixed_facts` ("Mr. Hale is alive and hiding") in every character's prompt. A 9B model leaks what it's told. | Show fixed facts only to the narrator and the agency checker, or give each fact a `known_by` list and show characters only their own. **Built Dec 6:** `known_by` on fixed facts (STORY_PACKS.md). |
 | Pronouns are blank | All four starter characters have `"pronouns": ""`. The model guesses and may switch. | Fill them in, or make the loader warn when empty. |
 
 **Next, with initiative**

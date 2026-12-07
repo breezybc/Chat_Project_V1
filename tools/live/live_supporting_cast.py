@@ -51,6 +51,13 @@ def on_event(event):
     elif event["type"] == "cleanup" and event["removed"]:
         removed.extend(event["removed"])
         print(f"   [dropped] {event['removed']}")
+    elif event["type"] == "end":
+        print(f"   [end] {event.get('reason', '')}")
+    elif event["type"] in ("notice", "limit"):
+        print(f"   [{event['type']}] {event.get('text') or event.get('count')}")
+    elif event["type"] == "secret":
+        print(f"   [secret guard] {event['speaker']} ({event['action']}) in front of "
+              f"{', '.join(event['unaware'])}: {event['lines']}")
 
 
 conversation = Conversation(store, thread, on_event=on_event)

@@ -5,7 +5,9 @@ import ollama
 logger = logging.getLogger("story_engine.llm")
 
 MODEL = "qwen3.5:9b"
-NUM_CTX = 16384
+# 32k needs OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0 set for
+# Ollama to stay fast on an 8 GB GPU (measured Dec 6; see ROADMAP "Hardware").
+NUM_CTX = 32768
 CHARACTER_THINKING = False   # startup default; toggle at runtime with /think
 # Thinking tokens count toward num_predict, so thinking runs get this much
 # extra room on top of the visible-length budget for the scene tier.

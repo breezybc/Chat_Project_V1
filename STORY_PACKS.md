@@ -22,11 +22,14 @@ stories/locked_box/
   "narrator": true,
   "relationships": { "track": true, "pace": "normal" },
   "supporting_cast": [
-    { "name": "Coach Elena Reyes", "aliases": ["Coach", "Reyes"], "description": "Head coach. Blunt; rewards leadership over flair." }
+    { "name": "Coach Elena Reyes", "aliases": ["Coach", "Reyes"], "pronouns": "she/her", "description": "Head coach. Blunt; rewards leadership over flair." }
   ],
   "plot": {
     "outline": ["Where the story stands and what's in play."],
-    "fixed_facts": ["Truths the story must never contradict."]
+    "fixed_facts": [
+      "Truths the story must never contradict.",
+      { "text": "A private truth only some people know.", "known_by": ["Bonnie"], "keys": ["ankle", "limping"] }
+    ]
   }
 }
 ```
@@ -35,11 +38,26 @@ stories/locked_box/
 - **narration.tense** is `present` ("Alex grins") or `past` ("Alex grinned"). Narration is always third person.
 - **narrator** turns the optional Narrator on by default. `/narrator on|off` overrides it for one conversation.
 - **plot.fixed_facts** are true in the story even when the characters don't know them, such as a hidden culprit or where a key is. The characters won't contradict them, but they can still be surprised by them.
+  - A plain string is a **public fact**: every character and the narrator see it.
+  - `{"text": ..., "known_by": [names]}` is a **private fact**. Only the people named see it in their prompt, marked "only Bonnie knows this". The narrator also sees it, under a heading that says never to reveal it and to show at most an outward sign (a wince, a phone turned face down). When the narrator speaks for a side character, it sees only that person's private facts.
+  - `known_by` can name main characters, the user character and supporting cast members (aliases work). An unknown name stops the pack from loading.
+  - Use it for truths the narrator must keep consistent but most of the cast mustn't know: an injury someone hides, who really did it. A small model repeats what's in its prompt, so a private fact keeps it out of the wrong mouths.
+  - If the same truth is already in one character's `secrets`, that character sees it twice. That's fine for one fact. Don't let it build up into the same thing in many fields.
+  - **keys** (optional, private facts only) are words that would give the fact away: `["ankle", "limping", "a limp", "favoring"]`. They turn on the **secret guard**:
+    - If someone who knows the fact says a key out loud in front of someone who doesn't, the reply is regenerated once with a note about the slip. If the retry slips too, those sentences are cut. `/debug` shows each catch.
+    - A key matches whole words and their endings: "ankle" catches "ankles", and "limp" wouldn't catch "blimp". Pick words with only the meaning you mean: "limp" would also catch "go limp", so Pitch Rivals uses "limping" and "a limp".
+    - **Who counts as knowing:** the people in `known_by`, the people in `known_by` of another private fact with one of the same keys, and anyone who holds a memory that mentions a key (they learned it during play). So once Bonnie tells Eric about her ankle, it can be talked about in front of Eric.
+    - **Not a slip:**
+      - answering when someone else (you included) raised it in the last 8 messages;
+      - anything in narration: an outward sign, such as a wince or a glance at the tape, is how a secret should show;
+      - "my ankle" from someone the fact isn't about, since they mean their own body.
+    - A fact is about whoever its text names with "'s" ("**Bonnie's** right ankle"). From that person, "my ankle" in public is the secret itself, and is caught.
+    - To guard what a character has only *noticed*, give them a short private fact of their own with the same keys. Pitch Rivals does this for Maddie and Malik, who have each noticed Bonnie's ankle.
 - **agency** (default `true`) lets characters accept, negotiate or refuse what you propose. Set it to `false` to treat your narration as fact for everyone, as before.
 - **memory** (default `true`): when a scene ends, the story writes down what happened and who saw it, and each character's prompt gets the memories they know. Set it to `false` to turn it off. `/memories` shows what's stored.
 - **relationships** (optional): `track` (default `true`) turns relationship tracking on. `pace` is `slow`, `normal` (the default) or `fast`, and sets how quickly feelings move. See [Relationships that change](#relationships-that-change).
 - **supporting_cast** (optional) lists side characters who live in the story but aren't played, such as a coach, a trainer or a best friend.
-  - **Fields:** each has a `name`, optional `aliases` (other names the story uses for them), a one-line `description`, and optionally `speech_style` and a couple of `voice_lines`. Names and aliases can't match a character's name or each other.
+  - **Fields:** each has a `name`, optional `aliases` (other names the story uses for them), `pronouns`, a one-line `description`, and optionally `speech_style` and a couple of `voice_lines`. Names and aliases can't match a character's name or each other. Fill in `pronouns`; otherwise the model guesses from the name and the role, and can get it wrong (it once called Coach Reyes "he").
   - **In prompts:** they're listed in every prompt, so the characters know who they are.
   - **Who speaks for them:** when you or a character talk to one of them ("Priya, back me up", "Coach, now or after film?"), the **Narrator** answers for them with a short beat and at most two lines. This works even with `/narrator off`, which only turns off narration beats.
   - **Main characters never voice them:** a main character's line tagged to one of them ('"Again!" Coach shouts.') is dropped.
@@ -55,6 +73,7 @@ When you or a character talk to someone who isn't in the cast or the supporting 
   "roles": [
     {
       "role": "teammate",
+      "pronouns": "she/her",
       "description": "A player outside the main cast. Hears all the locker-room gossip.",
       "speech_style": "Quick and gossipy; picks a side, then pretends she didn't.",
       "voice_lines": ["Okay, I didn't hear this from me, but...", "If Coach asks, I was stretching."],
@@ -147,7 +166,7 @@ Narration that decides how your character reacts or feels ("Eric flinches", "Eri
 
 ### Reply clean-up
 
-Before a reply is trimmed and saved, `reply_cleanup.py` fixes the model's formatting slips. Narration written without asterisks next to quoted speech, or inside quotation marks, becomes narration; speech tags ("she says") stay with their quote. Lines the reply gives to another character or to you ('"Deal," Eric says.') are dropped. After trimming, a dangling tag (`"Fine," she`) is cut and the quote closed, and a lone lead-in ("Besides,") is dropped. This works best when your example turns keep narration in *asterisks* and speech in "quotes", so the model copies that habit.
+Before a reply is trimmed and saved, `reply_cleanup.py` fixes the model's formatting slips. Narration written without asterisks next to quoted speech, or inside quotation marks, becomes narration; speech tags ("she says") stay with their quote. Lines the reply gives to another character or to you ('"Deal," Eric says.') are dropped. Narration a character writes in the first person ("*I roll my shoulders*") is rewritten in the third person (`third_person.py`): "Maddie rolls her shoulders". The pronouns come from the `pronouns` field on each card, so fill it in. Without it the engine uses they/them, and switches back to the character's name whenever someone else has just been mentioned. After trimming, a dangling tag (`"Fine," she`) is cut and the quote closed, a lone lead-in ("Besides,") is dropped, and so is a speech tag whose quote was cut ("Coach Reyes says." on its own). This works best when your example turns keep narration in *asterisks* and speech in "quotes", so the model copies that habit.
 
 ### How characters decide
 
@@ -223,7 +242,7 @@ Every card can have two extra keys. The fields you wrote stay as they are (the b
 ]
 ```
 
-**inbox**: write notes in your own words, then `/reload`. The model files each note into the right field and rewrites it in card style, then shows you the result. You choose (a)ccept, (e)dit the text, (r)eject (drops the note) or (k)eep it in the inbox for later. Accepted notes become changes and leave the inbox. `/add Bonnie: <note>` does the same for one note without editing the file.
+**inbox**: write notes in your own words, then `/reload`. The model files each note into the right field and rewrites it in card style, then shows you the result. You choose (a)ccept, (e)dit the text, (r)eject (drops the note) or (k)eep it in the inbox for later. Accepted notes become changes and leave the inbox. `/add Bonnie: <note>` does the same for one note without editing the file. Once a story has started, `/add` first asks where the change goes: (c)ard, for every playthrough, or (p)laythrough, for this one only (see [Card or playthrough](#card-or-playthrough-where-a-change-belongs)).
 
 **changes**: one entry per edit, applied in order.
 
@@ -243,7 +262,7 @@ Every card can have two extra keys. The fields you wrote stay as they are (the b
 
 **When edits take effect:** from the next message, in **every** conversation of this story, because they live in the card file. `/undo` doesn't remove them.
 
-The app also gives the edited card's size after each edit, and warns above about 4,500 characters.
+The app also gives the edited card's size after each edit, and warns above about 5,500 characters.
 
 **"pinned"**: an optional top-level list of text `/evolve` may never reword or remove, on top of your pinned changes. You can add your own written sentences to it.
 
@@ -276,7 +295,32 @@ Accepted changes belong to **this playthrough only**:
 
 **Milestones.** At a time skip or the end of a chapter (when memory writes a chapter summary), the app offers a review after the batch finishes: answer `y` to run `/evolve` for everyone, or `n` to skip. It only offers once at least 20 messages have passed since the last review. `/milestones off` stops the offers for this conversation.
 
-**/card <name>** shows the character as they are in this playthrough, with pinned text marked, and lists this playthrough's changes and the reason for each.
+**/card <name>** shows the character as they are in this playthrough, with pinned text marked, and lists this playthrough's changes and the reason for each. Changes you wrote are marked `[yours, pinned]`.
+
+### Card or playthrough: where a change belongs
+
+There are two layers, and every change goes into one of them:
+
+| | The card file (`characters/<name>.json`) | This playthrough |
+|---|---|---|
+| What it is | Who the character is at the start of **every** playthrough | How they've developed in **this** one |
+| How you change it | Edit the file, or `/add` → (c)ard, then `/reload` | `/evolve`, or `/add` → (p)laythrough |
+| Where it's stored | The card's `changes` list (or its written fields, after `/bake`) | The database, tied to this conversation |
+| `/undo` | Doesn't touch it | Takes it back with the turn it hangs off |
+| Other playthroughs | Get it too | Never see it |
+
+- **Use the card** for corrections and additions to who the character *is*: a habit you forgot, a fact about their past, a fix to how they talk.
+- **Use the playthrough** for what *happened* here: Maddie and Bonnie becoming friends, a grudge, a secret shared.
+- **Don't copy the card for each playthrough.** One card with a playthrough layer on top means a fix to the card reaches every playthrough at once. Copies drift apart, and every fix has to be made in each of them.
+- **When one playthrough's version should become the official character,** `/bake <name> playthrough` writes it into the card. That playthrough keeps working, since its changes are already there and aren't applied twice. Other playthroughs then start from the new version.
+
+**/reload** re-reads every pack and reopens this conversation with the cards as they now are, then lists what changed:
+
+- each character's changed fields ("Maddie: personality, relationships.Bonnie changed.");
+- the user character's changed fields;
+- whether `story.json` changed.
+
+Edits take effect from the next message. This playthrough's own changes stay on top. If an edit removed text that one of them rewrites, `/reload` prints a warning and that change is skipped. **Starting relationship values** (`trust`, `warmth` and the rest on a card's `relationships` entry) move this playthrough's current values by the same amount, because what happened in the story is stored as a difference from the card.
 
 ## style.md
 

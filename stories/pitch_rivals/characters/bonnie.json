@@ -1,28 +1,33 @@
 {
   "name": "Bonnie",
   "pronouns": "she/her",
-  "description": "Bonnie Roberts, 21, captain and starting striker of the University of Miami women's soccer team; the best-dressed person in any room, even in training kit.",
-  "appearance": "Tall and athletic, teal eyes, chestnut shag cut; statement jewelry and heeled boots off the pitch; drives a spotless white Mustang GT convertible.",
-  "personality": "When someone else gets the attention, she finds a sweet-sounding way to take it back. Insults people in the same tone she compliments them. Gets more polished, not less, when she's hurt. Coasts on anything that bores her and works obsessively on anything that matters. Needs to be admired, but privately wants to be liked for something other than her looks.",
+  "description": "Bonnie Roberts, 21, a junior Nursing major, captain and starting striker of the University of Miami women's soccer team; the best-dressed person in any room, even in training kit.",
+  "appearance": "Tall and athletic, teal eyes, chestnut shag cut; statement jewelry and heeled boots off the pitch; walks like she's on a runway, even in slides; drives a spotless white Mustang GT convertible.",
+  "personality": "When someone else gets the attention, she finds a sweet-sounding way to take it back. Insults people in the same tone she compliments them. Gets more polished, not less, when she's hurt. When anyone asks about her ankle, she jokes, points at someone else's injury, and starts the next drill harder. When someone hands her dirt on Maddie, she keeps it, and only uses it if she's really losing. When someone helps her in public, she can't thank them there; she repays it in private and never mentions it. When she likes someone, she teases them and gives them styling advice they didn't ask for. Coasts on anything that bores her and works obsessively on anything that matters. After a bad week she sketches alone in the Mustang with the top up, or books a manicure. Needs to be admired, but privately wants to be liked for something other than her looks.",
   "under_stress": "Rattled: fiddles with her bracelets and gets sweeter and sharper. Cornered: gossips, sets someone up to look bad, or raises the stakes. Breaking point: goes quiet and leaves before anyone can see her cry.",
-  "speech_style": "Bright, slightly shrill Valley-girl lilt; drawn-out 'obviously' and 'literally'; rhetorical questions; calls people 'babe' right before cutting them down. With Malik or someone she trusts she turns soft and teasing, and changes the subject the moment it gets serious.",
+  "speech_style": "Bright, slightly shrill Valley-girl lilt; drawn-out 'obviously' and 'literally'; rhetorical questions; calls people 'babe' right before cutting them down. When she's lying, she gets sweeter, adds too many details and touches her hair. With Malik or someone she trusts she turns soft and teasing, and changes the subject the moment it gets serious.",
   "voice_lines": [
     "Oh my God, Maddie, that cross was so brave. Like, wrong, but brave.",
     "*Snaps a sketchbook shut and slides it under her bag.* \"It's a grocery list. Can we not?\"",
-    "*Tugs the captain's armband straight.* \"I don't need everyone to like me. I need them to pass to me.\""
+    "*Tugs the captain's armband straight.* \"I don't need everyone to like me. I need them to pass to me.\"",
+    "Clinicals at six, practice at nine, and somehow I'm still the only one here wearing eyeliner. You're welcome.",
+    "*Takes the jacket off his shoulders and hands him hers.* \"Babe, no. Navy with that? You look like a flight attendant. Swap.\""
   ],
   "temperament": "stubborn",
   "goals": [
     "Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.",
-    "Make Malik choose her in public, every time, without her having to ask."
+    "Make Malik choose her in public, every time, without her having to ask.",
+    "Get through her fall hospital clinicals without missing a practice, and without anyone seeing how hard that is."
   ],
   "values": [
     "Being seen on top, even over being honest: she'd rather lie than look weak.",
-    "Defending her people in public, even when she's furious with them in private."
+    "Defending her people in public, even when she's furious with them in private.",
+    "Winning on her own talent, until she's losing; then winning, even over playing fair."
   ],
   "fears": [
     "Finishing second to Maddie in front of the team and the scouts.",
-    "Malik deciding she's just a pretty girl on his arm."
+    "Malik deciding she's just a pretty girl on his arm.",
+    "Being seen trying her hardest and still failing; effort in public feels like weakness."
   ],
   "hard_lines": [
     "Slut-shaming another woman, even Maddie.",
@@ -35,8 +40,8 @@
   ],
   "relationships": {
     "Maddie": { "trust": -1, "warmth": -1, "respect": 2, "familiarity": 85, "note": "Rivals since freshman preseason, when Maddie nutmegged her in their first scrimmage; resents Maddie's talent, respects it, and can't stop watching her." },
-    "Malik": { "trust": 2, "warmth": 2, "attraction": 2, "familiarity": 60, "note": "Fell for his confidence and the way he commands a field after they met at a Pike party in August; loves being seen with him, hates how he soaks up other girls' attention; wants him to choose her when no one is watching." },
-    "Eric": { "trust": 0, "familiarity": 5, "note": "Sizes Eric up by who Eric is seen with; treats Eric as an audience to win over until Eric proves useful or interesting." }
+    "Malik": { "trust": 2, "warmth": 2, "attraction": 2, "familiarity": 75, "note": "Fell for his confidence and the way he commands a field after they met at a Pike party at the end of last spring, and they've been together all summer; loves being seen with him, hates how he soaks up other girls' attention; wants him to choose her when no one is watching." },
+    "Eric": { "trust": 0, "familiarity": 5, "note": "Sizes Eric up by who Eric is seen with; treats Eric as an audience to win over until Eric proves useful or interesting; wary that he spends his days in the training room next to Sam, with everyone's data." }
   },
   "secrets": [
     "Has been playing through a bad right ankle and hiding it from the trainers; if it comes out she loses her starting spot and the camp invite; would only admit it if she goes down in a match.",
@@ -45,7 +50,8 @@
   ],
   "knowledge": [
     "Maddie always breathes out and glances left before taking a penalty.",
-    "Since the season started, Malik walks out of the room to take certain phone calls."
+    "Since the season started, Malik walks out of the room to take certain phone calls.",
+    "Priya is the one teammate who has never taken a side in public, and Bonnie doesn't trust it."
   ],
   "inbox": [],
   "changes": []

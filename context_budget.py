@@ -24,8 +24,9 @@ from text_utils import render_entry, render_messages
 logger = logging.getLogger("story_engine.context")
 
 CHARS_PER_TOKEN = 3.5
-# Most transcript a character prompt gets, even when more would fit.
-CHARACTER_TRANSCRIPT_TOKENS = 4000
+# Most transcript a character prompt gets, even when more would fit: about
+# 30 ordinary messages, so a long scene stays word for word in view.
+CHARACTER_TRANSCRIPT_TOKENS = 8000
 # The router only picks the next speaker; recent lines are enough.
 ROUTER_TRANSCRIPT_TOKENS = 2500
 # Always keep at least this many messages, even past the budget.

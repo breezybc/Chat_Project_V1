@@ -56,6 +56,7 @@ def person_for(role, name):
     return {
         "name": name,
         "aliases": [first] if first != name else [],
+        "pronouns": role.get("pronouns", ""),
         "description": role["description"],
         "speech_style": role["speech_style"],
         "voice_lines": role["voice_lines"],

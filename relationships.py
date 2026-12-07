@@ -116,6 +116,7 @@ EVENT_HINTS = {
 # Persuasion outcomes (agency.py): the persuaded character's view of the proposer.
 PERSUASION = {
     "convinced": {"trust": 6, "respect": 3},
+    "reluctant": {"respect": 2},
     "pressured": {"trust": -5, "tension": 10},
     "dug_in":    {"tension": 8},
 }
@@ -290,7 +291,8 @@ class Relationships:
             if effects and self.tracks(name, proposer):
                 reason = {
                     "convinced": f"{proposer} won {name} over fairly",
-                    "pressured": f"{name} felt pressured into agreeing with {proposer}",
+                    "reluctant": f"{proposer} talked {name} round, against {name}'s first instinct",
+                    "pressured": f"{name} felt worn down into agreeing with {proposer}",
                     "dug_in": f"{proposer} kept pushing {name} after a clear no",
                 }[outcome]
                 changes += self._apply(name, proposer, effects, self.pace, f"{reason} (day {self.state['day'] + 1})")

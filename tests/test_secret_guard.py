@@ -1,0 +1,157 @@
+"""Offline tests for the secret guard (secret_guard.py): a character who
+says a private fact out loud in front of people who don't know it gets one
+regeneration, then the sentences are cut."""
+
+import re
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import conversation as conversation_module  # noqa: E402
+from secret_guard import aware, find_leaks, mentions  # noqa: E402
+from story_pack import StoryPackError, _load_fixed_facts  # noqa: E402
+from test_persistence import EngineTestCase  # noqa: E402
+from test_voice_and_echo import said  # noqa: E402
+
+KEYS = ["ankle", "limp", "favoring"]
+ANKLE = {"text": "Bonnie's right ankle is hurt.", "known_by": ["Bonnie"], "keys": KEYS}
+NOTICED = {"text": "Maddie has noticed Bonnie favoring her ankle.", "known_by": ["Maddie"], "keys": KEYS}
+PUBLIC = {"text": "Coach decides the invite.", "known_by": [], "keys": []}
+FACTS = [PUBLIC, ANKLE, NOTICED]
+SLIP = said(("n", "Maddie smirks."), ("d", '"Careful on that ankle, Captain. Nice pass though."'))
+
+
+class MentionTests(unittest.TestCase):
+    def test_whole_words_and_their_endings(self):
+        self.assertTrue(mentions("She's limping again.", ["limp"]))
+        self.assertTrue(mentions("Both ANKLES taped.", ["ankle"]))
+        self.assertFalse(mentions("A blimp over the stadium.", ["limp"]))
+
+    def test_multiword_key(self):
+        self.assertTrue(mentions("He met an NFL  agent.", ["NFL agent"]))
+
+
+class AwareTests(unittest.TestCase):
+    def test_knower_of_a_fact_with_the_same_keys(self):
+        # Bonnie knows her own ankle, so she's aware of what Maddie noticed.
+        self.assertTrue(aware("Bonnie", NOTICED, FACTS))
+        self.assertFalse(aware("Eric", NOTICED, FACTS))
+
+    def test_a_memory_that_mentions_a_key(self):
+        memories = [{"text": "Bonnie admitted her ankle hurts.", "knowers": ["Bonnie", "Eric"]}]
+        self.assertTrue(aware("Eric", NOTICED, FACTS, memories))
+        self.assertFalse(aware("Malik", NOTICED, FACTS, memories))
+
+
+class FindLeaksTests(unittest.TestCase):
+    def test_slip_in_front_of_someone_who_does_not_know(self):
+        leaks = find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Bonnie", "Eric"])
+        self.assertEqual(len(leaks), 1)
+        sentence, fact, unaware = leaks[0]
+        self.assertIn("ankle", sentence)
+        self.assertEqual(fact, NOTICED["text"])
+        self.assertEqual(unaware, ["Eric"])
+
+    def test_private_scene_with_only_people_who_know(self):
+        self.assertEqual(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Bonnie"]), [])
+
+    def test_narration_is_not_checked(self):
+        hint = said(("n", "Maddie glances at Bonnie's taped ankle."), ("d", '"Nice pass."'))
+        self.assertEqual(find_leaks(hint, "Maddie", FACTS, ["Maddie", "Eric"]), [])
+
+    def test_someone_who_does_not_know_the_fact_cannot_leak_it(self):
+        self.assertEqual(find_leaks(SLIP, "Malik", FACTS, ["Malik", "Eric"]), [])
+
+    def test_talking_about_your_own_body_is_not_a_slip(self):
+        own = said(("d", '"Grab my ankles, not the calf. And mind my left ankle."'))
+        self.assertEqual(find_leaks(own, "Maddie", FACTS, ["Maddie", "Eric"]), [])
+        mixed = said(("d", '"My ankle is fine. Unlike your ankle, Captain."'))
+        self.assertEqual(len(find_leaks(mixed, "Maddie", FACTS, ["Maddie", "Eric"])), 1)
+
+    def test_my_ankle_from_the_person_it_is_about_is_the_secret(self):
+        # Seen live: Bonnie, in public: "...a press conference about my ankle."
+        reply = said(("d", '"Let\'s not turn trivia into a press conference about my ankle."'))
+        self.assertTrue(find_leaks(reply, "Bonnie", FACTS, ["Bonnie", "Eric"]))
+        self.assertEqual(find_leaks(reply, "Bonnie", FACTS, ["Bonnie", "Maddie"]), [])
+
+    def test_answering_when_someone_else_raised_it(self):
+        earlier = [("Eric", [{"type": "dialogue", "text": "How's the ankle?", "user": True}])]
+        self.assertEqual(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Eric"], earlier), [])
+
+    def test_raising_it_again_yourself_still_counts(self):
+        earlier = [("Maddie", said(("d", '"That ankle again?"')))]
+        self.assertTrue(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Eric"], earlier))
+
+    def test_narration_by_someone_else_does_not_let_it_out(self):
+        earlier = [("Narrator", said(("n", "Bonnie favors her right ankle.")))]
+        self.assertTrue(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Eric"], earlier))
+
+
+class LoadKeysTests(unittest.TestCase):
+    def test_keys_load_with_a_private_fact(self):
+        facts = _load_fixed_facts([{"text": "Secret.", "known_by": ["Bonnie"], "keys": ["ankle"]}], "story.json")
+        self.assertEqual(facts[0]["keys"], ["ankle"])
+
+    def test_keys_need_known_by(self):
+        with self.assertRaises(StoryPackError):
+            _load_fixed_facts([{"text": "Public.", "keys": ["ankle"]}], "story.json")
+
+
+class SecretGuardEngineTests(EngineTestCase):
+    """Jordan knows Alex's secret; Eric and Taylor don't."""
+
+    STORY_SETTINGS = {"plot": {"fixed_facts": [
+        {"text": "Alex failed the fitness test.", "known_by": ["Alex"], "keys": ["fitness test"]},
+        {"text": "Jordan saw Alex fail the fitness test.", "known_by": ["Jordan"], "keys": ["fitness test"]},
+    ]}}
+
+    def setUp(self):
+        super().setUp()
+        self.jordan_replies = []
+        self.prompts = []
+        patch = mock.patch.object(conversation_module, "generate_response", self.character)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def character(self, system_prompt, prompt, *, think=False, num_predict=0):
+        self.prompts.append(prompt)
+        name = re.search(r"Write (\w+)'s next turn", prompt).group(1)
+        if name == "Jordan":
+            return self.jordan_replies.pop(0)
+        return '*Alex stretches.* "Big week."'
+
+    def secret_events(self):
+        return [event for event in self.events if event["type"] == "secret"]
+
+    def test_slip_is_regenerated(self):
+        self.jordan_replies = [
+            '*Jordan smirks.* "Hope the fitness test went better this time."',
+            '*Jordan smirks.* "Big week for some of us."',
+        ]
+        self.say("Morning, everyone.", "Jordan")
+        self.assertEqual(self.conv.history[-1]["segments"][1]["text"], '"Big week for some of us."')
+        self.assertIn("gave away something private", self.prompts[-1])
+        events = self.secret_events()
+        self.assertEqual([e["action"] for e in events], ["retried"])
+        self.assertIn("Eric", events[0]["unaware"])
+
+    def test_sentence_is_cut_when_the_retry_slips_too(self):
+        self.jordan_replies = [
+            '"Hope the fitness test went better this time."',
+            '"Nice shoes. Hope the fitness test went better this time."',
+        ]
+        self.say("Morning, everyone.", "Jordan")
+        self.assertEqual(self.conv.history[-1]["segments"], said(("d", '"Nice shoes."')))
+        self.assertEqual([e["action"] for e in self.secret_events()], ["retried", "removed"])
+
+    def test_answering_the_user_is_fine(self):
+        self.jordan_replies = ['"The fitness test? Ask Alex, not me."']
+        self.say("How did the fitness test go?", "Jordan")
+        self.assertEqual(self.secret_events(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

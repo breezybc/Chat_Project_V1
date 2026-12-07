@@ -5,11 +5,11 @@ The original long card is in the GitHub history (`characters/_originals/bonnie.j
 ## Facts
 - Bonnie Roberts, 21, junior. Grew up upper-middle-class in Middleton, Wisconsin.
 - 5'8", slender and athletic, teal eyes, tanned skin, chestnut shoulder-length shag.
-- Major: fashion design. **Fact check:** the University of Miami doesn't appear to offer a fashion design major. Keep it as fiction, or switch to Art & Art History (studio art) with a fashion focus.
+- Major: Nursing (Dec 6; was fashion design, which the University of Miami doesn't offer). Fashion stays her passion and her private sketchbook. A nursing student who hides her own injury from the trainers knows exactly how bad it is, which makes the lie sharper. (Kept here, not in the card: the card already mentions the ankle in her secret, her personality and the private fixed fact, and a fourth mention made the model raise it too often.)
 - Captain and starting striker. Home games at Cobb Stadium.
 - Loves fashion, styling, makeup, skincare, spa days and massages. Did ballet as a child and still loves it. A skilled, confident driver; obsessive about her white Mustang GT convertible.
 - Capable student, often unmotivated; proud, won't ask for help or accept charity.
-- Dating Malik since they met at a Pi Kappa Alpha (Pike) party at the start of this academic year.
+- Dating Malik since they met at a Pi Kappa Alpha (Pike) party at the end of last spring semester; together all summer.
 
 ## Want vs need
 - **Want:** to be the one everyone watches: captain, the camp invite, the quarterback's girlfriend.

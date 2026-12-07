@@ -10,7 +10,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import conversation as conversation_module  # noqa: E402
 from reply_cleanup import (  # noqa: E402
+    drop_bare_tags,
     find_user_control,
+    is_bare_tag,
     remove_narration,
     repair_segments,
     tidy_dialogue,
@@ -50,6 +52,15 @@ class RepairTests(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(repair(d(text)), [d(text)])
+
+    def test_tag_after_a_full_stop_stays_with_its_quote(self):
+        text = '"Fix it on the field." Coach Reyes says.'
+        self.assertEqual(repair(d(text), speaker="Coach Elena Reyes"), [d(text)])
+        # An action after the quote is still narration.
+        self.assertEqual(
+            repair(d('"Fine." Maddie laughs.')),
+            [d('"Fine."'), n("Maddie laughs.")],
+        )
 
     def test_tag_then_narration_splits(self):
         result = repair(d('"Fine," she says. She turns away.'))
@@ -115,6 +126,27 @@ class TidyTests(unittest.TestCase):
     def test_never_empties_a_reply(self):
         segments = [d("she")]
         self.assertEqual(tidy_dialogue(segments), segments)
+
+
+class BareTagTests(unittest.TestCase):
+    def test_what_counts_as_a_bare_tag(self):
+        for sentence in ("Coach Reyes says.", "she adds quietly.", "Sam says to Eric, tapping the tablet.",
+                         "Coach Elena Reyes snaps."):
+            with self.subTest(sentence=sentence):
+                self.assertTrue(is_bare_tag(sentence))
+        for sentence in ("Bonnie laughs.", "Coach Reyes says nothing.", "Maddie tells Bonnie to move.",
+                         '"Fine," she says.'):
+            with self.subTest(sentence=sentence):
+                self.assertFalse(is_bare_tag(sentence))
+
+    def test_the_live_case_is_dropped(self):
+        voiced = {"voice": "Coach Elena Reyes"}
+        segments = [{**n("Malik watches them, smirking."), **voiced}, {**n("Coach Reyes says."), **voiced}]
+        self.assertEqual(drop_bare_tags(segments), segments[:1])
+
+    def test_tags_with_their_quote_stay(self):
+        segments = [n("Maddie shrugs. She says."), d('"Fine." Coach Reyes says.'), d("Coach Reyes says.")]
+        self.assertEqual(drop_bare_tags(segments), [n("Maddie shrugs."), d('"Fine." Coach Reyes says.')])
 
 
 class UserControlTests(unittest.TestCase):
@@ -192,6 +224,24 @@ class EngineCleanupTests(EngineTestCase):
         self.say("We leave at six.", "Jordan")
         self.assertEqual(self.reply(), [n("Jordan crosses her arms."), d('"Six is too early. Make it seven."')])
         self.assertEqual(self.of_kind("cleanup")[0]["narration"], 1)
+
+    def test_first_person_narration_is_rewritten(self):
+        # Jordan's card has no pronouns, so they/them is used after the name.
+        self.jordan_replies = ['*I cross my arms and glare at Alex.* "Six is too early."']
+        self.say("We leave at six.", "Jordan")
+        self.assertEqual(self.reply(), [n("Jordan crosses their arms and glares at Alex."), d('"Six is too early."')])
+        self.assertEqual(self.of_kind("cleanup")[0]["first_person"], 1)
+
+    def test_unmarked_first_person_narration_is_rewritten_too(self):
+        self.jordan_replies = ['I shrug. "Fine. Seven."']
+        self.say("We leave at six.", "Jordan")
+        self.assertEqual(self.reply(), [n("Jordan shrugs."), d('"Fine. Seven."')])
+
+    def test_first_person_speech_is_left_alone(self):
+        self.jordan_replies = ['*Jordan shrugs.* "I think my alarm can manage six."']
+        self.say("We leave at six.", "Jordan")
+        self.assertEqual(self.reply(), [n("Jordan shrugs."), d('"I think my alarm can manage six."')])
+        self.assertEqual(self.of_kind("cleanup"), [])
 
     def test_user_reaction_is_regenerated(self):
         self.jordan_replies = ['*Jordan grins as Eric blushes.* "Gotcha."', '*Jordan grins.* "Gotcha."']

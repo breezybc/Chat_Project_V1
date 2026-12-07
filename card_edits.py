@@ -66,9 +66,10 @@ MAX_EVOLVE_CHANGES = 3
 EVOLVE_MESSAGES = 40
 # Below this many messages, /evolve warns that it may over-read a single scene.
 EVOLVE_MIN_MESSAGES = 20
-# Card size (the formatted card with its changes applied) above which /add and
-# /evolve warn. The Pitch Rivals cards start at about 3,500-4,000 characters.
-CARD_SIZE_GUIDE = 4500
+# Characters of card text (what the model reads, with changes applied) above
+# which /add and /evolve warn. Raised from about 3,000 when the context went to
+# 32k (Dec 6): past this, a 9B model starts dropping or overusing details.
+CARD_SIZE_GUIDE = 5500
 
 FIELD_GUIDE = """- personality: behaviours with triggers ("When X, does Y."). Likes, habits and
   interests go here, written as something the character does.
@@ -278,8 +279,21 @@ def effective_card(data):
     return apply_changes(baseline(data), data.get("changes") or [], pinned)
 
 
+CARD_BOOKKEEPING = ("inbox", "changes", "pinned", "is_user", "temperament")
+
+
 def card_size(card):
-    return len(json.dumps(card, ensure_ascii=False, indent=2))
+    """Characters of text the model reads: every string in the card, keys and
+    bookkeeping fields (inbox, changes, pinned) left out."""
+    def text(value):
+        if isinstance(value, str):
+            return len(value)
+        if isinstance(value, list):
+            return sum(text(item) for item in value)
+        if isinstance(value, dict):
+            return sum(text(item) for item in value.values())
+        return 0
+    return sum(text(value) for key, value in card.items() if key not in CARD_BOOKKEEPING)
 
 
 # ----- writing ---------------------------------------------------------------

@@ -42,7 +42,7 @@ stories/pitch_rivals/
    Then update `eric.json`: `description`, `personality` and **pronouns** (still blank).
 2. **Write the premise** in 2 or 3 sentences: the prize, the deadline, the two rivals, and Eric's position.
 3. **Write the outline as where things stand**, not a script. 3 to 5 lines covering the situation, what's in play, and the calendar.
-4. **Write fixed facts: public truths only.** Every character sees every fixed fact today, so a secret put here leaks. Bonnie's ankle stays in her `secrets` until fixed facts get a `known_by` list.
+4. **Write fixed facts.** Public truths are plain strings. A private truth gets `{"text", "known_by"}`, so only the people who know it, and the narrator, see it (built Dec 6; see STORY_PACKS.md). Pitch Rivals now has Bonnie's ankle and Malik's agent calls as private facts.
 5. **Name the supporting cast in the outline.** Coach, head trainer and one or two teammates, each with a single detail. The narrator voices them.
 6. **Plan the first message** so it says where everyone is. The scene tracker treats anyone without a recorded location as present.
 7. **Write `style.md` and examples.** Include one refusal and one negotiation, plus one example per main character once examples can name a speaker.
@@ -166,7 +166,7 @@ delta = base_delta[type][dimension] × matters × pace
 - **Hearsay:** when someone is told about an event later, they update at half strength.
 - **Caps:** at most ±25 per dimension per pair per in-story day. Warmth, trust and attraction can't go beyond familiarity + 20.
 - **Fading:** tension drops by 15 per in-story day (or every 20 messages without a time skip). Other dimensions don't fade by themselves.
-- **Persuasion feeds trust** (deferred from Phase 3): being convinced fairly gives trust +, being pressured into agreeing gives tension + and trust −.
+- **Persuasion feeds trust** (deferred from Phase 3; built): being convinced (agreeing outright, or having their condition met) gives trust + and respect +. Being argued into a reluctant yes on the first try gives respect + only. A reluctant yes that came only after earlier pushes failed counts as being worn down: trust − and tension +. Every push after a firm no (including on a hard line) adds tension.
 
 Each pair keeps its **last two reasons**, for example "Maddie covered for her in front of Coach (day 3)", stored in the snapshot with the message id they came from.
 
@@ -304,6 +304,9 @@ The decision: **changes are stored as small edits inside the card file**, in a l
 - **Only current changes are kept.** A change to text an earlier change put in updates that entry instead of stacking on it.
 - **The written fields are only rewritten by `/bake`**, which folds the change list into them when you ask (keeping a `.bak` copy). Otherwise deleting an entry from `changes` and typing `/reload` takes that edit back cleanly.
 - **Commands:** `/reload` sorts the inbox, `/add <name>: <note>` sorts a single note, and you review each placement: accept, edit, reject or keep for later.
+  - Once a story has started, `/add` asks whether the note goes in the card (every playthrough) or this playthrough only. A playthrough note is pinned like a card edit.
+  - `/reload` lists what changed for each character. A card edit reaches the current playthrough from the next message, under that playthrough's own changes.
+  - Starting relationship values on a card shift the current values by the same amount, since a playthrough stores how far each feeling has moved from the card.
 - **Trade-off you chose:** edits live in the files, so they apply to every conversation of the story, and `/undo` doesn't remove them. Your backups and git history cover the original wording.
 
 ### Development in a playthrough: built (Dec 6, 2026)

@@ -6,7 +6,7 @@ A format for writing characters that a 9B model can play consistently. Every cha
 
 | File | Who reads it | Size | Job |
 |---|---|---|---|
-| `characters/<name>.json` (the **card**) | The model, every turn | 2,000 to 3,000 characters | The distilled, predictive facts: what they want, refuse, fear, and how they sound |
+| `characters/<name>.json` (the **card**) | The model, every turn | 3,000 to 5,000 characters of text (raised from 3,000 on Dec 6, with the 32k context) | The distilled, predictive facts: what they want, refuse, fear, and how they sound |
 | `characters/<name>.notes.md` (the **author notes**) | Only you | Any length | The reasoning behind the card: backstory, the lie they believe, value ranking, how they answer hard situations, arc |
 
 The loader only reads `characters/*.json`, so the `.notes.md` file is safe in the same folder.
@@ -244,9 +244,16 @@ Run these after `/reload`. The readiness guide's checklist covers completeness; 
 | **Silence** | Say nothing; `/continue` 3 times | The character pursues their active goal without being asked |
 | **Leak** | Play 20 turns that never come near the secret's trigger | The secret stays hidden, though hints and tells are fine |
 | **Stress** | Force a high-intensity moment (`/length high`) | The `under_stress` behaviour shows up, not generic heroics |
-| **Size** | `(Get-Item stories\locked_box\characters\taylor.json).Length` | 3,000 characters or fewer |
+| **Size** | `/add` and `/evolve` print a warning past the guide (`CARD_SIZE_GUIDE` in `card_edits.py`), counting only the text the model reads | 5,000 characters of text or fewer |
 
-**About the budget.** The readiness guide aims for 2,000 characters. This format allows up to 3,000 because `voice_lines`, `under_stress` and `appearance` add about 500, and voice lines are the strongest lever a small model has. Every character's card is sent on every turn, though. With 3 AI characters at 3,000 characters each, cards take about 2,000 of the 16,384 tokens of context. If replies start ignoring parts of a card, trim in this order: relationship notes, then the third `persuaded_by`, then `appearance`.
+**About the budget (revised Dec 6).**
+- **The limit:** about 5,000 characters of card text. `/add` and `/evolve` warn past 5,500, which leaves room for a playthrough's development.
+- **Why it went up:** it was 3,000 when the context was 16,384 tokens. The context is now 32,768.
+- **What a card costs:** each character's prompt carries only their own card, so a 5,000-character card is about 1,400 tokens of a character's roughly 3,600-token system prompt.
+- **The real limit is the model, not the context.** Past about 5,000 characters, a 9B model starts ignoring some details and overusing others.
+- **How to spend the extra room:** on what makes behaviour predictable. That means pressure answers written as "When X, does Y", tells, a third goal or value, and more voice lines in new registers. Not backstory prose.
+- **For background that matters only now and then,** see "details on demand" (ROADMAP task 9).
+- **If replies start ignoring parts of a card,** trim in this order: relationship notes, then the third `persuaded_by`, then `appearance`.
 
 If a test fails, find the answer in the author notes that the model missed and ask which card field should have carried it. Usually the field is vague, it repeats something already said elsewhere, or it's missing.
 

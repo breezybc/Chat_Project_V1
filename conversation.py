@@ -6,6 +6,7 @@ import context_budget
 
 from agency import Agency, stance
 from echo_guard import ECHO_WINDOW, dialogue_sentences, find_echoes, remove_sentences
+from secret_guard import SECRET_WINDOW, find_leaks, guarded
 from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
 from llm_client import (
     CHARACTER_THINKING, generate_memory_response, generate_relationship_response, generate_response,
@@ -18,6 +19,7 @@ from prompts import (
 )
 from relationships import Relationships
 from reply_cleanup import (
+    drop_bare_tags,
     find_user_control,
     keep_voice,
     parse_segments,
@@ -33,6 +35,7 @@ from story_pack import (
     story_settings, supporting_names,
 )
 from text_utils import time_skip_days
+from third_person import third_person
 from turn_router import TurnRouter, END_INTERACTION
 
 
@@ -71,15 +74,20 @@ class Conversation:
                       "removed" (the retry repeated too, so the lines were cut)
     - "control":      {"speaker", "lines", "action"} a reply's narration decided
                       the user character's reactions; same actions as "echo"
+    - "secret":       {"speaker", "lines", "facts", "unaware", "action"} a reply
+                      said a private fact out loud in front of people who
+                      don't know it (secret_guard.py); same actions as "echo"
     - "relationships": {"events", "changes"} what happened between people in a
                       batch, and the relationship changes it made (relationships.py)
     - "memory":       {"added", "resolved", "shared", "summary"} memories written
                       at a scene's end (memory.py): new notes, promises kept or
                       broken, who was told what, and a chapter summary if one
                       was made
-    - "cleanup":      {"speaker", "narration", "removed"} unmarked narration
-                      was separated from speech ("narration" is a count), or
-                      lines given to other characters were dropped
+    - "cleanup":      {"speaker", "narration", "removed", "first_person"}
+                      unmarked narration was separated from speech
+                      ("narration" is a count), lines given to other
+                      characters were dropped, or narration beats written as
+                      "I" were rewritten in the third person (a count)
     - "milestone":    {"reason"} a natural break (a time skip, a chapter
                       summary): a good moment to review how the characters
                       have changed (/evolve). Only offered; nothing changes
@@ -440,6 +448,18 @@ class Conversation:
                 names += [person["name"], *person["aliases"]]
         return names
 
+    def _pronouns_by_name(self):
+        """Everyone's names and aliases with their pronouns ("" if unknown):
+        the cast, the user character, the supporting cast and walk-ons."""
+        people = [*self.characters, self.user_character]
+        people += self.story["settings"].get("supporting_cast", [])
+        people += walk_ons.appeared(self.history, self.story["settings"])
+        return {
+            label: person.get("pronouns", "")
+            for person in people
+            for label in [person["name"], *person.get("aliases", [])]
+        }
+
     def _find_voice(self, label):
         """The supporting character or earlier walk-on `label` names."""
         person = find_supporting(self.story["settings"], label)
@@ -467,7 +487,8 @@ class Conversation:
 
     def _clean_reply(self, speaker, segments, length_profile, others=None, voice_labels=None):
         """Separate unmarked narration from speech and drop lines given to
-        other characters, then trim to the length profile and tidy the cut.
+        other characters, rewrite first-person narration in the third
+        person, then trim to the length profile and tidy the cut.
         `voice_labels` (the narrator speaking for a side character) also
         drops lines a pronoun tag gives someone else."""
         if others is None:
@@ -480,23 +501,43 @@ class Conversation:
         if voice_labels:
             segments, removed = keep_voice(segments, voice_labels, others)
             report["removed"] += removed
-        if report["narration"] or report["removed"]:
-            self._emit("cleanup", speaker=speaker, narration=report["narration"], removed=report["removed"])
+        pronouns = self._pronouns_by_name()
+        segments, report["first_person"] = third_person(
+            segments, speaker, pronouns.get(speaker, ""),
+            {label: value for label, value in pronouns.items() if label != speaker},
+            present=self.story["settings"]["narration"]["tense"] == "present",
+        )
+        if report["narration"] or report["removed"] or report["first_person"]:
+            self._emit("cleanup", speaker=speaker, narration=report["narration"],
+                       removed=report["removed"], first_person=report["first_person"])
         if not segments:
             return []
         # Tidy before trimming too, so a line cut off mid-tag by the token
         # limit ('"Fine," she') is kept instead of dropped as unfinished.
-        return tidy_dialogue(trim_segments(tidy_dialogue(segments), length_profile))
+        # A speech tag whose quote was dropped ("Coach Reyes says.") goes too.
+        return drop_bare_tags(tidy_dialogue(trim_segments(tidy_dialogue(segments), length_profile)))
 
-    def _check_reply(self, speaker, segments, character_profile, produce):
-        """Catch a reply that repeats a recent line (find_echoes) or decides
-        the user character's reactions (find_user_control). It gets one
-        regeneration naming the problem lines; whatever is still wrong after
-        that is cut."""
+    def _check_reply(self, speaker, segments, character_profile, produce, present=()):
+        """Catch a reply that repeats a recent line (find_echoes), decides
+        the user character's reactions (find_user_control) or gives away a
+        private fact in front of people who don't know it (find_leaks;
+        `present` is who is in the scene). It gets one regeneration naming
+        the problem lines; whatever is still wrong after that is cut."""
         user_name = self.user_character["name"]
         latest = self._latest_user_message()
         recent = self.recent_messages(ECHO_WINDOW)
         earlier = [(entry["speaker"], entry["segments"]) for entry in recent]
+        # For the secret guard, the user's own lines count as said out loud.
+        heard = [
+            (entry["speaker"], [
+                {**segment, "user": True} if entry["message_type"] == "user" else segment
+                for segment in entry["segments"]
+            ])
+            for entry in self.recent_messages(SECRET_WINDOW)
+        ]
+        facts = self.story["settings"]["plot"]["fixed_facts"]
+        memories = self.memory.active() if self.remember and guarded(facts) else []
+        who = character_profile.get("name", speaker)
         # Opening lines of recent replies, the speaker's own included.
         openers = [
             (entry["speaker"], dialogue_sentences(entry["segments"])[0])
@@ -509,28 +550,37 @@ class Conversation:
             return (
                 find_echoes(reply, earlier, openers, voice_lines),
                 find_user_control(reply, user_name, latest),
+                find_leaks(reply, who, facts, present, heard, memories),
             )
 
-        def report(echoes, control, action):
+        def report(echoes, control, leaks, action):
             if echoes:
                 self._emit("echo", speaker=speaker, lines=[s for s, _ in echoes],
                            sources=[source for _, source in echoes], action=action)
             if control:
                 self._emit("control", speaker=speaker, lines=control, action=action)
+            if leaks:
+                self._emit("secret", speaker=who, lines=[s for s, _, _ in leaks],
+                           facts=[fact for _, fact, _ in leaks],
+                           unaware=sorted({p for _, _, people in leaks for p in people}),
+                           action=action)
 
-        echoes, control = problems(segments)
-        if not echoes and not control:
+        echoes, control, leaks = problems(segments)
+        if not echoes and not control and not leaks:
             return segments
-        report(echoes, control, "retried")
-        retry = produce([s for s, _ in echoes] or None, control or None)
+        report(echoes, control, leaks, "retried")
+        retry = produce(
+            [s for s, _ in echoes] or None, control or None,
+            [(s, people) for s, _, people in leaks] or None,
+        )
         if retry:
-            echoes, control = problems(retry)
-            if not echoes and not control:
+            echoes, control, leaks = problems(retry)
+            if not echoes and not control and not leaks:
                 return retry
             segments = retry
-        report(echoes, control, "removed")
-        segments = remove_sentences(segments, [s for s, _ in echoes])
-        return remove_narration(segments, control)
+        report(echoes, control, leaks, "removed")
+        segments = remove_sentences(segments, [s for s, _ in echoes] + [s for s, _, _ in leaks])
+        return drop_bare_tags(remove_narration(segments, control))
 
     def _last_batch_number(self, turn):
         return max(
@@ -652,6 +702,8 @@ class Conversation:
                 voices=(voices := self._voices()),
                 walk_on_roles=self.story["settings"]["walk_ons"]["roles"],
                 walk_on_hint=self._walk_on_hints(voices),
+                # Batches after the first in a turn come from /continue.
+                carry_on=batch > 1,
             )
 
             speaker = decision["next_speaker"]
@@ -741,7 +793,7 @@ class Conversation:
                 if dialogue_sentences(entry["segments"])
             ]
 
-            def produce(avoid=None, took_control=None):
+            def produce(avoid=None, took_control=None, leaked=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
                 def turn_prompt(transcript):
                     return build_turn_prompt(
@@ -757,6 +809,7 @@ class Conversation:
                         already_said=already_said[-4:],
                         avoid=avoid,
                         took_control=took_control,
+                        leaked=leaked,
                         feelings=feelings,
                         voicing=voiced["name"] if voiced else None,
                         memories=memories,
@@ -793,12 +846,12 @@ class Conversation:
                 return
             if not is_narrator or voiced:
                 voice_profile = voiced if voiced else profile_by_name[speaker]
-                segments = self._check_reply(speaker, segments, voice_profile, produce)
+                segments = self._check_reply(speaker, segments, voice_profile, produce, people_here)
                 if not segments:
                     self._emit(
                         "notice",
-                        text=f"{speaker}'s reply had nothing left after removing repeated lines "
-                             f"and {user_name}'s reactions; ending this batch.",
+                        text=f"{speaker}'s reply had nothing left after removing repeated lines, "
+                             f"{user_name}'s reactions and secrets given away; ending this batch.",
                     )
                     return
             if voiced:
@@ -814,7 +867,12 @@ class Conversation:
                 if hook and walk_ons.hook_used(hook, segments):
                     first = next(i for i, s in enumerate(segments) if s["type"] == "dialogue")
                     segments[first] = {**segments[first], "hook": hook}
-            self.add_message(speaker, segments, turn, batch, "character", tier, focus_location)
+            # The narrator can't move the main characters: where they go is
+            # their own choice. (Seen live: Priya's beat had Bonnie "storm off
+            # toward the locker room", which emptied the scene.)
+            frozen = self.character_names if is_narrator else ()
+            self.add_message(speaker, segments, turn, batch, "character", tier, focus_location,
+                             frozen=frozen)
             self._emit(
                 "message",
                 speaker=speaker,

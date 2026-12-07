@@ -111,6 +111,50 @@ class RouterTests(unittest.TestCase):
             decision = self.decide({"next_speaker": "Alex", "intensity": raw})
             self.assertEqual(decision["intensity"], expected)
 
+    def scripted(self, replies, **overrides):
+        """Decide with one router reply per call. Returns (decision, prompts)."""
+        replies, prompts = iter(replies), []
+
+        def fake(system_prompt, user_prompt):
+            prompts.append(user_prompt)
+            return json.dumps(next(replies))
+
+        with mock.patch.object(turn_router, "generate_router_response", fake):
+            return self.router.decide_next_speaker(**{**BASE, **overrides}), prompts
+
+    def test_end_before_anyone_answers_the_user_is_asked_again(self):
+        # Seen live: "you two" praise, no question, was ended unanswered.
+        message = "*After the drill.* That's the first time you two haven't fought over the ball."
+        decision, prompts = self.scripted(
+            [{"next_speaker": "END"}, {"next_speaker": "Jordan"}], latest_user_message=message)
+        self.assertEqual(decision["next_speaker"], "Jordan")
+        self.assertIn("nobody has answered yet", prompts[1])
+
+    def test_second_end_stands(self):
+        decision, prompts = self.scripted([{"next_speaker": "END"}] * 2)
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+        self.assertEqual(len(prompts), 2)
+
+    def test_end_is_fine_once_someone_answered_or_for_narration_only(self):
+        for overrides in ({"used_this_batch": ["Alex"]},
+                          {"responded_to_latest": ["Alex"]},
+                          {"latest_user_message": "*Eric leaves for the night.*"}):
+            with self.subTest(**overrides):
+                decision, prompts = self.scripted([{"next_speaker": "END"}] * 2, **overrides)
+                self.assertEqual(decision["next_speaker"], END_INTERACTION)
+                self.assertEqual(len(prompts), 1)
+
+    def test_continue_gets_one_more_try_before_ending(self):
+        # Seen live: /continue after Priya's answer ended as "a natural pause".
+        decision, prompts = self.scripted(
+            [{"next_speaker": "END"}, {"next_speaker": "Alex"}],
+            responded_to_latest=["Narrator"], carry_on=True)
+        self.assertEqual(decision["next_speaker"], "Alex")
+        self.assertIn("typed /continue", prompts[0])   # said up front, not only on the retry
+        self.assertIn("asked the characters to carry on", prompts[1])
+        decision, prompts = self.scripted([{"next_speaker": "END"}] * 2, carry_on=True)
+        self.assertEqual(decision["next_speaker"], END_INTERACTION)
+
     def test_invalid_json_ends_safely(self):
         with mock.patch.object(turn_router, "generate_router_response", lambda s, u: "not json"):
             decision = self.router.decide_next_speaker(**BASE)

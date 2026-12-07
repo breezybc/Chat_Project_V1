@@ -38,6 +38,25 @@ SPEECH_VERBS = (
 )
 
 
+# Speech verbs that are also actions: "Bonnie laughs." alone is narration.
+_ACTION_SPEECH_VERBS = {"laughs", "sighs", "scoffs", "growls", "jokes", "teases"}
+_SAY = "|".join(
+    re.escape(verb) for verb in sorted(SPEECH_VERBS, key=len, reverse=True)
+    if verb not in _ACTION_SPEECH_VERBS
+)
+# A sentence that only says who spoke: "Coach Reyes says.", "she adds
+# quietly.", "Sam says to Eric, tapping the tablet."
+_BARE_TAG = re.compile(
+    rf"^(?:(?:[A-Z][\w'’.-]*\s+){{0,2}}[A-Z][\w'’.-]*|[Hh]e|[Ss]he|[Tt]hey)\s+(?:\w+ly\s+)?(?:{_SAY})"
+    rf"(?:\s+\w+ly)?(?:\s+to\s+\w+)?(?:,\s+\w+ing\b[^\"“”]*)?[.!]?$"
+)
+
+
+def is_bare_tag(sentence):
+    """True if `sentence` is only a speech tag, with no line of its own."""
+    return bool(_BARE_TAG.match(sentence.strip()))
+
+
 # Words that only lead into the rest of a line; alone, they say nothing.
 LEAD_INS = {
     "besides", "and", "but", "also", "plus", "look", "listen", "anyway", "so",
@@ -139,6 +158,9 @@ def _classify(pieces, speaker, others, report):
                 sentence[0].islower()
                 or (first and after_open_quote)
                 or not _TERMINAL.search(sentence)
+                # '"Fix it." Coach Reyes says.': a tag after a full stop is
+                # still the quote's tag, not a narration beat.
+                or (first and previous is not None and previous[0] == "quote" and is_bare_tag(sentence))
             )
             owner = _speech_tag_for(sentence, others)
             leads_in = last and following is not None and sentence.rstrip().endswith((",", ":"))
@@ -234,6 +256,24 @@ def keep_voice(segments, voice_labels, other_labels):
         elif text:
             result.append({"type": "dialogue", "text": text})
     return result, removed
+
+
+def drop_bare_tags(segments):
+    """Drop speech tags left with no line to tag ("Coach Reyes says."): a
+    narration sentence that is only a tag, or one in dialogue with no
+    quotes left. A segment emptied this way goes too."""
+    result = []
+    for segment in segments:
+        if segment["type"] == "dialogue" and _has_quote(segment["text"]):
+            result.append(segment)
+            continue
+        sentences = split_sentences(segment["text"])
+        kept = [sentence for sentence in sentences if not is_bare_tag(sentence)]
+        if len(kept) == len(sentences):
+            result.append(segment)
+        elif kept:
+            result.append({**segment, "text": " ".join(kept)})
+    return result
 
 
 def tidy_dialogue(segments):

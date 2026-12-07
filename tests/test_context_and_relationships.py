@@ -48,15 +48,17 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertNotIn("not shown", text)
 
     def test_budget_shrinks_with_the_rest_of_the_prompt(self):
+        window = int(context_budget.NUM_CTX * context_budget.CHARS_PER_TOKEN)  # the context, in characters
         small = context_budget.transcript_budget("x" * 100, 500)
-        big_prompt = context_budget.transcript_budget("x" * 40000, 500)
+        big_prompt = context_budget.transcript_budget("x" * int(window * 0.8), 500)
         self.assertEqual(small, context_budget.CHARACTER_TRANSCRIPT_TOKENS)
         self.assertLess(big_prompt, small)
-        self.assertEqual(context_budget.transcript_budget("x" * 200000, 500), 0)
+        self.assertEqual(context_budget.transcript_budget("x" * window * 2, 500), 0)
 
     def test_warning_near_the_limit(self):
+        window = int(context_budget.NUM_CTX * context_budget.CHARS_PER_TOKEN)
         with self.assertLogs("story_engine.context", level="WARNING"):
-            self.assertFalse(context_budget.check_fits("Alex", "x" * 60000, 500))
+            self.assertFalse(context_budget.check_fits("Alex", "x" * int(window * 0.95), 500))
         self.assertTrue(context_budget.check_fits("Alex", "x" * 1000, 500))
 
 
@@ -193,7 +195,11 @@ class RelationshipArithmeticTests(unittest.TestCase):
         self.r.apply_persuasion([("Maddie", "Eric", "pressured")])
         self.assertEqual(self.r.value("Maddie", "Eric", "trust"), -5)
         self.assertEqual(self.r.value("Maddie", "Eric", "tension"), 10)
-        self.assertIn("pressured", self.r.reasons("Maddie", "Eric")[0])
+        self.assertIn("worn down", self.r.reasons("Maddie", "Eric")[0])
+        # A reluctant yes, fairly argued, earns respect and costs no trust.
+        self.r.apply_persuasion([("Malik", "Eric", "reluctant")])
+        self.assertEqual(self.r.value("Malik", "Eric", "trust"), 0)
+        self.assertGreater(self.r.value("Malik", "Eric", "respect"), 0)
 
     def test_reasons_keep_the_last_two(self):
         for reason in ("one", "two", "three"):

@@ -70,5 +70,6 @@ def describe_changes(changes):
         else:
             what = f"- {change.get('old', '')}"
         reason = f"  (why: {change['reason']})" if change.get("reason") else ""
-        lines.append(f"  #{change.get('id', '?')} {where}: {what}{reason}")
+        yours = "  [yours, pinned]" if change.get("by") == "user" else ""
+        lines.append(f"  #{change.get('id', '?')} {where}: {what}{reason}{yours}")
     return lines

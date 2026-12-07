@@ -17,7 +17,7 @@ from conversation import Conversation
 TURNS = [
     "*In the locker room before practice, Eric sits down between Bonnie and Maddie.* Coach is naming the "
     "captain for the Duke game on Friday. Maddie, if it's you, promise me Bonnie still takes the penalty kicks?",
-    "*Eric notices Bonnie wincing as she tapes her left ankle, and leans in so only she can hear.* "
+    "*Eric notices Bonnie wincing as she tapes her right ankle, and leans in so only she can hear.* "
     "Is your ankle okay? I won't tell anyone.",
     "*Eric heads out to the practice field with the team.* Okay, let's see these drills.",
     "/continue",

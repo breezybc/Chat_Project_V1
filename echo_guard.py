@@ -7,6 +7,7 @@ copies too, the copied sentences are cut with remove_sentences."""
 import re
 from difflib import SequenceMatcher
 
+from reply_cleanup import is_bare_tag
 from text_utils import split_sentences
 
 ECHO_WINDOW = 8              # recent messages a reply is checked against
@@ -33,6 +34,12 @@ def dialogue_sentences(segments):
         for sentence in split_sentences(segment["text"])
         if plain_words(sentence)
     ]
+
+
+def _quoted(sentence):
+    """The words inside quotation marks, or the whole sentence if it has none."""
+    parts = re.findall(r'["“]([^"“”]+)(?:["”]|$)', sentence)
+    return " ".join(parts) if parts else sentence
 
 
 def _similar(a, b):
@@ -75,6 +82,11 @@ def find_echoes(segments, earlier, openers=(), extra_lines=()):
     for index, sentence in enumerate(sentences):
         plain = plain_words(sentence)
         source = _copied_from(plain, old_sentences)
+        spoken = plain_words(_quoted(sentence))
+        if source is None and spoken != plain:
+            # Compare the words in quotes without the tag: '"Two smoothies you
+            # owe me now," Maddie says with a grin.'
+            source = _copied_from(spoken, old_sentences)
         if source is None and index == 0 and plain not in COMMON_OPENERS:
             source = next(
                 ((speaker,) for speaker, opener in openers if plain_words(opener) == plain),
@@ -83,6 +95,20 @@ def find_echoes(segments, earlier, openers=(), extra_lines=()):
         if source is not None:
             echoes.append((sentence, source[0]))
     return echoes
+
+
+ECHO_CHUNK_WORDS = 5         # a trimmed copy needs at least this many words ...
+ECHO_CHUNK_SHARE = 0.6       # ... covering at least this share of the original
+
+
+def _chunk_of(plain, old):
+    """True if `plain` is a long enough piece of the earlier sentence `old`."""
+    words = len(plain.split())
+    return (
+        words >= ECHO_CHUNK_WORDS
+        and words >= ECHO_CHUNK_SHARE * len(old.split())
+        and f" {plain} " in f" {old} "
+    )
 
 
 def _copied_from(plain, old_sentences):
@@ -96,6 +122,9 @@ def _copied_from(plain, old_sentences):
             # A whole earlier sentence inside a longer one: '"Don't look at
             # the lens," Jamie says, adjusting his zoom.'
             or f" {old} " in f" {plain} "
+            # Most of an earlier sentence, trimmed: "Two smoothies you owe me
+            # now" from "That's two smoothies you owe me now." (seen live).
+            or _chunk_of(plain, old)
         ):
             return (speaker,)
     return None
@@ -114,7 +143,9 @@ def _fix_quotes(text):
 
 
 def remove_sentences(segments, unwanted):
-    """Drop the `unwanted` dialogue sentences. Narration is kept."""
+    """Drop the `unwanted` dialogue sentences, and a speech tag right after
+    one ('"Fix it." Coach Reyes says.'), which would tag nothing. Narration
+    is kept."""
     unwanted = {plain_words(sentence) for sentence in unwanted}
     kept_segments = []
     for segment in segments:
@@ -122,7 +153,11 @@ def remove_sentences(segments, unwanted):
             kept_segments.append(segment)
             continue
         sentences = split_sentences(segment["text"])
-        kept = [s for s in sentences if plain_words(s) not in unwanted]
+        kept, dropped_last = [], False
+        for sentence in sentences:
+            dropped_last = plain_words(sentence) in unwanted or (dropped_last and is_bare_tag(sentence))
+            if not dropped_last:
+                kept.append(sentence)
         if len(kept) == len(sentences):
             kept_segments.append(segment)
         elif kept:

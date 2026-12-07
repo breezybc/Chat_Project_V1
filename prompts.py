@@ -6,7 +6,7 @@ story so far, the scene, the style example and the length budget), and is
 placed last so the model weighs it most.
 """
 
-from story_pack import NARRATOR_NAME
+from story_pack import NARRATOR_NAME, fixed_fact
 
 NARRATION_EXAMPLES = {
     "present": "*{name} sets the mug down and leans back.*",
@@ -18,7 +18,49 @@ def _bullets(items):
     return "\n".join(f"- {item}" for item in items)
 
 
-def _story_section(story):
+def _names(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _fact_sections(facts, knower=None, narrator=False):
+    """Fixed facts as one viewer may see them.
+
+    A public fact (no known_by) goes to everyone. A private fact goes to the
+    people in its known_by list, marked so they know who else knows, and to
+    the narrator in its own section with an order not to give it away. The
+    narrator speaking for a side character (`knower` set) gets only what that
+    person knows: a voice reads its own prompt too literally to be trusted
+    with the rest."""
+    public, own, hidden = [], [], []
+    for fact in map(fixed_fact, facts):
+        if not fact["known_by"]:
+            public.append(fact["text"])
+        elif knower in fact["known_by"]:
+            others = [name for name in fact["known_by"] if name != knower]
+            note = f"only {knower} and {_names(others)} know this" if others else f"only {knower} knows this"
+            own.append(f"{fact['text']} ({note})")
+        elif narrator and knower is None:
+            hidden.append(f"{fact['text']} (known only to {_names(fact['known_by'])})")
+    sections = []
+    if public or own:
+        sections.append(
+            "FIXED FACTS (true in this story; never contradict them, even though "
+            "the characters may not know them yet):\n" + _bullets(public + own)
+        )
+    if hidden:
+        sections.append(
+            "PRIVATE FACTS (true, but only the people named know them. Never state "
+            "them in narration or let anyone else learn them unless the story shows "
+            "how. Show at most an outward sign anyone could notice, such as a wince "
+            "or a phone turned face down):\n" + _bullets(hidden)
+        )
+    return sections
+
+
+def _story_section(story, knower=None, narrator=False):
+    """`knower` is whose fixed facts to show: a main character, or the side
+    character the narrator speaks for. The narrator alone (`narrator` and no
+    `knower`) sees every private fact, marked as private."""
     settings = story["settings"]
     parts = [f"STORY: {story['title']}"]
     if story.get("premise"):
@@ -26,12 +68,7 @@ def _story_section(story):
     outline = settings["plot"]["outline"]
     if outline:
         parts.append("WHERE THE STORY STANDS:\n" + _bullets(outline))
-    facts = settings["plot"]["fixed_facts"]
-    if facts:
-        parts.append(
-            "FIXED FACTS (true in this story; never contradict them, even though "
-            "the characters may not know them yet):\n" + _bullets(facts)
-        )
+    parts += _fact_sections(settings["plot"]["fixed_facts"], knower, narrator)
     supporting = settings.get("supporting_cast") or []
     if supporting:
         parts.append(
@@ -44,8 +81,13 @@ def _story_section(story):
 
 def _supporting_line(person):
     line = person["name"]
+    extras = []
     if person.get("aliases"):
-        line += " (also " + ", ".join(person["aliases"]) + ")"
+        extras.append("also " + ", ".join(person["aliases"]))
+    if person.get("pronouns"):
+        extras.append(person["pronouns"])
+    if extras:
+        line += " (" + "; ".join(extras) + ")"
     if person.get("description"):
         line += f": {person['description']}"
     return line
@@ -120,7 +162,7 @@ def build_character_system_prompt(profile, user, story):
 
     sections = [
         "You write the turns of one character in a collaborative story.",
-        _story_section(story),
+        _story_section(story, knower=name),
         f"YOUR CHARACTER: {name}\n{_person_lines(profile)}",
     ]
     if profile.get("voice_lines"):
@@ -206,6 +248,8 @@ def _voice_mode_section(person, user_name, cast, hook=None):
     else:
         lines = [f"THIS TURN YOU ALSO SPEAK FOR {name.upper()}, a supporting character, "
                  f"because someone spoke to {name}."]
+    if person.get("pronouns"):
+        lines.append(f"Pronouns: {person['pronouns']}")
     if person.get("description"):
         lines.append(f"Who {name} is: {person['description']}")
     if person.get("speech_style"):
@@ -227,7 +271,8 @@ def _voice_mode_section(person, user_name, cast, hook=None):
   but the characters decide how they respond, and {name} never decides what
   {user_name} does, says or feels.
 - {name} knows only their role, what is public, and what they have seen or
-  been told in the story so far. They don't know anyone's secrets.
+  been told in the story so far. They don't know anyone's secrets beyond
+  the FIXED FACTS marked as known to them.
 - {name} can't settle anything the FIXED FACTS leave for later.
 - If {name} isn't plausibly here, don't bring them in to talk: say they're not
   around, or have them answer by phone or text if that fits.""")
@@ -254,7 +299,7 @@ def build_narrator_system_prompt(user, story, cast, voice=None, hook=None):
     cast_lines = "\n".join(cast_line(profile) for profile in cast)
     sections = [
         "You are the narrator of a collaborative story. You are not a character.",
-        _story_section(story),
+        _story_section(story, knower=voice["name"] if voice else None, narrator=True),
         f"CHARACTERS:\n{cast_lines}",
         _user_section(user, story),
         f"""YOUR JOB:
@@ -263,6 +308,9 @@ def build_narrator_system_prompt(user, story, cast, voice=None, hook=None):
 - You may move the story forward with events and discoveries, but you never
   make the characters' decisions for them, and never decide what {user_name}
   does, says, thinks or feels.
+- Never have {_names([profile['name'] for profile in cast])} leave, walk off or move
+  somewhere else: where they go is their own choice. They stay where they are
+  in your beat.
 - Do not resolve a major mystery or conflict in a single turn.""",
         f"""VOICE AND FORMAT:
 - Write narration only, inside *asterisks*, in the third person and {tense}
@@ -307,6 +355,7 @@ def build_turn_prompt(
     already_said=None,
     avoid=None,
     took_control=None,
+    leaked=None,
     feelings=None,
     voicing=None,
     memories=None,
@@ -314,8 +363,9 @@ def build_turn_prompt(
     """`voicing` names the supporting character the narrator speaks for
     this turn, if any. `already_said` is [(speaker, line)] spoken since the user's latest
     message. A rejected draft's problems come back as `avoid` (lines it
-    copied) and `took_control` (sentences deciding the user character's
-    reactions); see conversation.py. `feelings` is the speaker's current
+    copied), `took_control` (sentences deciding the user character's
+    reactions) and `leaked` ([(sentence, people who don't know)]: a private
+    fact said out loud; secret_guard.py); see conversation.py. `feelings` is the speaker's current
     feelings toward the people in the scene (relationships.py), and
     `memories` what the speaker remembers from earlier (memory.py)."""
     sections = [memories] if memories else []
@@ -374,6 +424,14 @@ def build_turn_prompt(
             + _bullets(f'"{line}"' for line in took_control)
             + f"\nOnly {user_name}'s player decides that. Show what {who_speaks} does and "
             f"says, and leave {user_name}'s reaction open."
+        )
+    if leaked:
+        unaware = sorted({person for _, people in leaked for person in people})
+        rejected.append(
+            f"It gave away something private, out loud, in front of {_names(unaware)}, "
+            "who don't know it:\n" + _bullets(f'"{line}"' for line, _ in leaked)
+            + f"\n{who_speaks} keeps that to themselves here: don't name it or hint at it "
+            "in what is said. Say something else that fits the moment."
         )
     if rejected:
         sections.append("YOUR LAST DRAFT WAS REJECTED. " + "\n".join(rejected))

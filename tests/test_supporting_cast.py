@@ -55,7 +55,7 @@ class LoaderTests(unittest.TestCase):
     def test_loads_and_defaults(self):
         pack = self.load([{"name": " Priya ", "aliases": ["P"]}])
         self.assertEqual(pack["settings"]["supporting_cast"], [
-            {"name": "Priya", "description": "", "speech_style": "", "aliases": ["P"], "voice_lines": []}
+            {"name": "Priya", "pronouns": "", "description": "", "speech_style": "", "aliases": ["P"], "voice_lines": []}
         ])
         self.assertEqual(story_settings({})["supporting_cast"], [])
         self.assertEqual(supporting_names({}), [])
@@ -87,6 +87,20 @@ class PromptTests(unittest.TestCase):
     def test_narrator_prompt_lists_them(self):
         prompt = build_narrator_system_prompt(USER, self.story(SUPPORTING), CAST)
         self.assertIn("- Priya Shah (also Priya): Vice-captain.", prompt)
+
+    def test_pronouns_are_shown_in_the_list_and_when_voiced(self):
+        sam = {"name": "Sam Ortiz", "aliases": ["Sam"], "pronouns": "he/him", "description": "Head trainer."}
+        story = self.story([sam])
+        prompt = build_character_system_prompt(CAST[0], USER, story)
+        self.assertIn("- Sam Ortiz (also Sam; he/him): Head trainer.", prompt)
+        voiced = build_narrator_system_prompt(USER, story, CAST, voice=story["settings"]["supporting_cast"][0])
+        self.assertIn("Pronouns: he/him", voiced)
+
+    def test_pitch_rivals_pronouns(self):
+        pack = load_pack(STORIES_DIR / "pitch_rivals")
+        pronouns = {p["name"]: p["pronouns"] for p in pack["settings"]["supporting_cast"]}
+        self.assertEqual(pronouns["Sam Ortiz"], "he/him")
+        self.assertEqual(pronouns["Dana Kim"], "she/her")
 
     def test_nothing_added_without_a_supporting_cast(self):
         prompt = build_character_system_prompt(CAST[0], USER, self.story([]))
@@ -181,6 +195,17 @@ class VoicedTurnTests(EngineTests):
     def character(self, system_prompt, prompt, *, think=False, num_predict=0):
         self.prompts.append(prompt)
         return super().character(system_prompt, prompt)
+
+    def test_narrator_beat_cannot_move_main_characters(self):
+        # Seen live: Priya's beat had Bonnie "storm off toward the locker
+        # room", which emptied the scene for every /continue after it.
+        self.models.scene_updates = {
+            "storms off": [{"character": "Alex", "location": "Locker Room", "participation": "available"}],
+        }
+        self.replies = ['*Alex storms off toward the locker room.* "Not my fight," Priya says.']
+        self.say("Priya, back me up.", PRIYA)
+        self.assertIsNone(self.conv.scene_manager.location_of("Alex"))
+        self.assertIn("Never have Alex, Jordan and Taylor leave", self.system_prompts[0])
 
     def test_narrator_answers_for_priya(self):
         self.replies = [

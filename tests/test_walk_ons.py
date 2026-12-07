@@ -49,7 +49,7 @@ class LoaderTests(unittest.TestCase):
     def test_loads(self):
         pack = self.load({"roles": [{"role": " teammate ", "names": ["Jess"]}], "hooks": ["News."]})
         self.assertEqual(pack["settings"]["walk_ons"], {
-            "roles": [{"role": "teammate", "description": "", "speech_style": "",
+            "roles": [{"role": "teammate", "pronouns": "", "description": "", "speech_style": "",
                        "voice_lines": [], "cues": [], "names": ["Jess"]}],
             "hooks": ["News."],
         })

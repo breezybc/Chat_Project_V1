@@ -115,6 +115,86 @@ class StoryPackTests(unittest.TestCase):
         self.assertIsNone(select_example([], "action", "high"))
 
 
+class PrivateFactTests(unittest.TestCase):
+    """plot.fixed_facts entries with known_by reach only the people who know them."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.pack = self.tmp / "demo"
+        write(self.pack / "characters" / "a.json", {"name": "Ann", "personality": "Bold."})
+        write(self.pack / "characters" / "b.json", {"name": "Bo", "personality": "Shy."})
+        write(self.pack / "characters" / "me.json",
+              {"name": "Me", "personality": "Calm.", "is_user": True})
+
+    def load(self, facts, **story):
+        write(self.pack / "story.json", {
+            "title": "Demo", "plot": {"fixed_facts": facts},
+            "supporting_cast": [{"name": "Sam Ortiz", "aliases": ["Sam"]}], **story,
+        })
+        return load_pack(self.pack)
+
+    def prompts(self, pack):
+        story = {"title": pack["title"], "premise": "", "settings": pack["settings"]}
+        user, (ann, bo) = pack["user_character"], pack["characters"]
+        return {
+            "Ann": build_character_system_prompt(ann, user, story),
+            "Bo": build_character_system_prompt(bo, user, story),
+            "Narrator": build_narrator_system_prompt(user, story, [ann, bo]),
+            "Sam": build_narrator_system_prompt(
+                user, story, [ann, bo], voice=pack["settings"]["supporting_cast"][0]),
+        }
+
+    def test_loader_normalizes_and_resolves_names(self):
+        pack = self.load(["The bus leaves at six.",
+                          {"text": "Ann's knee is hurt.", "known_by": ["ann", "Sam"]}])
+        self.assertEqual(pack["settings"]["plot"]["fixed_facts"], [
+            {"text": "The bus leaves at six.", "known_by": [], "keys": []},
+            {"text": "Ann's knee is hurt.", "known_by": ["Ann", "Sam Ortiz"], "keys": []},
+        ])
+
+    def test_unknown_knower_is_an_error(self):
+        with self.assertRaises(StoryPackError) as caught:
+            self.load([{"text": "A secret.", "known_by": ["Zed"]}])
+        self.assertIn("Zed", str(caught.exception))
+
+    def test_empty_known_by_is_an_error(self):
+        with self.assertRaises(StoryPackError):
+            self.load([{"text": "A secret.", "known_by": []}])
+
+    def test_each_prompt_gets_only_its_facts(self):
+        prompts = self.prompts(self.load([
+            "The bus leaves at six.",
+            {"text": "Ann's knee is hurt.", "known_by": ["Ann", "Sam"]},
+            {"text": "Bo is quitting.", "known_by": ["Bo"]},
+        ]))
+        for prompt in prompts.values():
+            self.assertIn("The bus leaves at six.", prompt)
+        self.assertIn("Ann's knee is hurt. (only Ann and Sam Ortiz know this)", prompts["Ann"])
+        self.assertNotIn("Bo is quitting", prompts["Ann"])
+        self.assertIn("Bo is quitting. (only Bo knows this)", prompts["Bo"])
+        self.assertNotIn("knee", prompts["Bo"])
+        # The narrator sees both, under the do-not-reveal heading ...
+        self.assertIn("PRIVATE FACTS", prompts["Narrator"])
+        self.assertIn("Bo is quitting. (known only to Bo)", prompts["Narrator"])
+        # ... but speaking for Sam, only what Sam knows.
+        self.assertIn("Ann's knee is hurt. (only Sam Ortiz and Ann know this)", prompts["Sam"])
+        self.assertNotIn("Bo is quitting", prompts["Sam"])
+        self.assertNotIn("PRIVATE FACTS", prompts["Sam"])
+
+    def test_old_string_facts_still_work(self):
+        settings = story_settings({"plot": {"fixed_facts": ["The cat did it."]}})
+        self.assertEqual(settings["plot"]["fixed_facts"], [{"text": "The cat did it.", "known_by": [], "keys": []}])
+
+    def test_pitch_rivals_keeps_secrets_private(self):
+        pack = load_pack(STORIES_DIR / "pitch_rivals")
+        story = {"title": pack["title"], "premise": pack["premise"], "settings": pack["settings"]}
+        cast = {profile["name"]: profile for profile in pack["characters"]}
+        maddie = build_character_system_prompt(cast["Maddie"], pack["user_character"], story)
+        narrator = build_narrator_system_prompt(pack["user_character"], story, list(cast.values()))
+        self.assertNotIn("talking to NFL agents", maddie)
+        self.assertIn("talking to NFL agents", narrator)
+
+
 class PromptTests(unittest.TestCase):
     def setUp(self):
         self.story = {

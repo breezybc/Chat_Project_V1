@@ -1,6 +1,7 @@
 """LLM-based speaker selection, constrained by scene eligibility."""
 
 import json
+import re
 
 from llm_client import generate_router_response
 from story_pack import FOCUS_LEVELS, INTENSITY_LEVELS, NARRATOR_NAME
@@ -11,6 +12,13 @@ DEFAULT_INTENSITY = "low"
 DEFAULT_FOCUS = "mixed"
 # An invalid pick gets one corrected retry before the batch ends.
 ROUTING_ATTEMPTS = 2
+
+
+def _has_speech(message):
+    """Whether a user message says something out loud: words outside its
+    *narration*."""
+    spoken = re.sub(r"\*[^*]*\*?", " ", message or "")
+    return bool(re.search(r"[^\W\d_]", spoken))
 
 
 def _normalise_intensity(value):
@@ -80,6 +88,7 @@ class TurnRouter:
         voices=None,
         walk_on_roles=None,
         walk_on_hint=None,
+        carry_on=False,
     ):
         """Return the next speaker (a character, the Narrator, or END) plus
         two ratings used to size replies: intensity (low/medium/high) and
@@ -104,6 +113,10 @@ class TurnRouter:
 
         If the model picks someone who can't speak, it's told why and asked
         once more without them, so one bad pick doesn't end the batch.
+
+        An END as the batch's first pick is also asked once more when the
+        user is owed a reply: they said something nobody has answered yet,
+        or (`carry_on`) they typed /continue to let the characters carry on.
         """
         addressable_names = addressable_names or eligible_names
         used = set(used_this_batch)
@@ -143,6 +156,12 @@ CONVERSATION SO FAR:
 
 Choose the next speaker, or END if the interaction should stop.
 """
+        if carry_on and not used_this_batch:
+            user_prompt += (
+                f"\n{user_character_name} typed /continue: they want the characters to carry on "
+                "from what just happened, even if their latest message has already been "
+                "answered. Pick someone with a reason to act or speak now.\n"
+            )
         context = dict(
             user_character_name=user_character_name,
             scene_state=scene_state,
@@ -152,6 +171,13 @@ Choose the next speaker, or END if the interaction should stop.
             decision_note=decision_note,
         )
 
+        # The user spoke to the people here and nobody has answered yet, or
+        # typed /continue: an END now gives them nothing. Seen live: "That's
+        # the first time all preseason you two haven't fought over the ball"
+        # was ended as "no question, nobody addressed", and /continue after
+        # Priya's answer as "Priya resolved it; a natural pause".
+        spoken_to = user_present and not already_responded and _has_speech(latest_user_message)
+        must_answer = not used_this_batch and bool(eligible) and (carry_on or spoken_to)
         rejection = None
         for _ in range(ROUTING_ATTEMPTS):
             system_prompt = self._system_prompt(
@@ -168,6 +194,22 @@ Choose the next speaker, or END if the interaction should stop.
                 system_prompt, prompt, user_character_name,
                 eligible, addressable_only, narrator, voices, roles,
             )
+            if must_answer and rejected_name is None and result["next_speaker"] == END_INTERACTION:
+                must_answer = False  # ask once; a second END stands
+                if spoken_to:
+                    rejection = (
+                        f"{user_character_name} just said something to the people here and nobody "
+                        "has answered yet. A remark, praise or news aimed at them (\"you two\", "
+                        "\"both of you\", a name) calls for an answer even without a question. "
+                        f"Choose who answers: {', '.join(eligible)}."
+                    )
+                else:
+                    rejection = (
+                        f"{user_character_name} asked the characters to carry on, so someone acts "
+                        "or speaks now, from their own goals or what just happened. "
+                        f"Choose who: {', '.join(eligible)}."
+                    )
+                continue
             if rejected_name is None:
                 return result
             rejection = result["reason"]
@@ -325,6 +367,8 @@ recently; they are not AI characters, and the narrator speaks for them):
         sections.append(f"""DECISION PRIORITY:
 1. Follow explicit user instructions about who should speak or remain silent.
 2. Honour direct questions or direct address in the latest user message.
+   Speaking to the people here ("you two", "both of you", a name), even with
+   praise, news or a remark and no question, calls for someone to answer.
 3. Prefer characters physically present in the active scene.
 4. Characters drive the story from their own goals, not only by reacting.
    Prefer someone with a reason to act or a stake in what is happening.

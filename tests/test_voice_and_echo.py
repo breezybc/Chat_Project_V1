@@ -74,6 +74,17 @@ class FindEchoesTests(unittest.TestCase):
         reply = said(("d", '"First to ten crossbar hits buys lunch."'))
         self.assertEqual(find_echoes(reply, [], extra_lines=voice), [('"First to ten crossbar hits buys lunch."', None)])
 
+    def test_trimmed_copy_of_a_voice_line(self):
+        # Seen live at 32k: Maddie trimmed "That's" off her own sample line.
+        voice = ["That's two smoothies you owe me now. I have a spreadsheet."]
+        reply = said(("d", '"Two smoothies you owe me now," Maddie says with a grin.'))
+        self.assertTrue(find_echoes(reply, [], extra_lines=voice))
+
+    def test_short_common_chunk_of_a_long_line_is_allowed(self):
+        earlier = [("Bonnie", said(("d", '"I really do not know what Coach is thinking with these rooming lists this year."')))]
+        reply = said(("d", '"I do not know what to say."'))
+        self.assertEqual(find_echoes(reply, earlier), [])
+
     def test_voice_line_gestures_are_ignored(self):
         voice = ['*Tugs the captain\'s armband straight and looks away.* "Pass to me."']
         reply = said(("d", '"Tugs the captain\'s armband straight and looks away, honestly."'))
@@ -85,6 +96,15 @@ class RemoveSentencesTests(unittest.TestCase):
         segments = said(("n", "Maddie shrugs."), ("d", '"Rooming together? Please. I call the window."'))
         result = remove_sentences(segments, ['"Rooming together?', "Please."])
         self.assertEqual(result, said(("n", "Maddie shrugs."), ("d", '"I call the window."')))
+
+    def test_speech_tag_of_a_cut_quote_goes_too(self):
+        segments = said(("d", '"Fix it on the field, not in my office." Coach Reyes says. "Now."'))
+        result = remove_sentences(segments, ["Fix it on the field, not in my office."])
+        self.assertEqual(result, said(("d", '"Now."')))
+        # A tag after a quote that stays is kept.
+        segments = said(("d", '"Now." Coach Reyes says. "Fix it on the field, not in my office."'))
+        result = remove_sentences(segments, ["Fix it on the field, not in my office."])
+        self.assertEqual(result, said(("d", '"Now." Coach Reyes says.')))
 
     def test_fully_copied_dialogue_segment_is_dropped(self):
         segments = said(("n", "Maddie shrugs."), ("d", '"Rooming together? Please."'))
@@ -148,6 +168,16 @@ class EchoGuardEngineTests(EngineTestCase):
         self.assertEqual([e["action"] for e in self.echo_events()], ["retried", "removed"])
         self.assertEqual(self.echo_events()[1]["sources"], ["Alex"])
 
+    def test_cut_copy_takes_its_speech_tag_along(self):
+        # Seen live (error 25): the copied quote was cut and "Coach Reyes
+        # says." was left on its own.
+        self.jordan_replies = [
+            '*Jordan shrugs.* "Road trip to Durham, everybody pack light." Jordan says.',
+            '*Jordan shrugs.* "Road trip to Durham, everybody pack light." Jordan says.',
+        ]
+        self.say("We leave at six.", "Alex", "Jordan")
+        self.assertEqual(self.last_reply(), said(("n", "Jordan shrugs.")))
+
     def test_repeating_own_opener_on_continue_is_regenerated(self):
         self.jordan_replies = [
             '"Convenient?" *Jordan kicks a pebble.*',
@@ -179,7 +209,7 @@ class CardFieldTests(unittest.TestCase):
         cls.bonnie = next(c for c in cls.pack["characters"] if c["name"] == "Bonnie")
 
     def test_loader_keeps_new_fields(self):
-        self.assertEqual(len(self.bonnie["voice_lines"]), 3)
+        self.assertGreaterEqual(len(self.bonnie["voice_lines"]), 3)
         self.assertTrue(self.bonnie["under_stress"].startswith("Rattled:"))
         self.assertIn("teal eyes", self.bonnie["appearance"])
 
@@ -206,7 +236,8 @@ class CardFieldTests(unittest.TestCase):
 
     def test_cards_without_new_fields_still_work(self):
         plain = {"name": "Alex", "personality": "Outgoing."}
-        prompt = build_character_system_prompt(plain, self.pack["user_character"], self.story)
+        user = {"name": "Eric", "personality": "Curious."}
+        prompt = build_character_system_prompt(plain, user, self.story)
         self.assertNotIn("SOUNDS", prompt)
         self.assertNotIn("UNDER PRESSURE", prompt)
         self.assertNotIn("Appearance:", prompt)

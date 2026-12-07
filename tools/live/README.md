@@ -15,5 +15,6 @@ Run from the project root:
 | `python tools/live/live_walk_ons.py` | Walk-ons get roles and names, can be reached again, and use plot hooks |
 | `python tools/live/live_memory.py` | Memories at scene ends, who knows them, and each character's memory block |
 | `python tools/live/replay_memory.py --work DIR` | The first scene of a `live_memory.py` run, extracted again N times |
+| `python tools/live/live_warming_up.py` | Maddie and Bonnie warming up over four scenes, then `/evolve`, `/add` for this playthrough, a card edit with `/reload`, and `/bake playthrough`, with their feelings for each other after every step |
 
 Replays are the cheap way to check a prompt change: rerun only the model call that changed, several times, instead of the whole story.
