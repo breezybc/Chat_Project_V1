@@ -308,26 +308,29 @@ class NarratorTests(EngineTestCase):
 
     def test_narrator_offered_and_writes_narration_only(self):
         self.say("Hello", "Narrator")
-        self.assertIn('select "Narrator"', self.models.router_prompts[0])
+        self.assertIn('Put "Narrator" in "concerned"', self.models.router_prompts[0])
         last = self.rows()[-1]
         self.assertEqual(last["speaker"], "Narrator")
         self.assertTrue(all(s["type"] == "narration" for s in last["segments"]))
         self.assertIn("You are not a character", self.models.turn_prompts[-1][0])
 
     def test_narrator_not_offered_twice_in_a_row(self):
-        self.say("Hello", "Narrator")
-        first_call = len(self.models.router_prompts)
+        self.say("*The lights flicker.*", "Narrator")
+        self.models.route_queue = ["Narrator", "Alex"]
+        self.conv.continue_conversation()
+        # Right after the narrator: not offered, so Alex goes first; after
+        # Alex the narrator may speak again.
+        self.assertNotIn('Put "Narrator" in "concerned"', self.models.router_prompts[-1])
+        self.assertEqual([r["speaker"] for r in self.rows()[-2:]], ["Alex", "Narrator"])
         self.models.route_queue = ["Alex"]
         self.conv.continue_conversation()
-        # Right after the narrator: not offered. After Alex speaks: offered again.
-        self.assertNotIn('select "Narrator"', self.models.router_prompts[first_call])
-        self.assertIn('select "Narrator"', self.models.router_prompts[first_call + 1])
+        self.assertNotIn('Put "Narrator" in "concerned"', self.models.router_prompts[-1])
 
     def test_narrator_toggle_persists(self):
         self.conv.set_narrator(False)
         self.assertFalse(self.open().narrator_enabled)
         self.say("Hello", "Alex")
-        self.assertNotIn('select "Narrator"', self.models.router_prompts[-1])
+        self.assertNotIn('Put "Narrator" in "concerned"', self.models.router_prompts[-1])
 
 
 class MomentumAndFocusTests(EngineTestCase):
@@ -430,8 +433,16 @@ class SceneNarrationGuardTests(EngineTestCase):
         manager = self.conv.scene_manager
         self.assertEqual(manager.location_of("Eric"), "Film Room")
         self.assertIsNone(manager.location_of("Alex"))
-        eligible, _ = manager.eligible_characters()
-        self.assertIn("Alex", eligible)
+        # Not established means not in the new scene (Dec 7), but still
+        # callable by name: nobody from last night answers "Ready?".
+        eligible, addressable = manager.eligible_characters()
+        self.assertNotIn("Alex", eligible)
+        self.assertIn("Alex", addressable)
+        self.assertEqual(self.rows()[-1]["speaker"], "Eric")
+        # Called by name, Alex answers, and is in the film room from then on.
+        self.say("Alex, you coming?", "Alex")
+        self.assertEqual(self.rows()[-1]["speaker"], "Alex")
+        self.assertEqual(manager.location_of("Alex"), "Film Room")
 
     def test_a_move_without_a_time_skip_keeps_the_others(self):
         self.models.scene_updates["parking lot"] = [{"character": "Eric", "location": "Parking Lot"}]

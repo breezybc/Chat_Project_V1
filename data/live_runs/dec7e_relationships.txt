@@ -1,0 +1,204 @@
+
+>>> *After practice, Eric finds Bonnie and Maddie still on the pitch, Malik leaning on the fence.* Coach said you two are rooming together in Durham this weekend.
+Bonnie: Bonnie kicks the grass and turns her gaze toward Malik, ignoring the tablet Eric is holding. / "Rooming together? Please tell me Coach isn't suggesting we swap numbers for a group text; that would be so unglamorous."
+Maddie: Maddie crosses her arms over her chest, stepping into Eric's line of sight to block his view of the tablet. / "If we're all staying at that hotel with the cracked tile, I'm taking the far end. Just so you know, Roberts needs a full ten-minute nap after every sprint."
+   [relationship call 1.2s] raw: {"events": []}
+
+>>> /continue
+Bonnie: Bonnie glances from Malik's profile to Maddie's scowl, then swipes her manicured nail across her own shoulder. / "Oh please, stop acting like you've never needed a nap to recover from the humiliation of losing to me."
+Maddie: Maddie kicks a loose rock toward the fence, narrowly missing Malik's shin. / "Don't get used to my nap schedule; that was just for you and your quarterbacking skills." / "But if Roberts wants a nap, I'm betting we can make ten minutes in the hotel hallway before breakfast."
+   [relationship call 0.8s] raw: {"events": []}
+
+>>> Maddie, honestly, your sprint numbers were the best on the team today. Bonnie's dropped.
+Maddie: Maddie doesn't even look at Eric, keeping her eyes fixed on the tablet screen with a mix of skepticism and competitive hunger. / "Sprint numbers are vanity metrics, intern; if your GPS says I was fast but Bonnie couldn't pass me while tired, that's why. Stop treating the data like it owns our reputation."
+
+"Besides," / she adds, finally glancing over her shoulder at Eric with a tight-lipped smirk,
+Bonnie: Bonnie rolls her eyes so hard it looks like she might pass out, then tugs her ponytail into place with a sharp snap. / "Vanity metrics? Babe, if your GPS doesn't account for the fact I'm the only one here who knows when to stop and pose, it's worthless. And don't you dare use that 'intern' word around Malik; he'd never let me hear the end of it." / she says, finally turning her gaze from Malik back to Eric with a practiced, dismissive shrug,
+   [relationship call 13.1s] raw: {"events": [{"actor": "Eric", "target": "Maddie", "type": "praised", "matters": 1, "quote": "Maddie, honestly, your sprint numbers were the best on the team today.", "ambiguous": false, "reason": "Eric complimented Maddie's performance"}, {"actor": "Bonnie", "target": "Maddie", "type": "mocked", "matters": 1, "quote": "Vanity metrics? Babe, if your GPS doesn't account for the fact I'm the only one
+   [event] Eric -> Maddie: praised matters=1 public=True (Eric complimented Maddie's performance)
+      evidence (Eric, narrated=False): 'Maddie, honestly, your sprint numbers were the best on the team today.'
+      ambiguous=False []; target_aware=True
+   [event] Bonnie -> Maddie: mocked matters=1 public=True (Bonnie dismissed Maddie's stats as vanity)
+      evidence (Bonnie, narrated=False): "Vanity metrics? Babe, if your GPS doesn't account for the fact I'm the only one here who knows when to stop and pose, it's worthless. And don't you dare use that 'intern' word around Malik; he'd ne..."
+      ambiguous=False []; target_aware=True
+      model said mocked; signs: ['it hits a sore spot', 'said with an edge']
+   [event] Bonnie -> Eric: mocked matters=1 public=True (Bonnie warned Eric about using a title)
+      evidence (Bonnie, narrated=False): "And don't you dare use that 'intern' word around Malik; he'd never let me hear the end of it."
+      ambiguous=False []; target_aware=True
+      model said mocked; signs: ['said with an edge']
+   [change] Maddie on Eric: warmth +6
+   [change] Maddie on Eric: respect +3
+   [change] Maddie on Eric: familiarity +2
+   [change] Maddie on Bonnie: warmth -5
+   [change] Maddie on Bonnie: tension +8
+   [change] Maddie on Bonnie: familiarity +2
+   [change] Bonnie on Maddie: familiarity +2
+   [change] Bonnie on Eric: familiarity +2
+
+>>> /continue
+Maddie: Maddie snatches the tablet back from Eric's reach and shoves it into her hoodie pocket, kicking a loose pebble down the sideline with her toe. / "I don't need your GPS to tell me who runs faster; I need to know whose room gets the window facing south so I can nap without anyone watching. And if Malik has anything to do with this 'intern' title being dragged into his conversation, we're both in trouble."
+Bonnie: Bonnie snatches the tablet from Eric's hand before he can protest, her nails scraping against his wrist. / "Touchy about your data sets? That's cute, babe."
+   [relationship call 4.4s] raw: {"events": [{"actor": "Bonnie", "target": "Eric", "type": "mocked", "matters": 1, "quote": "Touchy about your data sets? That's cute, babe.", "ambiguous": false, "sore_spot": true, "reason": "Bonnie mocked Eric for being defensive about his data"}]}
+   [event] Bonnie -> Eric: mocked matters=1 public=True (Bonnie mocked Eric for being defensive about his data)
+      evidence (Bonnie, narrated=False): "Touchy about your data sets? That's cute, babe."
+      ambiguous=True ['nothing shows an edge']; target_aware=True
+   [change] Bonnie on Eric: familiarity +2
+
+>>> *Eric hands Bonnie an ice pack, quietly, away from the others.* For the ankle. I won't tell Sam. Yet.
+Bonnie: Bonnie peels the ice pack off Eric's hand before he can finish handing it over, her expression smoothing into something painfully polite. / "Oh my God, you really think I need an ice pack? Clearly we have a communication gap that's literally fatal to this season." / She turns her heel and points the toe of her boot at Malik instead. / "Babe, honey, your abs are glowing again; maybe focus on keeping that camera feed rolling for us instead of worrying about my... personal thermal regulation."
+   [relationship call 7.2s] raw: {"events": [{"actor": "Eric", "target": "Bonnie", "type": "helped", "matters": 1, "quote": "For the ankle. I won't tell Sam. Yet.", "ambiguous": false, "reason": "Eric offered to hide Bonnie's injury from Sam"}, {"actor": "Bonnie", "target": "Eric", "type": "rejected", "matters": 1, "quote": "Oh my God, you really think I need an ice pack?", "ambiguous": false, "reason": "Bonnie refused Eric's off
+   [event] Eric -> Bonnie: helped matters=1 public=False (Eric offered to hide Bonnie's injury from Sam)
+      evidence (Eric, narrated=False): "For the ankle. I won't tell Sam. Yet."
+      ambiguous=False []; target_aware=True
+   [event] Bonnie -> Eric: rejected matters=1 public=True (Bonnie refused Eric's offer and dismissed his concern)
+      evidence (Bonnie, narrated=False): 'Oh my God, you really think I need an ice pack?'
+      ambiguous=False []; target_aware=True
+   [change] Bonnie on Eric: trust +8
+   [change] Bonnie on Eric: warmth +6
+   [change] Bonnie on Eric: familiarity +2
+   [change] Bonnie on Eric: familiarity +2
+
+>>> /continue
+Bonnie: Bonnie steps back, deliberately putting distance between herself and Eric's tablet, her eyes narrowing as she assesses his face for any sign of betrayal. / "Don't get it twisted, intern. That little white bag is a prop from my personal spa day, not a medical necessity. If Sam finds out I've been icing up like a frozen popsicle instead of running until my lungs burn, he'll think I'm lazy."
+   [relationship call 4.9s] raw: {"events": [{"actor": "Bonnie", "target": "Eric", "type": "betrayed", "matters": 2, "quote": "That little white bag is a prop from my personal spa day", "ambiguous": false, "sore_spot": true, "reason": "Bonnie lied about the ice pack to hide her weakness"}]}
+   [event] Bonnie -> Eric: betrayed matters=2 public=True (Bonnie lied about the ice pack to hide her weakness)
+      evidence (Bonnie, narrated=False): 'That little white bag is a prop from my personal spa day, not a medical necessity.'
+      ambiguous=False []; target_aware=True
+   [change] Bonnie on Eric: familiarity +2
+   [change] Maddie on Bonnie: trust -15
+   [change] Maddie on Bonnie: warmth -6
+   [change] Maddie on Bonnie: tension +12
+   [change] Malik on Bonnie: trust -15
+   [change] Malik on Bonnie: warmth -6
+   [change] Malik on Bonnie: tension +12
+
+>>> *Back with the group.* Loser of tomorrow's sprint buys smoothies for the whole back line. Trash talk starts now. Maddie, you first.
+Maddie: Maddie snatches the ice pack from Bonnie's grip and shoves it into her own bag, refusing to acknowledge the white lie about spa days. / "Smoothies bought, but if Bonnie drops below my pace in tomorrow's sprint, we're sleeping on the bleachers together."
+   [relationship call 8.2s] raw: {"events": [{"actor": "Maddie", "target": "Bonnie", "type": "teamed_up", "matters": 1, "quote": "Smoothies bought, but if Bonnie drops below my pace...", "ambiguous": false, "reason": "Maddie accepted the bet to buy smoothies with Bonnie"}, {"actor": "Eric", "target": "Bonnie", "type": "teased", "matters": 1, "quote": "Loser of tomorrow's sprint buys smoothies for the whole back line.", "ambiguous
+   [event] Maddie -> Bonnie: teamed_up matters=1 public=True (Maddie accepted the bet to buy smoothies with Bonnie)
+      evidence (Maddie, narrated=False): "Smoothies bought, but if Bonnie drops below my pace in tomorrow's sprint, we're sleeping on the bleachers together."
+      ambiguous=False []; target_aware=True
+   [event] Eric -> Bonnie: teased matters=1 public=True (Eric challenged Bonnie to a sprint race)
+      evidence (Eric, narrated=False): "Loser of tomorrow's sprint buys smoothies for the whole back line."
+      ambiguous=False []; target_aware=True
+      model said teased; signs: ['said with an edge']
+   [change] Bonnie on Maddie: warmth +5
+   [change] Bonnie on Maddie: respect +4
+   [change] Bonnie on Maddie: familiarity +2
+   [change] Maddie on Bonnie: warmth +5
+   [change] Maddie on Bonnie: respect +4
+   [change] Maddie on Bonnie: familiarity +2
+   [change] Bonnie on Eric: warmth +3
+   [change] Bonnie on Eric: familiarity +2
+
+>>> /continue
+Maddie: Maddie ignores Eric's challenge about smoothies and instead kicks her toe against a nearby cone, sending it rattling toward Eric's foot. / "Save your breath for tomorrow's sprint; if I'm faster than Bonnie by three seconds, the whole team eats, not just the back line."
+   [relationship call 4.3s] raw: {"events": [{"actor": "Maddie", "target": "Eric", "type": "teased", "matters": 1, "quote": "Save your breath for tomorrow's sprint", "ambiguous": true, "sore_spot": false, "reason": "Maddie dismissed Eric's challenge and changed the stakes"}]}
+   [event] Maddie -> Eric: teased matters=1 public=True (Maddie dismissed Eric's challenge and changed the stakes)
+      evidence (Maddie, narrated=False): "Save your breath for tomorrow's sprint; if I'm faster than Bonnie by three seconds, the whole team eats, not just the back line."
+      ambiguous=True ['the model was unsure']; target_aware=True
+   [change] Maddie on Eric: familiarity +2
+
+>>> Bonnie, your comeback?
+Bonnie: Bonnie steps back, her heel clicking sharply on the turf to create distance from Eric's lingering look. / "Don't start treating me like a fragile porcelain doll just because I'm wearing eyeliner, intern."
+
+"Oh my God, stop looking at me with that data-nerd scowl; it's literally ruining the vibe." / She flicks her ponytail and turns her body away from Eric, focusing her attention on Malik again. / "Babe, if we're buying smoothies for the back line, you better order the ones with the least sugar before Coach changes her mind about who gets to nap."
+   [relationship call 0.8s] raw: {"events": []}
+
+>>> /continue
+Bonnie: Bonnie spins on one heel, her slide scuffing the turf with a deliberate click that echoes louder than the practice whistle. / "Smoothies are for losers who can't outrun their own shadows, Eric. And since you're clearly obsessed with tracking my caloric intake to ensure I don't 'accidentally' drop below your pace..." / She glances at Maddie, whose smirk has sharpened into a challenge, then back to the tablet in Eric's hand before he shoved it away. / "Malik and I have better things to do than calculate sugar ratios while we watch you struggle with those fancy algorithms."
+   [relationship call 0.7s] raw: {"events": []}
+
+>>> *Maddie bumps Bonnie's shoulder on the way to the bench, grinning.* Okay, okay. Save it for the track.
+   [change] Bonnie on Eric: tension +8
+Bonnie: Bonnie straightens her ponytail and taps the heel of her boot against the turf, the sound sharp and dismissive.
+Maddie: Maddie steps over a loose cone, deliberately bumping her hip against Bonnie's shoulder to reset their spacing. / "Stop treating that tablet like it's your life support; I can run blindfolded if you want my data."
+
+"I'm not blindfolded, and if we're doing this smoothie bet, I demand the lime one. No sugar."
+   [relationship call 0.8s] raw: {"events": []}
+   [event] Maddie -> Bonnie: teamed_up matters=1 public=True (Maddie bumped Bonnie's shoulder while going to the bench)
+      evidence (Eric, narrated=True): "Maddie bumps Bonnie's shoulder on the way to the bench, grinning."
+      ambiguous=False []; target_aware=True
+   [change] Bonnie on Maddie: warmth +5
+   [change] Bonnie on Maddie: respect +4
+   [change] Bonnie on Maddie: familiarity +2
+   [change] Maddie on Bonnie: warmth +5
+   [change] Maddie on Bonnie: respect +4
+   [change] Maddie on Bonnie: familiarity +2
+
+>>> /continue
+Bonnie: Bonnie doesn't look away from Malik, using his silhouette to mask the way she adjusts the compression sleeve on her sore right ankle with a practiced, clinical pinch. / "And I'm not hiding behind your quarterback swagger while Eric tries to audit my lifestyle choices." / She glances over her shoulder at Maddie, offering a flash of a smile that doesn't reach her eyes. / "Besides, if we're eating smoothies, someone has to make sure the back line actually looks like they worked for them. You in?"
+Maddie: Maddie stops dead, her foot hovering over the loose cone she just sent rolling toward Eric. / "You want me to admit I'm impressed? Save your praise for the trophy case, intern." / She snatches the tablet back from Eric's grip, tucking it deep into her hoodie pocket where it's out of sight but not out of reach. / "Eric is a data nerd with a crush on his own spreadsheet."
+   [relationship call 8.7s] raw: {"events": [{"actor": "Bonnie", "target": "Maddie", "type": "teamed_up", "matters": 1, "quote": "Besides, if we're eating smoothies, someone has to make sure the back line actually looks like they worked for them. You in?", "ambiguous": false, "reason": "Bonnie invited Maddie to join her smoothie challenge"}, {"actor": "Maddie", "target": "Eric", "type": "mocked", "matters": 1, "quote": "Eric is a
+   [event] Bonnie -> Maddie: teamed_up matters=1 public=True (Bonnie invited Maddie to join her smoothie challenge)
+      evidence (Bonnie, narrated=False): "Besides, if we're eating smoothies, someone has to make sure the back line actually looks like they worked for them."
+      ambiguous=False []; target_aware=True
+   [event] Maddie -> Eric: mocked matters=1 public=True (Maddie insulted Eric's intelligence and self-absorption)
+      evidence (Maddie, narrated=False): 'Eric is a data nerd with a crush on his own spreadsheet.'
+      ambiguous=True ['nothing shows an edge']; target_aware=True
+   [change] Maddie on Bonnie: warmth +5
+   [change] Maddie on Bonnie: respect +4
+   [change] Maddie on Bonnie: familiarity +2
+   [change] Bonnie on Maddie: warmth +5
+   [change] Bonnie on Maddie: respect +4
+   [change] Bonnie on Maddie: familiarity +2
+   [change] Maddie on Eric: familiarity +2
+
+=== /relationships ===
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out; warming to them lately, more impressed by them lately
+     trust -40, warmth -25, respect +87, familiarity 93, tension 0
+     - Maddie bumped Bonnie's shoulder while going to the bench (day 1)
+     - Bonnie invited Maddie to join her smoothie challenge (day 1)
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 75, tension 0
+  -> Eric: neutral about; warming to them lately
+     trust +8, warmth +9, respect +0, familiarity 17, tension 0
+     - Eric challenged Bonnie to a sprint race (day 1)
+     - Eric kept pushing Bonnie after a clear no (day 1)
+Maddie:
+  -> Bonnie: doesn't trust, dislikes, respects, knows inside out; cooling on them lately, more impressed by them lately
+     trust -55, warmth -36, respect +52, familiarity 93, tension 5
+     - Maddie bumped Bonnie's shoulder while going to the bench (day 1)
+     - Bonnie invited Maddie to join her smoothie challenge (day 1)
+  -> Malik: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 45, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +6, respect +3, familiarity 11, tension 0
+     - Eric complimented Maddie's performance (day 1)
+Malik:
+  -> Bonnie: trusts completely, adores, respects, is strongly drawn to; cooling on them lately
+     trust +60, warmth +69, respect +40, attraction +75, familiarity 75, tension 0
+     - Bonnie lied about the ice pack to hide her weakness (day 1)
+  -> Maddie: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 45, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Recent events, as checked (newest last):
+  - day 1: Bonnie rejected Eric (matters 1, public) - "Oh my God, you really think I need an ice pack?" (Bonnie)
+  - day 1: Bonnie betrayed Eric (matters 2, public) - "That little white bag is a prop from my personal spa day, not a medical necessity." (Bonnie)
+  - day 1: Maddie teamed_up Bonnie (matters 1, public) - "Smoothies bought, but if Bonnie drops below my pace in tomorrow's sprint, we're sleeping on the bleachers together." (Maddie)
+  - day 1: Eric teased Bonnie (matters 1, public) - "Loser of tomorrow's sprint buys smoothies for the whole back line." (Eric); signs: said with an edge
+  - day 1: Maddie teased Eric (matters 1, public) - "Save your breath for tomorrow's sprint; if I'm faster than Bonnie by three seconds, the whole team eats, not just the back line." (Maddie); ambiguous: the model was unsure
+  - day 1: Maddie teamed_up Bonnie (matters 1, public) - "Maddie bumps Bonnie's shoulder on the way to the bench, grinning." (Eric's narration)
+  - day 1: Bonnie teamed_up Maddie (matters 1, public) - "Besides, if we're eating smoothies, someone has to make sure the back line actually looks like they worked for them." (Bonnie)
+  - day 1: Maddie mocked Eric (matters 1, public) - "Eric is a data nerd with a crush on his own spreadsheet." (Maddie); ambiguous: nothing shows an edge
+
+=== Bonnie's feelings block for the next turn ===
+BONNIE'S FEELINGS RIGHT NOW (let them shape tone and choices; show them through behaviour, never name them):
+- Maddie: doesn't trust, dislikes, rates very highly, knows inside out; warming to them lately, more impressed by them lately. Recently: Maddie bumped Bonnie's shoulder while going to the bench (day 1); Bonnie invited Maddie to join her smoothie challenge (day 1).
+- Malik: trusts completely, adores, is strongly drawn to.
+- Eric: neutral about; warming to them lately. Recently: Eric challenged Bonnie to a sprint race (day 1); Eric kept pushing Bonnie after a clear no (day 1).
+
+relationship calls: 12, average 4.6s
+
+=== Python's checks (task 16) ===
+events the model reported: 13; kept 13, dropped 0
+quote found in the messages: 13 of 13 (100%; aim 90%)
+ambiguous (applied at half strength): 3 of 13
+private (no witnesses): 1
+types as the model said them: {'praised': 1, 'mocked': 4, 'helped': 1, 'rejected': 1, 'betrayed': 1, 'teamed_up': 3, 'teased': 2}
+types after Python's checks:  {'praised': 1, 'mocked': 4, 'helped': 1, 'rejected': 1, 'betrayed': 1, 'teamed_up': 3, 'teased': 2}
+relabelled: none
+mocked share of banter: 4 of 6
+work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_89bf9udy

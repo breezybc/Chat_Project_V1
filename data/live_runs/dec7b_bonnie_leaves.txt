@@ -1,0 +1,56 @@
+﻿ok    Eric narrates: Maddie asleep, Bonnie leaves the room (run 1)
+      applied: [{'character': 'Maddie', 'participation': 'unavailable'}, {'character': 'Bonnie', 'location': None}]
+ok    Eric narrates: Maddie asleep, Bonnie leaves the room (run 2)
+      applied: [{'character': 'Maddie', 'participation': 'unavailable'}, {'character': 'Bonnie', 'location': None}]
+ok    Eric narrates: Maddie asleep, Bonnie leaves the room (run 3)
+      applied: [{'character': 'Maddie', 'participation': 'unavailable'}, {'character': 'Bonnie', 'location': None}]
+ok    Eric narrates: Bonnie leaves, then 'Maddie's still asleep' (run 1)
+      applied: [{'character': 'Bonnie', 'location': None}, {'character': 'Maddie', 'participation': 'unavailable'}]
+ok    Eric narrates: Bonnie leaves, then 'Maddie's still asleep' (run 2)
+      applied: [{'character': 'Bonnie', 'location': None}, {'character': 'Maddie', 'participation': 'unavailable'}]
+ok    Eric narrates: Bonnie leaves, then 'Maddie's still asleep' (run 3)
+      applied: [{'character': 'Bonnie', 'location': None}, {'character': 'Maddie', 'participation': 'unavailable'}]
+ok    Maddie already asleep; Bonnie slips out (run 1)
+      applied: [{'character': 'Bonnie', 'location': None}]
+ok    Maddie already asleep; Bonnie slips out (run 2)
+      applied: [{'character': 'Bonnie', 'location': None}]
+ok    Maddie already asleep; Bonnie slips out (run 3)
+      applied: [{'character': 'Bonnie', 'location': None}]
+FAIL  Bonnie (AI) narrates her own exit past sleeping Maddie (run 1): Bonnie.location='Hotel / Room 214', want unplaced; Maddie.participation='available', want 'unavailable'
+      applied: []
+FAIL  Bonnie (AI) narrates her own exit past sleeping Maddie (run 2): Bonnie.location='Hotel / Room 214', want unplaced; Maddie.participation='available', want 'unavailable'
+      applied: []
+FAIL  Bonnie (AI) narrates her own exit past sleeping Maddie (run 3): Bonnie.location='Hotel / Room 214', want unplaced; Maddie.participation='available', want 'unavailable'
+      applied: []
+FAIL  Bonnie (AI) says goodbye and leaves (run 1): Bonnie.location='Hotel / Room 214', want unplaced
+      applied: []
+FAIL  Bonnie (AI) says goodbye and leaves (run 2): Bonnie.location='Hotel / Room 214', want unplaced
+      applied: []
+FAIL  Bonnie (AI) says goodbye and leaves (run 3): Bonnie.location='Hotel / Room 214', want unplaced
+      applied: []
+FAIL  Bonnie leaves with a destination (lobby) (run 1): Maddie.participation='available', want 'unavailable'
+      applied: [{'character': 'Bonnie', 'location': 'Lobby'}]
+FAIL  Bonnie leaves with a destination (lobby) (run 2): Maddie.participation='available', want 'unavailable'
+      applied: [{'character': 'Bonnie', 'location': 'Lobby'}]
+FAIL  Bonnie leaves with a destination (lobby) (run 3): Maddie.participation='available', want 'unavailable'
+      applied: [{'character': 'Bonnie', 'location': 'Lobby'}]
+ok    Bonnie steps into the hallway (room-level) (run 1)
+      applied: [{'character': 'Bonnie', 'location': 'Hallway'}]
+ok    Bonnie steps into the hallway (room-level) (run 2)
+      applied: [{'character': 'Bonnie', 'location': 'Hallway'}]
+ok    Bonnie steps into the hallway (room-level) (run 3)
+      applied: [{'character': 'Bonnie', 'location': 'Hallway'}]
+ok    control: Bonnie walks to the window (no move) (run 1)
+      applied: []
+ok    control: Bonnie walks to the window (no move) (run 2)
+      applied: []
+ok    control: Bonnie walks to the window (no move) (run 3)
+      applied: []
+ok    control: talking about leaving is not leaving (run 1)
+      applied: []
+ok    control: talking about leaving is not leaving (run 2)
+      applied: []
+ok    control: talking about leaving is not leaving (run 3)
+      applied: []
+
+18/27 passed

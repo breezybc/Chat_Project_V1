@@ -246,9 +246,13 @@ class VoicedTurnTests(EngineTests):
         self.assertEqual(self.open().history[-2]["segments"][1]["voice"], "Priya Shah")
 
     def test_router_hears_that_a_side_character_spoke(self):
-        self.replies = ['"Not my fight," Priya says.', '"Fine."']
-        self.say("Priya, back me up.", PRIYA, "Alex")
+        self.replies = ['"Not my fight," Priya says.']
+        self.say("Priya, back me up.", PRIYA)
         self.assertNotIn("A SIDE CHARACTER JUST SPOKE", self.models.router_prompts[0])
+        # The next reading (one per batch) is told she just spoke.
+        self.replies = ['"Fine."']
+        self.models.route_queue = ["Alex"]
+        self.conv.continue_conversation()
         self.assertIn("A SIDE CHARACTER JUST SPOKE: Priya Shah", self.models.router_prompts[1])
 
     def test_works_with_narration_beats_off(self):
@@ -267,10 +271,12 @@ class VoicedTurnTests(EngineTests):
         self.replies = ['"Not my fight," Priya says.']
         self.say("Priya, back me up.", PRIYA)
         self.assertEqual(self.conv._voices(), [])
-        # Named again after answering: may answer again.
+        # Named again after answering: may answer again. (With thinking off,
+        # a character's question to her doesn't bring her in by itself.)
         self.replies = ['"Priya, seriously?" Alex says.']
         self.models.route_queue = ["Alex"]
         self.conv.continue_conversation()
+        self.assertEqual(self.conv.history[-1]["speaker"], "Alex")
         self.assertEqual([p["name"] for p in self.conv._voices()], ["Priya Shah"])
 
     def test_undo_removes_the_voiced_turn(self):
@@ -281,39 +287,37 @@ class VoicedTurnTests(EngineTests):
 
 
 class RouterVoiceTests(unittest.TestCase):
-    def decide(self, answers, narrator=False, voices=SUPPORTING[1:]):
+    """The router's reading names who was spoken to; Python checks a side
+    character was actually named before the narrator speaks for them."""
+
+    def decide(self, reading, narrator=False, voices=SUPPORTING[1:], message="", used=()):
         from turn_router import TurnRouter
 
-        answers = list(answers)
-        with mock.patch("turn_router.generate_router_response",
-                        lambda s, p: json.dumps(answers.pop(0))):
+        with mock.patch("turn_router.generate_router_response", lambda s, p: json.dumps(reading)):
             return TurnRouter([{"name": "Alex"}]).decide_next_speaker(
-                transcript="", user_character_name="Eric", used_this_batch=[],
+                transcript="", user_character_name="Eric", used_this_batch=list(used),
                 eligible_names=["Alex"], narrator_available=narrator, voices=voices,
+                latest_user_message=message,
             )
 
     def test_voice_by_alias(self):
-        result = self.decide([{"next_speaker": "Narrator", "voice": "PRIYA"}])
+        result = self.decide({"addressed": ["PRIYA"]}, message="What do you think, priya?")
         self.assertEqual((result["next_speaker"], result["voice"]), ("Narrator", "Priya Shah"))
 
-    def test_narrator_without_a_voice_is_rejected_when_beats_are_off(self):
-        result = self.decide([{"next_speaker": "Narrator", "voice": "Dana"}, {"next_speaker": "Alex"}])
+    def test_voice_not_offered_is_ignored(self):
+        result = self.decide({"addressed": ["Dana"], "concerned": ["Alex"]}, message="Dana, hi.")
         self.assertEqual(result["next_speaker"], "Alex")
 
-    def test_plain_narration_still_works_when_on(self):
-        result = self.decide([{"next_speaker": "Narrator", "voice": None}], narrator=True)
+    def test_plain_narration_when_on(self):
+        result = self.decide({"concerned": ["Narrator"]}, narrator=True, message="*Eric waits.*")
         self.assertEqual(result["next_speaker"], "Narrator")
         self.assertNotIn("voice", result)
+        result = self.decide({"concerned": ["Narrator", "Alex"]}, message="*Eric waits.*")
+        self.assertEqual(result["next_speaker"], "Alex")     # narration beats are off
 
     def test_no_voices_after_the_narrator_spoke(self):
-        from turn_router import TurnRouter
-
-        with mock.patch("turn_router.generate_router_response",
-                        lambda s, p: json.dumps({"next_speaker": "Narrator", "voice": "Priya"})):
-            result = TurnRouter([{"name": "Alex"}]).decide_next_speaker(
-                transcript="", user_character_name="Eric", used_this_batch=["Narrator"],
-                eligible_names=["Alex"], voices=SUPPORTING,
-            )
+        result = self.decide({"addressed": ["Priya"]}, voices=SUPPORTING, message="Priya?",
+                             used=["Narrator"])
         self.assertEqual(result["next_speaker"], "END")
 
 

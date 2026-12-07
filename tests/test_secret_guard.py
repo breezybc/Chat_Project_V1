@@ -99,6 +99,51 @@ class FindLeaksTests(unittest.TestCase):
         self.assertTrue(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Eric"], earlier))
 
 
+PEOPLE = {
+    "Bonnie": {"name": "Bonnie", "pronouns": "she/her"}, "Maddie": {"name": "Maddie", "pronouns": "she/her"},
+    "Malik": {"name": "Malik", "pronouns": "he/him"}, "Eric": {"name": "Eric", "pronouns": "he/him"},
+    "Coach Elena Reyes": {"name": "Coach Elena Reyes", "pronouns": "she/her"},
+    "Coach": {"name": "Coach Elena Reyes", "pronouns": "she/her"},
+}
+HERE = ["Malik", "Bonnie", "Eric"]
+
+
+class HerAnkleTests(unittest.TestCase):
+    """ROADMAP smaller check: "her ankle" about Bonnie from someone not in on
+    it is a slip (run 6: Malik, "too lit for a close-up of her ankle"), and
+    "her ankle" the line says is someone else's isn't (decided Dec 7)."""
+
+    def leaks(self, line, speaker="Malik", people=PEOPLE):
+        return find_leaks(said(("d", line)), speaker, FACTS, HERE, people=people)
+
+    def test_her_ankle_about_bonnie_is_caught(self):
+        for people in (None, PEOPLE):
+            self.assertTrue(self.leaks('"Too lit for a close-up of her ankle."', people=people))
+            self.assertTrue(self.leaks('"Bonnie looked sharp. Her ankle held up, though."', people=people))
+        self.assertTrue(self.leaks('"Your ankle\'s throbbing loud enough to hear across campus, Roberts."'))
+
+    def test_someone_elses_ankle_passes(self):
+        for line in (
+            '"Coach wants Maddie off her ankle for a day."',
+            '"Maddie rolled it in the sprint. Coach wants her ankle iced."',
+            '"Maddie\'s left ankle is swollen."',
+            '"Maddie, rest that ankle tonight."',
+            '"Rest that ankle tonight, Maddie."',
+            '"How is his ankle holding up?"',                 # Bonnie is she/her
+        ):
+            self.assertEqual(self.leaks(line), [], line)
+
+    def test_without_names_it_stays_careful(self):
+        # No people given: the old rule, any pointing word with Bonnie there.
+        self.assertTrue(self.leaks('"Coach wants Maddie off her ankle for a day."', people=None))
+
+    def test_someone_in_on_it_talking_about_another_body(self):
+        line = said(("d", '"Coach wants Malik off his ankle for a day."'))
+        self.assertEqual(find_leaks(line, "Maddie", FACTS, ["Maddie", "Malik", "Eric"], people=PEOPLE), [])
+        self.assertTrue(find_leaks(said(("d", '"Careful on that ankle, Captain."')), "Maddie", FACTS,
+                                   ["Maddie", "Bonnie", "Eric"], people=PEOPLE))
+
+
 class LoadKeysTests(unittest.TestCase):
     def test_keys_load_with_a_private_fact(self):
         facts = _load_fixed_facts([{"text": "Secret.", "known_by": ["Bonnie"], "keys": ["ankle"]}], "story.json")

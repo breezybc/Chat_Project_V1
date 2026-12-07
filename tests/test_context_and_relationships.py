@@ -278,8 +278,11 @@ class EventValidationTests(unittest.TestCase):
             {"actor": "Maddie", "target": "Bonnie", "type": "hugged"},        # not an event type
             "nonsense",
         ])
+        # "quote", "ambiguous" and "sore_spot" are the model's reading, which
+        # verify() checks against the messages (Python-first, Dec 7).
         self.assertEqual(events, [{"actor": "Maddie", "target": "Bonnie", "type": "mocked",
-                                   "public": True, "matters": 1, "reason": ""}])
+                                   "public": True, "matters": 1, "reason": "",
+                                   "quote": "", "ambiguous": False, "sore_spot": False}])
 
     def test_bad_json_means_no_events(self):
         self.assertEqual(self.r.detect_events([message("Maddie", "Hi")], [], [], lambda s, p: "oops"), [])
@@ -444,8 +447,12 @@ class RelationshipEngineTests(EngineTestCase):
         self.assertEqual(self.conv.agency.trust("Alex", "Eric"), 1)
 
     def test_tension_reaches_the_router(self):
+        # verify() holds an event nothing in the messages shows at half
+        # strength (Python-first, Dec 7), so the betrayal is said out loud.
+        self.models.scripted["Jordan"] = ['"I told Coach your secret, Alex. Deal with it."']
         insult = {"actor": "Jordan", "target": "Alex", "type": "humiliated_publicly", "matters": 2}
-        betrayal = {"actor": "Jordan", "target": "Alex", "type": "betrayed", "matters": 2}
+        betrayal = {"actor": "Jordan", "target": "Alex", "type": "betrayed", "matters": 2,
+                    "quote": "I told Coach your secret, Alex."}
         self.models.relationship_events = [[insult, betrayal]]
         self.say("Go on then.", "Jordan")
         self.say("Well?", "Alex")

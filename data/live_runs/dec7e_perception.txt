@@ -1,0 +1,342 @@
+
+
+######## Scene 1: the kitchen
+
+>>> *Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.*
+    (expect: Eric, Bonnie and Maddie in Apartment / Kitchen; Malik in Apartment / Living Room)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - Bonnie and Maddie are physically struggling over the blender.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie grabs the blender lid from Eric's hand, her nails clicking sharply against the plastic before she drops it into the sink.*
+"Babe, seriously? You think we're fighting for the invite?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - Bonnie and Maddie are physically struggling over the blender.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie snatches the blender back, her fingers brushing Malik's on the counter as she sets it down hard.*
+"We're fighting for Eric's approval like he's the new intern coach, and no, I don't owe you any explanations." "You can keep your trophy, Roberts."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie's name and implied she was a loser]
+[  evidence (Maddie): "You can keep your trophy, Roberts."]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie's motivation and implied she was desperate]
+[  evidence (Bonnie): "You think we're fighting for the invite?"]
+[  Bonnie -> Maddie: warmth -5, tension +8, familiarity +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, warmth -5, tension +8, familiarity +2]
+
+>>> *I lean in close to Bonnie and whisper.* Coach is naming the captain on Friday. Don't tell Maddie yet.
+    (expect: whisper to Bonnie: Bonnie full, Maddie saw, Malik nothing)
+
+[decision: "keep secret that Coach is naming a captain" is routine; everyone can go along]
+[perception, Eric: whisper to Bonnie | Bonnie full, Eric full, Maddie saw, Malik saw]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie smooths the hair away from her face, her expression instantly softening into a practiced, sweet mask that hides her irritation at the mention of the captaincy.*
+"Oh my God, babe, relax. We're a team, literally, so I'm just excited to finally tell you since you missed the whole 'team' part of it." "You think I care about your little secret?"
+*She turns her back on them to check her reflection in the dark kitchen window, voice dropping to a low, teasing purr directed at Malik.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric teased Bonnie (public, matters 1) - Eric whispered a secret and Bonnie teased him back]
+[  evidence (Bonnie): "You think I care about your little secret?"]
+[  ambiguous, half strength: the model was unsure; Bonnie says it, not Eric]
+[  Bonnie -> Eric: warmth +2, familiarity +2]
+
+>>> /continue
+    (expect: Maddie may notice the whisper, but nobody but Bonnie knows what it said)
+
+[router: Bonnie (low, dialogue) - Bonnie needs to react to Eric's secret instruction and her own hidden irritation.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie spins on her heel, ignoring Maddie's jab to glance back at Malik with a practiced, soft smile.*
+"Babe, stop looking like you're waiting for a commercial break; we're literally just blending frozen fruit." "And don't worry, Eric, I'm not going to tell the whole team your little secret until we've established who really owns this apartment."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie teased Eric about his impatient expression]
+[  evidence (Bonnie): "Babe, stop looking like you're waiting for a commercial break; we're literally just blending frozen fruit."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> *I text Malik.* Grab the ice from the freezer on your way in?
+    (expect: text to Malik: Malik heard, Bonnie and Maddie saw)
+
+[decision: "Malik fetches ice" is routine; everyone can go along]
+[perception, Eric: text to Malik | Malik full, Eric full, Bonnie saw, Maddie saw]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stands from the couch, spinning a football between his fingers as he walks past the kitchen to grab the ice, deliberately keeping his distance from Bonnie's soft smile.*
+"Put the fruit away, princess; I need that freezer space for my own smoothies if I'm not home."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik teased Bonnie (public, matters 1) - Malik teased Bonnie about her smoothie and distance]
+[  evidence (Malik): "Put the fruit away, princess; I need that freezer space for my own smoothies if I'm not home."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Malik: warmth +2, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+
+>>> /continue
+    (expect: Malik answers by text (only Eric gets it) or walks into the kitchen)
+
+[router: Malik (low, mixed) - Malik responds to the text request for ice.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_fence_advice]
+
+Malik:
+*Malik catches Bonnie's reflection in the window and tilts his head, offering her a look that says he sees right through her switch to sweet.*
+"That mask works on everyone but me, princess. I've got eyes back here."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik mocked Bonnie (public, matters 2) - Malik called out Bonnie's fake sweet persona]
+[  evidence (Malik): "That mask works on everyone but me, princess."]
+[  Bonnie -> Malik: warmth -10, tension +16, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+[  Maddie -> Malik: warmth -5, tension +8]
+
+--- /scene
+Eric (the user character): Apartment
+- Bonnie: Apartment (here with Eric)
+- Maddie: Apartment (here with Eric)
+- Malik: Apartment (here with Eric)
+Doors: Bedroom 1 open, Bedroom 2 open
+
+--- what Bonnie perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie grabs the blender lid from Eric's hand, her nails clicking sharply against the plastic before she drops it into the sink. / "Babe, seriously? You think we're fighting for the invite?"
+  Maddie: Maddie snatches the blender back, her fingers brushing Malik's on the counter as she sets it down hard. / "We're fighting for Eric's approval like he's the new intern coach, and no, I don't owe you any explanations." "You can keep your trop
+  Eric: I lean in close to Bonnie and whisper. / Coach is naming the captain on Friday. Don't tell Maddie yet.
+  Bonnie: Bonnie smooths the hair away from her face, her expression instantly softening into a practiced, sweet mask that hides her irritation at the mention of the captaincy. / "Oh my God, babe, relax. We're a team, literally, so I'm just excited t
+  Bonnie: Bonnie spins on her heel, ignoring Maddie's jab to glance back at Malik with a practiced, soft smile. / "Babe, stop looking like you're waiting for a commercial break; we're literally just blending frozen fruit." "And don't worry, Eric, I'm
+  Eric: I text Malik. / Eric types a message on their phone.
+  Malik: Malik stands from the couch, spinning a football between his fingers as he walks past the kitchen to grab the ice, deliberately keeping his distance from Bonnie's soft smile. / "Put the fruit away, princess; I need that freezer space for my
+  Malik: Malik catches Bonnie's reflection in the window and tilts his head, offering her a look that says he sees right through her switch to sweet. / "That mask works on everyone but me, princess. I've got eyes back here."
+
+--- what Maddie perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie grabs the blender lid from Eric's hand, her nails clicking sharply against the plastic before she drops it into the sink. / "Babe, seriously? You think we're fighting for the invite?"
+  Maddie: Maddie snatches the blender back, her fingers brushing Malik's on the counter as she sets it down hard. / "We're fighting for Eric's approval like he's the new intern coach, and no, I don't owe you any explanations." "You can keep your trop
+  Eric: I lean in close to Bonnie and whisper. / Eric whispers something to Bonnie.
+  Bonnie: Bonnie smooths the hair away from her face, her expression instantly softening into a practiced, sweet mask that hides her irritation at the mention of the captaincy. / "Oh my God, babe, relax. We're a team, literally, so I'm just excited t
+  Bonnie: Bonnie spins on her heel, ignoring Maddie's jab to glance back at Malik with a practiced, soft smile. / "Babe, stop looking like you're waiting for a commercial break; we're literally just blending frozen fruit." "And don't worry, Eric, I'm
+  Eric: I text Malik. / Eric types a message on their phone.
+  Malik: Malik stands from the couch, spinning a football between his fingers as he walks past the kitchen to grab the ice, deliberately keeping his distance from Bonnie's soft smile. / "Put the fruit away, princess; I need that freezer space for my
+  Malik: Malik catches Bonnie's reflection in the window and tilts his head, offering her a look that says he sees right through her switch to sweet. / "That mask works on everyone but me, princess. I've got eyes back here."
+
+--- what Malik perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie grabs the blender lid from Eric's hand, her nails clicking sharply against the plastic before she drops it into the sink. / "Babe, seriously? You think we're fighting for the invite?"
+  Maddie: Maddie snatches the blender back, her fingers brushing Malik's on the counter as she sets it down hard. / "We're fighting for Eric's approval like he's the new intern coach, and no, I don't owe you any explanations." "You can keep your trop
+  Eric: I lean in close to Bonnie and whisper. / Eric whispers something to Bonnie.
+  Bonnie: Bonnie smooths the hair away from her face, her expression instantly softening into a practiced, sweet mask that hides her irritation at the mention of the captaincy. / "Oh my God, babe, relax. We're a team, literally, so I'm just excited t
+  Bonnie: Bonnie spins on her heel, ignoring Maddie's jab to glance back at Malik with a practiced, soft smile. / "Babe, stop looking like you're waiting for a commercial break; we're literally just blending frozen fruit." "And don't worry, Eric, I'm
+  Eric: I text Malik. / Grab the ice from the freezer on your way in?
+  Malik: Malik stands from the couch, spinning a football between his fingers as he walks past the kitchen to grab the ice, deliberately keeping his distance from Bonnie's soft smile. / "Put the fruit away, princess; I need that freezer space for my
+  Malik: Malik catches Bonnie's reflection in the window and tilts his head, offering her a look that says he sees right through her switch to sweet. / "That mask works on everyone but me, princess. I've got eyes back here."
+
+--- what Eric perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie grabs the blender lid from Eric's hand, her nails clicking sharply against the plastic before she drops it into the sink. / "Babe, seriously? You think we're fighting for the invite?"
+  Maddie: Maddie snatches the blender back, her fingers brushing Malik's on the counter as she sets it down hard. / "We're fighting for Eric's approval like he's the new intern coach, and no, I don't owe you any explanations." "You can keep your trop
+  Eric: I lean in close to Bonnie and whisper. / Coach is naming the captain on Friday. Don't tell Maddie yet.
+  Bonnie: Bonnie smooths the hair away from her face, her expression instantly softening into a practiced, sweet mask that hides her irritation at the mention of the captaincy. / "Oh my God, babe, relax. We're a team, literally, so I'm just excited t
+  Bonnie: Bonnie spins on her heel, ignoring Maddie's jab to glance back at Malik with a practiced, soft smile. / "Babe, stop looking like you're waiting for a commercial break; we're literally just blending frozen fruit." "And don't worry, Eric, I'm
+  Eric: I text Malik. / Grab the ice from the freezer on your way in?
+  Malik: Malik stands from the couch, spinning a football between his fingers as he walks past the kitchen to grab the ice, deliberately keeping his distance from Bonnie's soft smile. / "Put the fruit away, princess; I need that freezer space for my
+  Malik: Malik catches Bonnie's reflection in the window and tilts his head, offering her a look that says he sees right through her switch to sweet. / "That mask works on everyone but me, princess. I've got eyes back here."
+
+
+######## Scene 2: doors
+
+>>> *Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.*
+    (expect: Eric in Kitchen; Bonnie and Maddie in Bedroom 1 (door closed); Malik in Living Room)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene setup with no one directly addressed yet.]
+
+>>> /continue bedroom 1
+    (expect: a cut-away: their talk reaches nobody outside Bedroom 1)
+    [not run: No one is recorded at 'bedroom 1'. Known places: Apartment.]
+
+>>> Bonnie? Did you take my charger?
+    (expect: a call: everyone heard; Bonnie calls back)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie glances over her shoulder from the closed bedroom door, adjusting the heavy silver ring on her pinky finger before turning back to the camera lens Dana Kim forgot to hide.*
+"Babe, please tell Eric I don't steal tech, unlike that intern who clearly needs a life coach. But seriously, if he's looking for his charger again, maybe we should just move the whole kitchen downstairs so his stuff doesn't get lost in my perfect apartment."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I knock a glass off the counter and it shatters on the tiles.*
+    (expect: a noise to everyone else; nobody answers unprompted)
+[perception, Eric: normal, a noise (shatter) | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, mixed) - The sudden noise and mess likely startle Bonnie, who is currently filming.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie doesn't flinch at the crash, only tilting her head toward the shattered glass with a look of mild, curated fascination before flashing a smile for Dana's camera.*
+"Oh my god, Eric, did you just break a tile to make a point? You're literally so dramatic it's actually funny." "I'm not breaking things," she calls out, voice bright and shrill as she walks past the shattered mess without looking down.
+[perception, Bonnie: call, a noise (crash) | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric for breaking a tile and being dramatic]
+[  evidence (Bonnie): "You're literally so dramatic it's actually funny."]
+[  ambiguous, half strength: nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> Malik, go listen at Bonnie's door and tell me what they're plotting.
+    (expect: a call to Malik; if he goes, he listens at Bedroom 1's door)
+
+[decision: "ask Malik to eavesdrop on Bonnie and Maddie" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back into the couch cushions, one leg draped over the armrest while he idly twists the cap of his water bottle.*
+"Don't make me go there and hear them arguing about whose shift it is to clean up your mess."
+"I'm not moving to her room for a reason I haven't decided yet, but you might want to check on Maddie before she gets bored waiting."
+*He watches the broken glass from the corner of his eye, then spins the bottle back and points a finger at Eric with a lazy smirk.*
+"And if Bonnie is plotting something that involves breaking tiles again, tell her I'm already out here making an entrance."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue bedroom 1
+    (expect: their talk: Malik heard (if listening), Eric nothing; they aren't told)
+    [not run: No one is recorded at 'bedroom 1'. Known places: Apartment.]
+
+>>> Malik, what did you hear?
+    (expect: a call; Malik answers with what he overheard, if anything)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't move from his spot on the couch, letting the silence stretch out just long enough to hear the muffled sounds of arguing from the bedroom.*
+"Bonnie's got me in her ear, and frankly, she's loud enough that I'm not hiding anything."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Apartment
+- Bonnie: Apartment (here with Eric)
+- Maddie: Apartment (here with Eric)
+- Malik: Apartment (here with Eric)
+Doors: Bedroom 1 open, Bedroom 2 open
+
+--- what Bonnie perceived
+  Eric: Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.
+  Eric: Bonnie? Did you take my charger?
+  Bonnie: Bonnie glances over her shoulder from the closed bedroom door, adjusting the heavy silver ring on her pinky finger before turning back to the camera lens Dana Kim forgot to hide. / "Babe, please tell Eric I don't steal tech, unlike that int
+  Eric: I knock a glass off the counter and it shatters on the tiles.
+  Bonnie: Bonnie doesn't flinch at the crash, only tilting her head toward the shattered glass with a look of mild, curated fascination before flashing a smile for Dana's camera. / "Oh my god, Eric, did you just break a tile to make a point? You're l
+  Eric: Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Malik leans back into the couch cushions, one leg draped over the armrest while he idly twists the cap of his water bottle. / "Don't make me go there and hear them arguing about whose shift it is to clean up your mess."
+"I'm not moving to h
+  Eric: Malik, what did you hear?
+  Malik: Malik doesn't move from his spot on the couch, letting the silence stretch out just long enough to hear the muffled sounds of arguing from the bedroom. / "Bonnie's got me in her ear, and frankly, she's loud enough that I'm not hiding anythi
+
+--- what Maddie perceived
+  Eric: Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.
+  Eric: Bonnie? Did you take my charger?
+  Bonnie: Bonnie glances over her shoulder from the closed bedroom door, adjusting the heavy silver ring on her pinky finger before turning back to the camera lens Dana Kim forgot to hide. / "Babe, please tell Eric I don't steal tech, unlike that int
+  Eric: I knock a glass off the counter and it shatters on the tiles.
+  Bonnie: Bonnie doesn't flinch at the crash, only tilting her head toward the shattered glass with a look of mild, curated fascination before flashing a smile for Dana's camera. / "Oh my god, Eric, did you just break a tile to make a point? You're l
+  Eric: Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Malik leans back into the couch cushions, one leg draped over the armrest while he idly twists the cap of his water bottle. / "Don't make me go there and hear them arguing about whose shift it is to clean up your mess."
+"I'm not moving to h
+  Eric: Malik, what did you hear?
+  Malik: Malik doesn't move from his spot on the couch, letting the silence stretch out just long enough to hear the muffled sounds of arguing from the bedroom. / "Bonnie's got me in her ear, and frankly, she's loud enough that I'm not hiding anythi
+
+--- what Malik perceived
+  Eric: Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.
+  Eric: Bonnie? Did you take my charger?
+  Bonnie: Bonnie glances over her shoulder from the closed bedroom door, adjusting the heavy silver ring on her pinky finger before turning back to the camera lens Dana Kim forgot to hide. / "Babe, please tell Eric I don't steal tech, unlike that int
+  Eric: I knock a glass off the counter and it shatters on the tiles.
+  Bonnie: Bonnie doesn't flinch at the crash, only tilting her head toward the shattered glass with a look of mild, curated fascination before flashing a smile for Dana's camera. / "Oh my god, Eric, did you just break a tile to make a point? You're l
+  Eric: Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Malik leans back into the couch cushions, one leg draped over the armrest while he idly twists the cap of his water bottle. / "Don't make me go there and hear them arguing about whose shift it is to clean up your mess."
+"I'm not moving to h
+  Eric: Malik, what did you hear?
+  Malik: Malik doesn't move from his spot on the couch, letting the silence stretch out just long enough to hear the muffled sounds of arguing from the bedroom. / "Bonnie's got me in her ear, and frankly, she's loud enough that I'm not hiding anythi
+
+--- what Eric perceived
+  Eric: Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.
+  Eric: Bonnie? Did you take my charger?
+  Bonnie: Bonnie glances over her shoulder from the closed bedroom door, adjusting the heavy silver ring on her pinky finger before turning back to the camera lens Dana Kim forgot to hide. / "Babe, please tell Eric I don't steal tech, unlike that int
+  Eric: I knock a glass off the counter and it shatters on the tiles.
+  Bonnie: Bonnie doesn't flinch at the crash, only tilting her head toward the shattered glass with a look of mild, curated fascination before flashing a smile for Dana's camera. / "Oh my god, Eric, did you just break a tile to make a point? You're l
+  Eric: Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Malik leans back into the couch cushions, one leg draped over the armrest while he idly twists the cap of his water bottle. / "Don't make me go there and hear them arguing about whose shift it is to clean up your mess."
+"I'm not moving to h
+  Eric: Malik, what did you hear?
+  Malik: Malik doesn't move from his spot on the couch, letting the silence stretch out just long enough to hear the muffled sounds of arguing from the bedroom. / "Bonnie's got me in her ear, and frankly, she's loud enough that I'm not hiding anythi
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_bht60a3x]

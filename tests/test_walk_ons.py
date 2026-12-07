@@ -162,7 +162,7 @@ class EngineTests(EngineTestCase):
         # Named again: offered to the router like a side character.
         self.replies = ['"Told you," Jess says.']
         self.say("Jess, what did you mean?", {"next_speaker": "Narrator", "voice": "jess"})
-        router = self.models.router_prompts[-2]     # [-1] came after Jess answered
+        router = self.models.router_prompts[-1]     # one reading per batch
         self.assertIn("- Jess Alvarez (also Jess), the teammate who spoke earlier: A player outside the main cast.", router)
         self.assertIn("JESS ALVAREZ, the teammate who appeared earlier", self.system_prompts[-1])
         self.assertNotIn(HOOKS[1], self.system_prompts[-1])
@@ -173,6 +173,7 @@ class EngineTests(EngineTestCase):
         self.say("Hey, you, the defender.", TEAMMATE_ROUTE)
         self.assertEqual(self.conv._voices(), [])          # just answered
         self.models.route_queue = []
+        self.replies = ['"Coach did," Jess says.']
         self.conv.user_message("*Eric goes back to the defender from earlier.* Who told you?")
         self.assertIn("Jess Alvarez (also Jess), the teammate who spoke earlier",
                       self.models.router_prompts[-1])
@@ -180,6 +181,7 @@ class EngineTests(EngineTestCase):
     def test_router_gets_a_cue_hint(self):
         self.conv.story["settings"]["walk_ons"]["roles"][0]["cues"] = ["defender"]
         self.models.route_queue = []
+        self.replies = ['"Long one," Alex says.']
         self.conv.user_message("*Eric sits by one of the defenders.* Long day?")
         self.assertIn('HINT: the latest message mentions a possible walk-on: teammate (it says "defender")',
                       self.models.router_prompts[-1])
@@ -187,8 +189,9 @@ class EngineTests(EngineTestCase):
         self.replies = ['"Sure," Jess says.']
         self.say("Hey, you, the defender.", TEAMMATE_ROUTE)
         self.models.route_queue = []
+        self.replies = ['"Coach did," Jess says.']
         self.conv.user_message("*Eric goes back to the defender from earlier.* Who told you?")
-        self.assertIn('probably means Jess Alvarez, the teammate who spoke earlier: if so, use "voice": "Jess Alvarez"',
+        self.assertIn('probably means Jess Alvarez, the teammate who spoke earlier: if so, put "Jess Alvarez" in "addressed"',
                       self.models.router_prompts[-1])
 
     def test_cues_outrank_the_routers_role(self):
@@ -249,24 +252,35 @@ class EngineTests(EngineTestCase):
 
 
 class RouterTests(unittest.TestCase):
-    def decide(self, answer, used=()):
+    def decide(self, reading, used=(), message="*Eric turns to the reporter.* Got a minute?", voices=()):
         from turn_router import TurnRouter
 
-        with mock.patch("turn_router.generate_router_response", lambda s, p: json.dumps(answer)):
+        with mock.patch("turn_router.generate_router_response", lambda s, p: json.dumps(reading)):
             return TurnRouter([{"name": "Alex"}]).decide_next_speaker(
                 transcript="", user_character_name="Eric", used_this_batch=list(used),
                 eligible_names=["Alex"], walk_on_roles=[TEAMMATE, REPORTER],
+                latest_user_message=message, voices=list(voices),
             )
 
     def test_walk_on_role(self):
-        result = self.decide({"next_speaker": "Narrator", "walk_on": "Reporter", "walk_on_name": "Lena"})
-        self.assertEqual((result["walk_on"], result["walk_on_name"]), ("student reporter", "Lena"))
+        result = self.decide({"walk_on": "Reporter", "walk_on_name": "Lena"})
+        self.assertEqual((result["next_speaker"], result["walk_on"], result["walk_on_name"]),
+                         ("Narrator", "student reporter", "Lena"))
 
     def test_unknown_role_is_rejected(self):
-        self.assertEqual(self.decide({"next_speaker": "Narrator", "walk_on": "pilot"})["next_speaker"], "END")
+        result = self.decide({"walk_on": "pilot"})
+        self.assertNotEqual(result["next_speaker"], "Narrator")
+
+    def test_walk_on_from_earlier_named_by_the_reading(self):
+        # The cue hint tells the model who "the defender from earlier" is; it
+        # names her in "addressed", and a recent walk-on needs no name check.
+        jess = {"name": "Jess Alvarez", "aliases": ["Jess"], "role": "teammate"}
+        result = self.decide({"addressed": ["Jess Alvarez"]}, voices=[jess],
+                             message="*Eric goes back to the defender from earlier.* Who told you?")
+        self.assertEqual((result["next_speaker"], result.get("voice")), ("Narrator", "Jess Alvarez"))
 
     def test_no_walk_ons_after_the_narrator_spoke(self):
-        result = self.decide({"next_speaker": "Narrator", "walk_on": "teammate"}, used=["Narrator"])
+        result = self.decide({"walk_on": "teammate"}, used=["Narrator"])
         self.assertEqual(result["next_speaker"], "END")
 
 

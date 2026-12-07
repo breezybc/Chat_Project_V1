@@ -1,0 +1,55 @@
+
+=== room-level move (speaker Eric)
+needs_reading: True
+  event {'who': 'I', 'names': ['Eric'], 'kind': 'leave', 'place': '', 'quote': 'walk into the kitchen'} -> who resolves to ['Eric']
+raw: ['{"events": [{"who": "I", "names": ["Eric"], "kind": "leave", "place": null, "quote": "walk into the kitchen"}]}']
+applied: [{'character': 'Eric', 'location': 'Apartment / Kitchen'}]
+
+=== steps out (speaker Eric)
+needs_reading: True
+  event {'who': 'Jordan', 'names': ['Jordan'], 'kind': 'leave', 'place': 'Outside', 'quote': 'Jordan steps outside to take a phone call'} -> who resolves to ['Jordan']
+raw: ['{"events": [{"who": "Jordan", "names": ["Jordan"], "kind": "leave", "place": "Outside", "quote": "Jordan steps outside to take a phone call"}]}']
+applied: [{'character': 'Jordan', 'location': 'Outside'}]
+
+=== AI drags user to parking lot (speaker Alex)
+needs_reading: True
+  event {'who': 'I', 'names': ['Alex'], 'kind': 'leave', 'place': 'Parking Lot', 'quote': 'drag him out to the parking lot'} -> who resolves to ['Alex']
+raw: ['{"events": [{"who": "I", "names": ["Alex"], "kind": "leave", "place": "Parking Lot", "quote": "drag him out to the parking lot"}]}']
+applied: [{'character': 'Alex', 'location': 'Parking Lot'}]
+
+=== heading for the door (speaker Alex)
+needs_reading: True
+  event {'who': 'Alex', 'names': ['Alex'], 'kind': 'leave', 'place': '', 'quote': 'pushes past everyone, heading for the door'} -> who resolves to ['Alex']
+raw: ['{"events": [{"who": "Alex", "names": ["Alex"], "kind": "leave", "place": null, "quote": "pushes past everyone, heading for the door"}]}']
+applied: []
+
+=== own exit, third person (speaker Alex)
+needs_reading: True
+  event {'who': 'Alex', 'names': ['Alex'], 'kind': 'leave', 'place': '', 'quote': 'slips out of the room'} -> who resolves to ['Alex']
+  event {'who': 'Jordan', 'names': ['Jordan'], 'kind': 'unavailable', 'place': '', 'quote': 'while Jordan sleeps'} -> who resolves to ['Jordan']
+raw: ['{"events": [{"who": "Alex", "names": ["Alex"], "kind": "leave", "place": null, "quote": "slips out of the room"}, {"who": "Jordan", "names": ["Jordan"], "kind": "unavailable", "place": null, "quote": "while Jordan sleeps"}]}']
+applied: [{'character': 'Alex', 'location': None}, {'character': 'Jordan', 'participation': 'unavailable'}]
+
+=== Bonnie own exit past sleeping Maddie (speaker Bonnie)
+needs_reading: True
+  event {'who': 'Maddie', 'names': ['Maddie'], 'kind': 'unavailable', 'place': '', 'quote': "Maddie, who's out cold"} -> who resolves to ['Maddie']
+  event {'who': 'I', 'names': ['Bonnie'], 'kind': 'leave', 'place': '', 'quote': 'slip out of the room'} -> who resolves to ['Bonnie']
+raw: ['{"events": [{"who": "Maddie", "names": ["Maddie"], "kind": "unavailable", "place": null, "quote": "Maddie, who\'s out cold"}, {"who": "I", "names": ["Bonnie"], "kind": "leave", "place": null, "quote": "slip out of the room"}]}']
+applied: [{'character': 'Bonnie', 'location': None}, {'character': 'Maddie', 'participation': 'unavailable'}]
+
+=== Bonnie says goodbye and leaves (speaker Bonnie)
+needs_reading: True
+  event {'who': 'I', 'names': ['Bonnie'], 'kind': 'leave', 'place': '', 'quote': 'ease the door shut behind me'} -> who resolves to ['Bonnie']
+raw: ['{"events": [{"who": "I", "names": ["Bonnie"], "kind": "leave", "place": null, "quote": "ease the door shut behind me"}]}']
+applied: [{'character': 'Bonnie', 'location': None}]
+
+=== Bonnie to the lobby (speaker Eric)
+needs_reading: True
+  event {'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'leave', 'place': 'Lobby', 'quote': 'Bonnie heads down to the hotel lobby'} -> who resolves to ['Bonnie']
+raw: ['{"events": [{"who": "Bonnie", "names": ["Bonnie"], "kind": "leave", "place": "Lobby", "quote": "Bonnie heads down to the hotel lobby"}]}']
+applied: [{'character': 'Bonnie', 'location': 'Hotel / Lobby'}, {'character': 'Maddie', 'participation': 'unavailable'}]
+
+=== Saturday header (speaker Eric)
+needs_reading: True
+raw: ['{"events": []}']
+applied: [{'character': 'Eric', 'location': 'Home Opener'}, {'character': 'Bonnie', 'location': 'Home Opener'}, {'character': 'Maddie', 'location': 'Home Opener'}, {'character': 'Priya', 'location': None}, {'character': 'Malik', 'location': None}]

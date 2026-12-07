@@ -1,0 +1,68 @@
+﻿ok    separate narration placement (run 1)
+ok    separate narration placement (run 2)
+ok    separate narration placement (run 3)
+ok    'stayed at home' placement (run 1)
+ok    'stayed at home' placement (run 2)
+ok    'stayed at home' placement (run 3)
+ok    mention in dialogue is not placement (run 1)
+ok    mention in dialogue is not placement (run 2)
+ok    mention in dialogue is not placement (run 3)
+ok    future plan is not travel (run 1)
+ok    future plan is not travel (run 2)
+ok    future plan is not travel (run 3)
+FAIL  room-level move keeps hierarchy (run 1): Eric.location='Apartment / Living Room', want ~'kitchen'
+FAIL  room-level move keeps hierarchy (run 2): Eric.location='Apartment / Living Room', want ~'kitchen'
+FAIL  room-level move keeps hierarchy (run 3): Eric.location='Apartment / Living Room', want ~'kitchen'
+FAIL  character steps out (run 1): Jordan.location=None, want ~'outside'
+FAIL  character steps out (run 2): Jordan.location=None, want ~'outside'
+FAIL  character steps out (run 3): Jordan.location=None, want ~'outside'
+ok    arrival joins the scene (run 1)
+ok    arrival joins the scene (run 2)
+ok    arrival joins the scene (run 3)
+ok    explicit silence (run 1)
+ok    explicit silence (run 2)
+ok    explicit silence (run 3)
+FAIL  AI cannot move the user (run 1): Alex.location=None, want ~'parking'
+FAIL  AI cannot move the user (run 2): Alex.location=None, want ~'parking'
+FAIL  AI cannot move the user (run 3): Alex.location=None, want ~'parking'
+ok    'meanwhile' placement of absent character (run 1)
+ok    'meanwhile' placement of absent character (run 2)
+ok    'meanwhile' placement of absent character (run 3)
+ok    empty chair implies nothing (run 1)
+ok    empty chair implies nothing (run 2)
+ok    empty chair implies nothing (run 3)
+ok    AI narrates another's completed exit (run 1)
+ok    AI narrates another's completed exit (run 2)
+ok    AI narrates another's completed exit (run 3)
+FAIL  heading for the door is not a move (run 1): Alex.location changed to None
+FAIL  heading for the door is not a move (run 2): Alex.location changed to None
+FAIL  heading for the door is not a move (run 3): Alex.location changed to None
+ok    walking to the window is not a move (run 1)
+ok    walking to the window is not a move (run 2)
+ok    walking to the window is not a move (run 3)
+ok    leaving the building is a move (run 1)
+ok    leaving the building is a move (run 2)
+ok    leaving the building is a move (run 3)
+ok    not speaking is not silence (run 1)
+ok    not speaking is not silence (run 2)
+ok    not speaking is not silence (run 3)
+ok    time skip: 'the two of them' come along, the rest are unplaced (run 1)
+ok    time skip: 'the two of them' come along, the rest are unplaced (run 2)
+ok    time skip: 'the two of them' come along, the rest are unplaced (run 3)
+ok    leaving without a destination leaves the scene (run 1)
+ok    leaving without a destination leaves the scene (run 2)
+ok    leaving without a destination leaves the scene (run 3)
+ok    someone unplaced shown in the scene is here (run 1)
+ok    someone unplaced shown in the scene is here (run 2)
+ok    someone unplaced shown in the scene is here (run 3)
+ok    leaving while someone sleeps: unplaced, the sleeper unavailable (run 1)
+ok    leaving while someone sleeps: unplaced, the sleeper unavailable (run 2)
+ok    leaving while someone sleeps: unplaced, the sleeper unavailable (run 3)
+FAIL  a character narrates their own exit (run 1): Jordan.participation='available', want 'unavailable'
+FAIL  a character narrates their own exit (run 2): Jordan.participation='available', want 'unavailable'
+FAIL  a character narrates their own exit (run 3): Jordan.participation='available', want 'unavailable'
+ok    a pronoun after a name (run 1)
+ok    a pronoun after a name (run 2)
+ok    a pronoun after a name (run 3)
+
+51/66 passed

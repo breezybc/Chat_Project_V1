@@ -1,0 +1,1432 @@
+﻿
+>>> [1] *Late afternoon at Cobb Stadium. Eric tapes the GPS sprint leaderboard to the dugout wall: Bonnie and Maddie tied at the top, to the metre.* Leaderboard's up. You two are dead level on sprint distance.
+    [scene events for Eric] [{'who': 'Eric', 'names': ['Eric'], 'kind': 'present', 'place': 'here', 'quote': 'Eric tapes the GPS sprint leaderboard to the dugout wall'}, {'who': 'Bonnie and Maddie', 'names': ['Bonnie', 'Maddie'], 'kind': 'present', 'place': 'here', 'quote': 'Bonnie and Maddie tied at the top'}]
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Cobb Stadium'}, {'character': 'Bonnie', 'location': 'Cobb Stadium'}, {'character': 'Maddie', 'location': 'Cobb Stadium'}, {'character': 'Malik', 'location': 'Cobb Stadium'}]
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric reveals the tied sprint leaderboard, directly impacting Bonnie and Maddie's competition.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Bonnie:
+*Bonnie slides off her stool and struts toward the leaderboard, ignoring the sticky tape residue on the bench.*
+"Dead level? Literally impossible, babe. You count my steps or something?"
+*She taps the screen with a manicured nail, a sweet, dangerous smile spreading across her face.*
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric reveals the tied sprint leaderboard, directly impacting Bonnie and Maddie's competition.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Eric reveals the tied sprint leaderboard, directly impacting Bonnie and Maddie's competition.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Dead level?" (Bonnie); regenerating]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Maddie:
+*Maddie leans against the dugout rail, crossing her arms and watching Bonnie's manicured nail tap that leaderboard like it's a personal insult.*
+"Impossible? You mean 'highly unlikely for someone who just decided to sprint in circles because she heard there was a bet'?"
+*She jerks her chin toward the screen where their names sit side-by-side.*
+"I'll take the points back if you want, but don't expect me to thank you."
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric reveals the tied sprint leaderboard, directly impacting Bonnie and Maddie's competition.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [2] Priya, how does Coach want the tie broken?
+    [scene applied after Eric] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric asks Priya for the official rules on breaking the tie between Bonnie and Maddie.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Narrator as Priya Shah (medium, dialogue) - Priya Shah was spoken to by name.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[echo: Narrator repeated ""I love you both, which is exactly why I'm not picking a side," Priya says, leaning her shoulder against the wet sideline tape with an air of practiced exhaustion." (voice line); regenerating]
+
+[cleanup: Priya Shah: moved 1 unmarked narration sentence out of speech]
+
+[echo: Narrator repeated ""I love you both, which is exactly why I'm not picking a side," Priya says, stepping between them with the weary patience of someone who has referee calls made from birth." (voice line); cut from the reply]
+    [scene events for Narrator] []
+    [scene applied after Narrator] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Narrator (as Priya Shah):
+*The stadium shadows lengthen across the turf, casting long silhouettes of the two rivals still posturing over the data.*
+*Dana's camera crew lowers their boom mics to give the coach some air in the dugout before the final walkthrough.*
+"Coach wants the tie broken by leadership, not speed."
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric asks Priya for the official rules on breaking the tie between Bonnie and Maddie.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [3] *Coach Reyes lines them up for one 60-metre sprint. Maddie gets the better start and crosses half a stride ahead.* Maddie by a hair. Bonnie, that's still your best time this month.
+    [scene: no cue words in Eric's narration, no model call]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Coach's result creates a new competitive dynamic between the rivals.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Coach's result creates a new competitive dynamic between the rivals.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Bonnie:
+"Top speed is cute, obviously."
+*Bonnie slides her tablet out of Eric's hand, her manicured nails grazing his wrist before she tucks it away with a dismissive flick.*
+"But leadership? Babe, try telling that to the scouts when you're tripping over your own shadow."
+*She glances at Maddie, who hasn't budged an inch, and offers a tight, glittering smile that doesn't reach her eyes.*
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Coach's result creates a new competitive dynamic between the rivals.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Coach's result creates a new competitive dynamic between the rivals.]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Maddie:
+"Maldon? You're telling me Coach wants us to argue about leadership while Dana's lens bounces off my forehead?"
+*Maddie steps closer, invading Bonnie's space until they're nearly touching, her grin sharp enough to cut glass.*
+"Lead by example, Roberts."
+*She grabs Eric's wrist with a grip that's firm but not mean, using his arm as a prop to pivot away from Bonnie.*
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Coach's result creates a new competitive dynamic between the rivals.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie beat_fairly Eric (public, matters 1) - Maddie beat Eric in the 60-metre sprint]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [4] /continue
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'mixed', 'reason': "Bonnie and Maddie must react to the physical confrontation and Coach's leadership test.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, mixed) - Bonnie and Maddie must react to the physical confrontation and Coach's leadership test.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Bonnie:
+*Bonnie doesn't pull her arm back when Maddie pivots; instead, she steps forward to close the gap, forcing them both into the camera's frame.*
+"Lead by example? Babe, I'm currently bleeding on turf you haven't even touched yet."
+*She flashes a smile that looks like it belongs in a billboard.*
+"If Dana thinks we're arguing about leadership, tell her I just scored a hat trick while you were counting your steps."
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'mixed', 'reason': "Bonnie and Maddie must react to the physical confrontation and Coach's leadership test.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, mixed) - Bonnie and Maddie must react to the physical confrontation and Coach's leadership test.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Maddie:
+*Maddie rolls her wrist, ignoring the way Bonnie's comment hangs in the humid air.*
+"A hat trick? Nice work keeping your feet on the ground while I was actually chasing the ball."
+*She shrugs out of her hoodie and pulls Priya into the frame, steering them both toward the shade of the equipment shed where the cameras can't reach.*
+"Priya, do you want to help me check if the water bottles are still cold?"
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'mixed', 'reason': "Bonnie and Maddie must react to the physical confrontation and Coach's leadership test.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie claimed she scored a hat trick while Maddie counted steps]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie mocked Bonnie for keeping her feet on the ground]
+[  Maddie -> Bonnie: warmth +3, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+>>> [5] Bonnie, want a rematch tomorrow, same distance?
+
+[decision: "rematch between Eric and Bonnie" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie directly if she wants a rematch, challenging her competitive stance.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Cobb Stadium'/available; Maddie='Cobb Stadium'/available; Malik='Cobb Stadium'/available; Eric='Cobb Stadium'/available
+
+Bonnie:
+*Bonnie snatches her wrist free from Maddie's grip, straightening her jersey with a sharp tug that sounds like tearing paper.*
+"Rematch? Oh my God, you're literally offering a rematch for a sprint while your foot is still in the mud from this morning."
+*She leans in, forcing her face into Maddie's personal space so close she can smell the grass and mint gum on the striker's breath.*
+"If you want points back, go find Coach and tell her that 'leadership' looks better when it's wearing lipstick, babe."
+    [router eligible=['Bonnie', 'Maddie', 'Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie directly if she wants a rematch, challenging her competitive stance.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie mocked Maddie for being in the mud]
+[  Maddie -> Bonnie: warmth +3, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[memory (fact, importance 3): Coach Reyes decided the tie between Bonnie and Maddie would be broken by leadership rather than speed. - known by Eric, Bonnie, Maddie]
+
+[memory (event, importance 2): Maddie beat Bonnie in a 60-metre sprint by a small margin. - known by Eric, Bonnie, Maddie]
+
+[memory (event, importance 2): Bonnie offered Maddie a rematch for the sprint tomorrow at the same distance. - known by Eric, Bonnie, Maddie]
+
+>>> [6] *Friday, the small-sided game. Coach puts Bonnie and Maddie on one team against the starting back line and grades them as a pair.* Coach is grading you two together today. Same team, same score.
+
+[decision: "Coach assigns Bonnie and Maddie to the same team for a graded game" is routine; everyone can go along]
+    [scene events for Eric] []
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Small-Sided Game'}, {'character': 'Bonnie', 'location': 'Small-Sided Game'}, {'character': 'Maddie', 'location': 'Small-Sided Game'}, {'character': 'Malik', 'location': None}]
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Coach announces a new team dynamic that directly impacts their competition for the camp invite.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 5 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Bonnie:
+*Bonnie intercepts Maddie's run, sliding a foot across the grass to block a pass without looking like she's trying.*
+"You think blocking your own teammate counts as leadership? That's just bad math, babe."
+*She watches the ball go wide of her target, then taps her own right ankle with the heel of her boot, wincing only for a split second before laughing it off.*
+"My foot is fine."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Coach announces a new team dynamic that directly impacts their competition for the camp invite.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Maddie:
+*Maddie jogs over to the sideline, dodging a loose ball with a heel-kick that sends it skittering toward the grass.*
+"Bad math? Maybe. But you forgot the one thing that actually matters when Coach grades us: who keeps the team from getting benched for arguing."
+*She checks her watch, ignoring the way Bonnie's foot twitches in pain.*
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Coach announces a new team dynamic that directly impacts their competition for the camp invite.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Bonnie blocked a pass to Maddie during the game]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie joked that Bonnie's blocking was bad math]
+[  Maddie -> Bonnie: warmth +5, respect +4, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: warmth +5, respect +4, familiarity +2, warmth +3, familiarity +2]
+
+>>> [7] Idea: Bonnie overlaps on the left and Maddie plays her in early. They won't expect you to combine.
+
+[decision: "suggest a specific tactical play for the game" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric suggests a tactical play for the game against Bonnie and Maddie.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Bonnie:
+*Bonnie ignores the GPS data scrolling on Eric's tablet, focusing instead on the open space near the left touchline.*
+"Overlaps? Cute plan, but do I look like a ghost to you?"
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric suggests a tactical play for the game against Bonnie and Maddie.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Eric suggests a tactical play for the game against Bonnie and Maddie.]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Maddie:
+*Maddie spots the left channel opening up and cuts hard across Bonnie's path, shoulder checking without looking like she's trying.*
+"Ghost or not, you're wide open."
+"Don't tell me to overlap when you can't track your own shadow."
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie told Bonnie she couldn't track her own shadow]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie mocked Maddie for calling her wide open]
+[  Bonnie -> Maddie: warmth +3, familiarity +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, warmth +3, familiarity +2]
+
+>>> [8] Come on, try it once. If it doesn't work, I'll stop suggesting plays.
+
+[decision: "Bonnie and Maddie attempt Eric's suggested play overlap" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie to try a specific tactical play one last time.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Overlaps?" (Bonnie); regenerating]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Bonnie:
+*Bonnie spins on her heel, forcing Eric to watch her pivot before she cuts toward the open space, her ankle hidden beneath the turf.*
+"Don't give me your spreadsheet eyes, babe. Just get out of my way."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie to try a specific tactical play one last time.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [9] *On the next attack Maddie slips the ball inside the full-back and Bonnie scores off the overlap.* That's the move. You two just split the whole back line.
+    [scene events for Eric] []
+    [scene applied after Eric] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'mixed', 'reason': 'Eric praises their successful combined play after a specific game moment.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, mixed) - Bonnie answers for the group spoken to.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Bonnie:
+*Bonnie checks her reflection in the dugout glass, smoothing a stray hair before flashing a perfect smile for the lens.*
+"Coach likes us playing together? That's cute."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'mixed', 'reason': 'Eric praises their successful combined play after a specific game moment.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, mixed) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Maddie:
+Maddie stops dead, letting the silence stretch until Bonnie's grin looks like it's cracking under the humidity.
+*She shrugs her shoulders back into place, hiding the fact that the move actually worked.*
+"Cute?"
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Maddie slipped the ball to Bonnie who scored]
+
+[relationship event: Eric praised Bonnie (public, matters 1) - Eric praised Bonnie and Maddie for splitting the back line]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie mocked Bonnie's dismissive comment about their teamwork]
+[  Maddie -> Bonnie: warmth +5, respect +4, familiarity +1]
+[  Bonnie -> Maddie: warmth +5, respect +4, familiarity +1, warmth -10, tension +16]
+[  Bonnie -> Eric: warmth +6, respect +3, familiarity +2]
+
+>>> [10] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Maddie reacts to Bonnie's dismissive comment about their successful play.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Maddie reacts to Bonnie's dismissive comment about their successful play.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Bonnie:
+*Bonnie catches Maddie's eye, her smile tightening just enough to look like a challenge while she adjusts the armband on her other arm.*
+"Cute? Or do you mean 'tactically unsound'?"
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': [], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Maddie reacts to Bonnie's dismissive comment about their successful play.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Maddie reacts to Bonnie's dismissive comment about their successful play.]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Maddie:
+*Maddie lets the silence hang, watching Bonnie's perfect posture wobble just enough to suggest she knows her left foot is lying.*
+"Tactically unsound? Yeah, but I didn't expect you to look good doing it."
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie teased Bonnie for looking good while lying about her foot]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie challenged Maddie's compliment on the play]
+[  Bonnie -> Maddie: warmth +3]
+[  Maddie -> Bonnie: warmth +3]
+
+[memory (fact, importance 3): Bonnie's ankle is injured and she is hiding the pain. - known by Bonnie]
+
+[memory (event, importance 3): Bonnie scored a goal using Eric's suggested overlap play. - known by Bonnie, Maddie, Eric]
+
+>>> [11] Priya, what did Coach write on the sheet?
+    [scene applied after Eric] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Eric asks Priya directly about the coach's notes on the sheet.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Narrator as Priya Shah (low, dialogue) - Priya Shah was spoken to by name.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+    [scene events for Narrator] []
+    [scene applied after Narrator] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Narrator (as Priya Shah):
+*The humid air crackles with static after Bonnie's goal, and Dana's camera light catches the dust kicking up from Maddie's slide tackle. Coach Reyes walks off the sideline without looking at the scoreboard, just shaking her head as she signals for the teams to reset.*
+"Short version? We run that overlap play again, or you both report to the training room early."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Eric asks Priya directly about the coach's notes on the sheet.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [12] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Eric asks Priya for the coach's written instruction regarding the team reset.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: "Babe, you're literally asking me to confess I'm limping before the cameras stop rolling.""; regenerating]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+    [scene events for Bonnie] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'present', 'place': 'here', 'quote': 'Bonnie tugs her jersey back over a wince and spins toward the training room'}]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Small-Sided Game'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Small-Sided Game'/available
+
+Bonnie:
+*Bonnie tugs her jersey back over a wince and spins toward the training room where Sam Ortiz stands waiting.*
+"Report early? Obviously," she says, tossing her tablet into her bag without looking at Eric.
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Eric asks Priya for the coach's written instruction regarding the team reset.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [13] *After practice, the training room. Bonnie is on the table, alone with Eric, untying her right boot slowly.* You were favoring your right side out there. Want me to take a look?
+
+[decision: "Eric offers to examine Bonnie's injured foot" is routine; everyone can go along]
+    [scene events for Eric] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'present', 'place': 'here', 'quote': 'Bonnie is on the table, alone with Eric'}]
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Training Room'}, {'character': 'Bonnie', 'location': 'Training Room'}]
+    [scene now] Bonnie='Training Room'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Training Room'/available
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Bonnie must decide whether to hide her injury or accept help while protecting her rival.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 10 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Training Room'/available
+
+Bonnie:
+*Bonnie finishes untying her boot and immediately pulls a fresh roll of athletic tape from her kit bag, wrapping her right ankle with practiced, clinical precision while keeping her face turned toward the window to hide the way her breath hitches.*
+"Take a look? Like, seriously? Babe, my foot is just... textured," she says, her voice dropping an octave to sound smoother than usual.
+*She tucks the empty tape roll into a pocket and leans back on her elbows, forcing herself to look relaxed despite the trembling in her legs.*
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Bonnie must decide whether to hide her injury or accept help while protecting her rival.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Coach Reyes told Priya and Maddie to report to the training room early. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 3): Bonnie decided to report to the training room early despite her injury. - known by Bonnie, Eric]
+
+>>> [14] Okay. Then promise me you'll ice it tonight, at least.
+
+[decision: "Bonnie promises to ice her ankle" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Training Room'/available
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie to promise she will ice her injured ankle tonight.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 11 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Small-Sided Game'/available; Malik=None/available; Eric='Training Room'/available
+
+Bonnie:
+*Bonnie finishes wrapping her ankle with a smooth, practiced motion that hides the way her hand trembles slightly under the stress of the tape.*
+"Textured? Thanks for the compliment, Eric. My foot is basically wearing a new pair of heels today."
+*She sits up straighter, forcing her spine into a line that says 'I am fine' while her legs feel like jelly.*
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie to promise she will ice her injured ankle tonight.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (private, matters 1) - Bonnie mocked Eric's concern about her foot]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [15] *Maddie walks in for a band and stops when she sees Bonnie on the table.* Hey, Maddie. Grab whatever you need, we're almost done.
+
+[decision: "Maddie is asked to grab supplies while Eric finishes with Bonnie" is routine; everyone can go along]
+    [scene events for Eric] [{'who': 'Maddie', 'names': ['Maddie'], 'kind': 'arrive', 'place': 'Training Room', 'quote': 'Maddie walks in for a band'}]
+    [scene applied after Eric] [{'character': 'Maddie', 'location': 'Training Room'}]
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik=None/available; Eric='Training Room'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Maddie'], 'concerned': ['Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Eric invites Maddie to help finish taping Bonnie's ankle.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik=None/available; Eric='Training Room'/available
+
+Maddie:
+*Maddie steps forward to block Eric's line of sight to Bonnie, her hoodie sleeves rolled up to the elbows.*
+"Ice or no ice, if you're writing up my foot again, I'm charging you for the ink."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Maddie'], 'concerned': ['Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Eric invites Maddie to help finish taping Bonnie's ankle.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [16] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Maddie'], 'concerned': ['Maddie', 'Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Maddie responds to Eric's request while Bonnie watches the interaction.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's request while Bonnie watches the interaction.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik=None/available; Eric='Training Room'/available
+
+Maddie:
+*Maddie slides her hands onto the cold surface of the treatment table, blocking Eric's view of the tape job with her forearms like she's guarding a precious artifact.*
+"Don't worry about the ink, intern. Just make sure your GPS isn't recording my 'textured' ankle for Coach's report card."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Maddie'], 'concerned': ['Maddie', 'Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Maddie responds to Eric's request while Bonnie watches the interaction.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Maddie responds to Eric's request while Bonnie watches the interaction.]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik=None/available; Eric='Training Room'/available
+
+Bonnie:
+*Bonnie pushes off the table with a sharp, deliberate hop that sends her boots scuffing against the floor before she pivots to face Maddie.*
+"Don't worry about the GPS recording your 'textured' ankle, babe. I'm sure Sam has more interesting things to document than my personal foot model."
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [17] *Outside, by the parking lot fence. Malik is pocketing his phone as Eric comes out with the ice buckets.* Hey Malik. Long call?
+    [scene events for Eric] [{'who': 'Malik', 'names': ['Malik'], 'kind': 'present', 'place': 'here', 'quote': 'Malik is pocketing his phone'}, {'who': 'Eric', 'names': ['Eric'], 'kind': 'arrive', 'place': 'Outside', 'quote': 'as Eric comes out'}]
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Outside'}, {'character': 'Malik', 'location': 'Outside'}]
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik='Outside'/available; Eric='Outside'/available
+    [router eligible=['Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Malik'], 'concerned': ['Malik'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Malik about his phone call while standing outside.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 13 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+    [scene events for Malik] []
+    [scene applied after Malik] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik='Outside'/available; Eric='Outside'/available
+
+Malik:
+*Malik pockets his phone and leans against the cool concrete of the fence, spinning his house keys until they catch the floodlights.*
+"Long call? Nah, just making sure I remember to text you later so you know where your car is."
+    [router eligible=['Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Malik'], 'concerned': ['Malik'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Malik about his phone call while standing outside.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Bonnie promised Eric she would ice her ankle tonight. - known by Bonnie, Maddie, Eric]
+
+>>> [18] You watch their film. Are Bonnie and Maddie better together or apart?
+
+[decision: "ask for opinion on whether Bonnie and Maddie should be paired together or kept apart" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik='Outside'/available; Eric='Outside'/available
+    [router eligible=['Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['you'], 'concerned': ['Malik'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Malik for his opinion on the team dynamic.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Malik (low, dialogue) - Eric asks Malik for his opinion on the team dynamic.]
+
+[Turn 14 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+    [scene events for Malik] []
+    [scene applied after Malik] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik='Outside'/available; Eric='Outside'/available
+
+Malik:
+*Malik stops spinning his keys, watching the intern's tired stance over the fence.*
+"Better together? Man, I've seen enough tape to know they're only better when one of them decides to stop playing for an audience."
+    [router eligible=['Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['you'], 'concerned': ['Malik'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Malik for his opinion on the team dynamic.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [19] /continue
+    [router eligible=['Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['you'], 'concerned': ['Malik'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Malik responds to Eric's question about Bonnie and Maddie while standing outside.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Malik (low, dialogue) - Malik responds to Eric's question about Bonnie and Maddie while standing outside.]
+
+[Turn 14 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+    [scene events for Malik] []
+    [scene applied after Malik] []
+    [scene now] Bonnie='Training Room'/available; Maddie='Training Room'/available; Malik='Outside'/available; Eric='Outside'/available
+
+Malik:
+*Malik lets the keys click together, the sound sharp against the quiet parking lot.*
+"Audience? Man, they look good enough to feed each other without me being in the room."
+    [router eligible=['Malik'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['you'], 'concerned': ['Malik'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Malik responds to Eric's question about Bonnie and Maddie while standing outside.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [20] *Saturday, the home opener. Bonnie wears the captain's armband for the first half; at the break Miami is up 1-0 and she has to hand it to Maddie in front of the Breakaway cameras.* Armband swap. Bonnie, your half, your lead.
+
+[decision #1: "Eric instructs Bonnie to swap her captain's armband with Maddie at halftime" (significant) | Bonnie: firmly refuse (high) - Publicly yielding leadership to Maddie threatens her goal of being seen as the superior talent and risks Coach favoring Maddie.]
+    [scene events for Eric] []
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Home Opener'}, {'character': 'Bonnie', 'location': 'Home Opener'}, {'character': 'Maddie', 'location': 'Home Opener'}, {'character': 'Malik', 'location': None}]
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Bonnie must respond to the public demand to swap armbands while hiding her injury.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 15 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie keeps her hands clasped behind her back, her posture rigid and unyielding despite the roar of the home crowd.*
+"Swap? Don't make me laugh, babe. The captain's armband isn't some rental you hand off at the water cooler; it belongs to the person who leads from the front."
+*She glances toward the camera crew, her expression shifting instantly into a practiced, radiant smile for the lens while she subtly steers her body away from Maddie.*
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Bonnie must respond to the public demand to swap armbands while hiding her injury.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie rejected Maddie (public, matters 2) - Bonnie refused to swap the captain's armband with Maddie]
+[  Maddie -> Bonnie: warmth -12, tension +12]
+
+[memory (fact, importance 2): Malik told Eric Bonnie and Maddie are only better together when one stops playing for an audience. - known by Malik, Eric]
+
+>>> [21] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Bonnie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'mixed', 'reason': 'Bonnie must react to the armband swap command while Maddie watches for her opportunity.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, mixed) - Bonnie must react to the armband swap command while Maddie watches for her opportunity.]
+
+[Turn 15 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[echo: Bonnie repeated ""Don't make me laugh, babe." (Bonnie); "The captain's armband isn't some rental you hand off at the water cooler; it belongs to the person who leads from the front."" (Bonnie); regenerating]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie doesn't move when the whistle blows; she stands with her chin up, letting the roar of the home crowd wash over her like it's meant to be.*
+"You think handing that armband over makes me look weak? Babe, please. I'm literally leading the team right now while you're just holding a piece of fabric."
+*She glances toward the camera crew, her smile sharp and perfectly timed for the lens.*
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Bonnie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'mixed', 'reason': 'Bonnie must react to the armband swap command while Maddie watches for her opportunity.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, mixed) - Bonnie must react to the armband swap command while Maddie watches for her opportunity.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Maddie:
+*Maddie doesn't flinch when Bonnie stares down the camera lens, her chin lifting just enough to mirror the captain's rigidity.*
+"Leading from the front? Or are you just pretending you're not holding the armband with two hands while I'm holding it with one?"
+*She leans into the crowd noise, letting the roar wash over them like a shield.*
+"If you're so worried about looking weak, maybe save the act for the commercial break."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'action', 'addressed': ['Bonnie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'mixed', 'reason': 'Bonnie must react to the armband swap command while Maddie watches for her opportunity.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie for holding the armband with two hands]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie for pretending not to hold the armband]
+[  Maddie -> Bonnie: warmth -5, tension +8]
+[  Bonnie -> Maddie: warmth -5, tension +8]
+
+>>> [22] *Second half. Maddie wins the ball back in midfield and puts Bonnie through for the second goal. Miami wins 2-0.* That's two halves, one assist each way. Who's doing the post-game interview?
+
+[decision: "Eric asks who will do the post-game interview" is routine; everyone can go along]
+    [scene: no cue words in Eric's narration, no model call]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks who will handle the post-game interview after their joint success.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 16 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie brushes past Eric toward the locker room tunnel, her shoulder bumping his tablet just enough to knock it off balance.*
+"Don't be reading the script before the cameras cut, babe. I'm literally still holding the armband until they ask me to put it down."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks who will handle the post-game interview after their joint success.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+    [scene events for Maddie] [{'who': 'Maddie', 'names': ['Maddie'], 'kind': 'present', 'place': 'here', 'quote': "Maddie watches Bonnie clutch that fabric like it's going to dissolve, then steps into her own space with the armband loose and ready for the second half"}]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Maddie:
+*Maddie watches Bonnie clutch that fabric like it's going to dissolve, then steps into her own space with the armband loose and ready for the second half.*
+"You're holding onto a piece of cloth while everyone else's trying to play? That's not leadership, that's hoarding."
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teamed_up Bonnie (public, matters 1) - Maddie passed to Bonnie who scored a goal]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie called Bonnie's grip on the armband hoarding]
+
+[relationship event: Bonnie rejected Eric (public, matters 1) - Bonnie shoved Eric aside to avoid the interview]
+[  Bonnie -> Maddie: warmth +5, respect +4, warmth -10, tension +16]
+[  Maddie -> Bonnie: warmth +5, respect +4]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [23] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks who will handle the post-game interview after their joint goal.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Eric asks who will handle the post-game interview after their joint goal.]
+
+[Turn 16 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""You're holding onto a piece of cloth while everyone else's trying to play?" (Maddie); "That's not leadership, that's hoarding."" (Maddie); regenerating]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie straightens her jacket, refusing to let the half-time whistle make her stumble.*
+"Hoarding? Babe, I'm just making sure the scouts know who the captain actually is."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks who will handle the post-game interview after their joint goal.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Eric asks who will handle the post-game interview after their joint goal.]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Maddie:
+*Maddie snags the loose armband before it can slide off her shoulder, tucking it into her hoodie pocket like she's stealing a trophy.*
+"You think scouts care about who holds the fabric while we're still on the pitch? They care if you don't trip over your own ego in the 89th minute."
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie for hoarding the armband]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie about scouts caring about ego]
+[  Bonnie -> Maddie: warmth -5, tension +8]
+[  Maddie -> Bonnie: warmth +3]
+
+>>> [24] *In the tunnel, Dana Kim holds up her phone: FSU's captain on a podcast, saying Miami's midfield "eats itself" and naming them both.* You two should hear what FSU's captain said about you.
+
+[decision: "Eric suggests Bonnie and Maddie listen to a podcast where an opponent insults them" is routine; everyone can go along]
+    [scene events for Eric] []
+    [scene applied after Eric] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric shares damaging podcast news about the two rivals, forcing them to react.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 17 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie leans against the tunnel wall, her heel digging into the concrete as she watches Eric hold up Dana's phone.*
+"Let them talk about 'eating,' babe? They don't know I just made them look good."
+*She crosses her arms over her chest, protecting the spot where the armband used to sit.*
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric shares damaging podcast news about the two rivals, forcing them to react.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Eric shares damaging podcast news about the two rivals, forcing them to react.]
+
+[example for Maddie: maddie_retest_deal]
+
+[Maddie described your reaction: "Maddie steps right into the gap between Eric and the tunnel wall, her elbow brushing his shoulder hard enough to make him feel the point of impact."; regenerating]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Maddie:
+*Maddie doesn't let Eric finish his sentence about the podcast, instead she leans forward to peer over the tunnel wall and squint at the phone screen where Dana Kim holds it.*
+"Eat themselves? Cute way to describe us, Dana. Save that for the highlight reel; we're busy here."
+*She snatches the tablet out of Eric's grip and taps a button to silence the podcast before shoving it into her hoodie pocket.*
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric shares damaging podcast news about the two rivals, forcing them to react.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (event, importance 3): Bonnie handed the captain's armband to Maddie at halftime during the home opener. - known by Bonnie, Maddie, Eric]
+
+[memory (event, importance 2): Maddie put the captain's armband into her hoodie pocket after halftime. - known by Bonnie, Maddie, Eric]
+
+[memory (event, importance 2): Miami won the home opener 2-0 with one goal from each player. - known by Bonnie, Maddie, Eric]
+
+[memory (event, importance 3): Dana Kim showed a podcast where FSU's captain claimed Miami's midfield eats itself. - known by Bonnie, Maddie, Eric]
+
+[memory (event, importance 2): Maddie silenced the podcast and shoved it into her hoodie pocket. - known by Bonnie, Maddie, Eric]
+
+>>> [25] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric shares damaging podcast news about the team's midfield dynamic.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Eric shares damaging podcast news about the team's midfield dynamic.]
+
+[Turn 17 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Eat themselves?" (Maddie); regenerating]
+    [scene events for Bonnie] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'leave', 'place': '', 'quote': 'She turns on her heel, her heel clicking sharply against the concrete as she walks away from the locker room entrance, leaving the podcast and the tension behind.'}]
+    [scene applied after Bonnie] [{'character': 'Bonnie', 'location': None}]
+    [scene now] Bonnie=None/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie doesn't blink when Maddie shoves the phone back, her eyes flicking toward the dark tunnel to check for any shadows that might be watching.*
+"Silence it? Cute move, Dana. Save that energy for the interview where I explain why my 'eating' was actually a tactical masterclass."
+*She turns on her heel, her heel clicking sharply against the concrete as she walks away from the locker room entrance, leaving the podcast and the tension behind.*
+    [router eligible=['Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric shares damaging podcast news about the team's midfield dynamic.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Eric shares damaging podcast news about the team's midfield dynamic.]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie=None/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Maddie:
+*Maddie doesn't wait for Bonnie to walk away; she grabs the back of her hoodie and tugs Maddie backward until her shoulder slams against the tunnel wall.*
+"You didn't silence that because you care about us, you silenced it because Dana's camera is pointing right at the spot where I'm trying not to look like a traitor."
+*She glances past Bonnie's stiff posture, noticing how the captain's chin is still set high for the lens even as she steps around them.*
+"I didn't shove it in my pocket. I shoved the whole idea of 'us eating ourselves' down their throats before they could turn that podcast into a docuseries episode where we look like a dysfunctional couple arguing over who owns the car."
+    [router eligible=['Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric shares damaging podcast news about the team's midfield dynamic.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie accused Bonnie of silencing the podcast for selfish reasons]
+[  Bonnie -> Maddie: warmth -5, tension +8]
+
+>>> [26] Maddie, what do you want to say back to her? On the pitch, I mean.
+
+[decision: "Eric asks Maddie how she wants to respond to Bonnie on the pitch" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie=None/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+    [router eligible=['Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Maddie'], 'concerned': ['Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric asks Maddie for her specific response to Bonnie's behavior on the pitch.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 18 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] [{'who': 'Maddie', 'names': ['Maddie'], 'kind': 'present', 'place': 'here', 'quote': 'Maddie shoves her hands into the hoodie pockets to hide them, leaning on one hip like she owns the tunnel wall'}]
+    [scene applied after Maddie] []
+    [scene now] Bonnie=None/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Maddie:
+*Maddie shoves her hands into the hoodie pockets to hide them, leaning on one hip like she owns the tunnel wall.*
+"Say it back: 'We don't eat each other.' We feast."
+*She pushes past Eric's shoulder toward the bright stadium lights.*
+"If you're going to keep recording my GPS data until November, at least make sure the algorithm doesn't flag me for 'excessive emotional volatility'."
+    [router eligible=['Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Maddie'], 'concerned': ['Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': "Eric asks Maddie for her specific response to Bonnie's behavior on the pitch.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [27] Bonnie, same question.
+
+[decision: "ask Bonnie what she wants to say back to Maddie on the pitch" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie=None/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+    [router eligible=['Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie the same question again, prompting her to respond.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 19 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'present', 'place': 'here', 'quote': "Bonnie adjusts her jacket until it sits perfectly straight, treating Eric's question like background noise while she checks her reflection in the tunnel glass"}]
+    [scene applied after Bonnie] [{'character': 'Bonnie', 'location': 'Home Opener'}]
+    [scene now] Bonnie='Home Opener'/available; Maddie='Home Opener'/available; Malik=None/available; Eric='Home Opener'/available
+
+Bonnie:
+*Bonnie adjusts her jacket until it sits perfectly straight, treating Eric's question like background noise while she checks her reflection in the tunnel glass.*
+"On the pitch? Obviously I want to win, babe."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Bonnie the same question again, prompting her to respond.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [28] *Monday, the Volta shoot. The brand wants a joint skills video and will only use takes where both of them land the trick: a give-and-go into a crossbar hit.* Volta needs both of you to land it in the same take.
+
+[decision: "Eric proposes a joint Volta skills video shoot requiring both characters to land a specific trick together" is routine; everyone can go along]
+    [scene events for Eric] []
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Volta shoot'}, {'character': 'Bonnie', 'location': 'Volta shoot'}, {'character': 'Maddie', 'location': 'Volta shoot'}]
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric announces a new Volta shoot requirement that forces Bonnie and Maddie to cooperate perfectly.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 20 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Bonnie:
+*Bonnie wipes a stray speck of dust from her knee, watching Maddie fumble with the Voltas like she's handling live ammunition.*
+"Don't sweat it, babe. If we don't sync on this trick, I'm just going to go solo and let you watch me take all the glory." "Oh, please."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric announces a new Volta shoot requirement that forces Bonnie and Maddie to cooperate perfectly.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (medium, dialogue) - Eric announces a new Volta shoot requirement that forces Bonnie and Maddie to cooperate perfectly.]
+
+[example for Maddie: maddie_retest_deal]
+    [scene events for Maddie] [{'who': 'Maddie', 'names': ['Maddie'], 'kind': 'present', 'place': 'here', 'quote': 'Maddie kicks a stray water bottle across the polished gym floor'}, {'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'present', 'place': 'here', 'quote': 'blocking Bonnie from leaving the mat alone'}]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Maddie:
+*Maddie kicks a stray water bottle across the polished gym floor, watching it skid toward the far wall instead of stopping at her feet.*
+"Go solo? Honey, that's a one-woman show where the lighting is terrible and the choreography makes no sense."
+*She steps into Eric's personal space to block Bonnie from leaving the mat alone.*
+"If we don't sync, you're buying me lunch again, or I'm telling Priya you still haven't returned her notes."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'news', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'medium', 'focus': 'dialogue', 'reason': 'Eric announces a new Volta shoot requirement that forces Bonnie and Maddie to cooperate perfectly.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie fumbling the Voltas]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie mocked Bonnie's idea of going solo]
+[  Maddie -> Bonnie: warmth +3]
+[  Bonnie -> Maddie: warmth +3]
+
+[memory (fact, importance 2): Maddie told Eric she wants him to record her GPS data until November. - known by Maddie, Eric]
+
+[memory (fact, importance 2): Bonnie told Eric she wants to win on the pitch. - known by Bonnie, Eric]
+
+>>> [29] *Take seven. Bonnie's pass is perfect and Maddie hits the bar.* That's the one. Do it once more for safety?
+
+[decision: "repeat the trick take for safety" is routine; everyone can go along]
+
+[decision #1: Bonnie has softened with time]
+    [scene events for Eric] []
+    [scene applied after Eric] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks the pair to repeat a successful trick for safety.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 21 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Don't sweat it, babe." (Bonnie); "If we don't sync on this trick, I'm just going to go solo and let you watch me take all the glory."" (Bonnie); regenerating]
+
+[echo: Bonnie repeated ""Go solo?" (Maddie); cut from the reply]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Bonnie:
+*Bonnie rolls her eyes and kicks a stray water bottle toward Maddie with precise, practiced motion.*
+"Honey, that's a one-woman show where I look like a flight attendant in cleats."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks the pair to repeat a successful trick for safety.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Eric asks the pair to repeat a successful trick for safety.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Go solo?" (Maddie); "Honey, that's a one-woman show where the lighting is terrible and the choreography makes no sense."" (Maddie); regenerating]
+
+[echo: Maddie repeated ""Go solo?" (Maddie); "Honey, that's a one-woman show where the lighting is terrible and the choreography makes no sense."" (Maddie); cut from the reply]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Maddie:
+*Maddie kicks a stray water bottle across the polished gym floor, watching it skid toward the far wall instead of stopping at her feet.*
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Bonnie passed to Maddie who hit the bar]
+[  Maddie -> Bonnie: warmth +5, respect +4]
+[  Bonnie -> Maddie: warmth +5, respect +4]
+
+>>> [30] /continue
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks if they should repeat the successful trick for safety.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Eric asks if they should repeat the successful trick for safety.]
+
+[Turn 21 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Honey, that's a one-woman show where the lighting is terrible and the choreography makes no sense."" (Maddie); regenerating]
+    [scene events for Bonnie] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'present', 'place': 'here', 'quote': 'Bonnie snatches a pristine Voltas jersey from her stack and hovers it like a shield'}]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Bonnie:
+*Bonnie snatches a pristine Voltas jersey from her stack and hovers it like a shield.*
+"Honey? Is that your new nickname for me, or are you just trying to distract me while I calculate how many times I need to repeat this trick?"
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks if they should repeat the successful trick for safety.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Eric asks if they should repeat the successful trick for safety.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Honey?" (Bonnie); "Is that your new nickname for me, or are you just trying to distract me while I calculate how many times I need to repeat this trick?"" (Bonnie); regenerating]
+
+[echo: Maddie repeated ""Honey?" (Bonnie); "Is that your new nickname for me, or are you just trying to distract me while I calculate how many times I need to repeat this trick?"" (Bonnie); cut from the reply]
+    [scene events for Maddie] []
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Maddie:
+*Maddie kicks a stray water bottle across the polished gym floor, watching it skid toward the far wall instead of stopping at her feet.*
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [31] Maddie, can you cover my equipment shift on Saturday? I have a lab.
+
+[decision: "Maddie covering Eric's equipment shift" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Maddie'], 'concerned': ['Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Maddie for a favor regarding her schedule.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 22 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Go solo?" (Maddie); regenerating]
+
+[echo: Maddie repeated ""Go solo?" (Maddie); cut from the reply]
+    [scene: no cue words in Maddie's narration, no model call]
+    [scene applied after Maddie] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Maddie:
+*Maddie sidesteps the stray water bottle before it even rolls to a stop, her eyes locked on Bonnie's attempt to block Eric.*
+"You'll be shooting blanks while I'm scoring points for my GPA."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'request', 'addressed': ['Maddie'], 'concerned': ['Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Maddie for a favor regarding her schedule.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [32] Priya, is it always like this between those two, or is this new?
+    [scene applied after Eric] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Priya for her perspective on the ongoing tension between Bonnie and Maddie.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Narrator as Priya Shah (low, dialogue) - Priya Shah was spoken to by name.]
+
+[Turn 23 | Scene: LOW (auto) | thinking off]
+    [scene events for Narrator] [{'who': 'Priya', 'names': ['Priya'], 'kind': 'present', 'place': 'here', 'quote': "Priya steps onto the mat to grab Maddie's discarded hoodie from where it's crumpled near the equipment rack"}]
+    [scene applied after Narrator] []
+    [scene now] Bonnie='Volta shoot'/available; Maddie='Volta shoot'/available; Malik=None/available; Eric='Volta shoot'/available
+
+Narrator (as Priya Shah):
+*The gym lights hum overhead as the camera crew resets, and Priya steps onto the mat to grab Maddie's discarded hoodie from where it's crumpled near the equipment rack.*
+"Stop treating this like a hostage situation; Coach wants the shoot done by sunset."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Priya'], 'concerned': ['Priya Shah'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks Priya for her perspective on the ongoing tension between Bonnie and Maddie.', 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [33] *That night, the team hotel in Durham. Coach's roommate rule puts Bonnie and Maddie in one room, and Eric drops off their recovery bands at the door.* Bands for tomorrow. You two all right in here?
+    [scene events for Eric] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'present', 'place': 'here', 'quote': "Coach's roommate rule puts Bonnie and Maddie in one room"}, {'who': 'Maddie', 'names': ['Maddie'], 'kind': 'present', 'place': 'here', 'quote': "Coach's roommate rule puts Bonnie and Maddie in one room"}]
+    [scene applied after Eric] [{'character': 'Eric', 'location': 'Team Hotel'}, {'character': 'Bonnie', 'location': 'Team Hotel'}, {'character': 'Maddie', 'location': 'Team Hotel'}]
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Team Hotel'/available; Malik=None/available; Eric='Team Hotel'/available
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks the roommates if they are okay after dropping off their recovery bands.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 24 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'arrive', 'place': 'here', 'quote': 'entering the shared hotel room'}, {'who': 'Eric', 'names': ['Eric'], 'kind': 'arrive', 'place': 'here', 'quote': 'steps inside to drop off their recovery bands'}]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Team Hotel'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Bonnie:
+*Bonnie pushes a door open with her hip, entering the shared hotel room just as Eric steps inside to drop off their recovery bands.*
+"Bands? Cute."
+    [router eligible=['Bonnie', 'Maddie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': ['you two'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': 'Eric asks the roommates if they are okay after dropping off their recovery bands.', 'walk_on': None, 'walk_on_name': None}
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Bands?" (Bonnie); "Cute."" (Bonnie); regenerating]
+    [scene events for Maddie] [{'who': 'Maddie', 'names': ['Maddie'], 'kind': 'arrive', 'place': 'Hallway', 'quote': 'Maddie kicks open her own side of the door'}]
+    [scene applied after Maddie] [{'character': 'Maddie', 'location': 'Hallway'}]
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Maddie:
+*Maddie kicks open her own side of the door, treating the hallway like a personal runway.*
+"I wasn't asking if we're 'all right,' I was asking if you're ready to admit this room has better acoustics for screaming than your dorm."
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [34] /continue
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie and Maddie respond to Eric's check-in about their recovery bands.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's check-in about their recovery bands.]
+
+[Turn 24 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Bands?" (Bonnie); "Cute."" (Bonnie); regenerating]
+    [scene events for Bonnie] [{'who': 'Bonnie', 'names': ['Bonnie'], 'kind': 'arrive', 'place': 'here', 'quote': 'Bonnie steps fully inside'}]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Bonnie:
+*Bonnie steps fully inside without waiting for an invitation, letting her heel click on the hallway rug while she checks her reflection in the darkened TV screen.*
+"If you're worried about acoustics, maybe don't scream at the ceiling like it owes you money."
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': ['Bonnie', 'Maddie'], 'concerned': ['Bonnie', 'Maddie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie and Maddie respond to Eric's check-in about their recovery bands.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [35] Before Duke tomorrow: what's the one thing each of you needs from the other on the pitch?
+
+[decision: "ask for each teammate's need from the other" is routine; everyone can go along]
+    [scene applied after Eric] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie must answer Eric's question about what she needs from Maddie before the game.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 25 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+[echo: Bonnie repeated ""Bands?" (Bonnie); "Cute."" (Bonnie); regenerating]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Bonnie:
+*Bonnie leans against the doorframe, her heel clicking once on the hardwood before she slides down to sit with perfect posture despite the cramped space.*
+"Don't worry about my mood, Eric. It's literally just an aesthetic choice."
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie must answer Eric's question about what she needs from Maddie before the game.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [36] /continue
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie responds to Eric's question about her needs while maintaining her defensive posture.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's question about her needs while maintaining her defensive posture.]
+
+[Turn 25 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Bonnie:
+*Bonnie leans back against the heavy hotel doorframe, her heel clicking once on the hardwood before she slides down to sit with perfect posture despite the cramped space.*
+"Eric, don't be reading my mood into this aesthetic choice."
+"Ice buckets are in the minibar, just don't ask me how many grams of salt I need to dissolve them."
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'question', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie responds to Eric's question about her needs while maintaining her defensive posture.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [37] Goodnight. Don't kill each other.
+    [scene applied after Eric] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie responds to Eric's final sign-off about their rivalry.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 26 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+    [scene: no cue words in Bonnie's narration, no model call]
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Bonnie:
+*Bonnie pushes off the doorframe, her posture instantly shifting from casual lounging to runway-ready poise.*
+"Don't kill us? Cute."
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'remark', 'addressed': ['Bonnie'], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie responds to Eric's final sign-off about their rivalry.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [38] /continue
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'none', 'addressed': [], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie responds to Eric's final remark with a dismissive retort.", 'walk_on': None, 'walk_on_name': None}
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's final remark with a dismissive retort.]
+
+[Turn 26 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+[echo: Bonnie repeated ""Don't kill us?" (Bonnie); regenerating]
+
+[echo: Bonnie repeated ""Don't kill us?" (Bonnie); cut from the reply]
+    [scene events for Bonnie] []
+    [scene applied after Bonnie] []
+    [scene now] Bonnie='Team Hotel'/available; Maddie='Hallway'/available; Malik=None/available; Eric='Team Hotel'/available
+
+Bonnie:
+*Bonnie stands up from the floor, smoothing her hair with a practiced flick of her wrist and fixing the hem of her hotel shorts.*
+"Please, babe."
+    [router eligible=['Bonnie'] addressable=['Bonnie', 'Maddie', 'Malik'] think=False]
+    [router reading] {'event': 'none', 'addressed': [], 'concerned': ['Bonnie'], 'intensity': 'low', 'focus': 'dialogue', 'reason': "Bonnie responds to Eric's final remark with a dismissive retort.", 'walk_on': None, 'walk_on_name': None}
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+
+======== /decisions
+#1 Eric: "Eric instructs Bonnie to swap her captain's armband with Maddie at halftime" (significant, turn 15)
+   Bonnie: refuse (medium, 0/2 attempts) - Publicly yielding leadership to Maddie threatens her goal of being seen as the superior talent and risks Coach favoring Maddie.
+
+======== /relationships
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +91, familiarity 100, tension 11
+     - Maddie mocked Bonnie's idea of going solo (day 1)
+     - Bonnie passed to Maddie who hit the bar (day 1)
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 75, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +6, respect +3, familiarity 11, tension 0
+     - Eric praised Bonnie and Maddie for splitting the back line (day 1)
+Maddie:
+  -> Bonnie: doesn't trust, respects, knows inside out (warmer than at the start)
+     trust -40, warmth -19, respect +56, familiarity 100, tension 0
+     - Bonnie joked about Maddie fumbling the Voltas (day 1)
+     - Bonnie passed to Maddie who hit the bar (day 1)
+  -> Malik: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 45, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 7, tension 0
+Malik:
+  -> Bonnie: trusts completely, adores, respects, is strongly drawn to
+     trust +75, warmth +75, respect +40, attraction +75, familiarity 75, tension 0
+  -> Maddie: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 45, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+
+======== /memories
+[fact, importance 3] Day 1: Coach Reyes decided the tie between Bonnie and Maddie would be broken by leadership rather than speed.
+     known by: Eric, Bonnie, Maddie
+[event, importance 2] Day 1: Maddie beat Bonnie in a 60-metre sprint by a small margin.
+     known by: Eric, Bonnie, Maddie
+[event, importance 2] Day 1: Bonnie offered Maddie a rematch for the sprint tomorrow at the same distance.
+     known by: Eric, Bonnie, Maddie
+[fact, importance 3] Day 1: Bonnie's ankle is injured and she is hiding the pain.
+     known by: Bonnie
+[event, importance 3] Day 1: Bonnie scored a goal using Eric's suggested overlap play.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 3] Day 1: Coach Reyes told Priya and Maddie to report to the training room early.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 3] Day 1: Bonnie decided to report to the training room early despite her injury.
+     known by: Bonnie, Eric
+[fact, importance 3] Day 1: Bonnie promised Eric she would ice her ankle tonight.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 2] Day 1: Malik told Eric Bonnie and Maddie are only better together when one stops playing for an audience.
+     known by: Malik, Eric
+[event, importance 3] Day 1: Bonnie handed the captain's armband to Maddie at halftime during the home opener.
+     known by: Bonnie, Maddie, Eric
+[event, importance 2] Day 1: Maddie put the captain's armband into her hoodie pocket after halftime.
+     known by: Bonnie, Maddie, Eric
+[event, importance 2] Day 1: Miami won the home opener 2-0 with one goal from each player.
+     known by: Bonnie, Maddie, Eric
+[event, importance 3] Day 1: Dana Kim showed a podcast where FSU's captain claimed Miami's midfield eats itself.
+     known by: Bonnie, Maddie, Eric
+[event, importance 2] Day 1: Maddie silenced the podcast and shoved it into her hoodie pocket.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 2] Day 1: Maddie told Eric she wants him to record her GPS data until November.
+     known by: Maddie, Eric
+[fact, importance 2] Day 1: Bonnie told Eric she wants to win on the pitch.
+     known by: Bonnie, Eric
+
+======== /evolve Bonnie (shown, not accepted)
+
+  personality | add
+    + When someone hands her dirt on Maddie, she keeps it, and only uses it if she's really losing.
+    why: Bonnie explicitly tells Eric to 'Don't be reading the script' after Maddie silences a podcast criticizing them, showing she is hoarding negative information about their rivalry rather than addressing it publicly.
+
+  goals | replace
+    - Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.
+    + Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it; win on the pitch even if it means hiding her ankle injury from trainers until she goes down.
+    why: The recent story confirms Bonnie is playing through a bad right ankle (Day 1 memory) and promised Eric she would ice it tonight, reinforcing that her goal includes winning despite the physical risk she is currently taking.
+    ? check: touches a private fact (Bonnie's right ankle has been hurt since summer workouts. She tapes it herself, hides it from the trainers, and it is slowly getting worse.): check it's earned and not a mix-up
+
+  relationships.Maddie | replace
+    - Rivals since freshman preseason, when Maddie nutmegged her in their first scrimmage; resents Maddie's talent, respects it, and can't stop watching her.
+    + Rivals since freshman preseason, when Maddie nutmegged her in their first scrimmage; resents Maddie's talent, respects it, and can't stop watching her; treats the captaincy swap as a humiliation to be performed for cameras rather than a team decision.
+    why: Bonnie's reaction to handing over the armband at halftime—refusing to let go of it until the cameras cut and calling it 'hoarding'—shows she views the leadership shift as a personal loss to be managed through image control, not just a tactical swap.
+
+======== /evolve Maddie (shown, not accepted)
+
+  personality | add
+    + When Bonnie tries to hoard the captain's armband or take solo credit for a play, Maddie physically intervenes to swap the armband or force a shared assist.
+    why: In the home opener scene, Maddie explicitly calls out Bonnie for 'hoarding' the armband and later tucks it into her pocket after Bonnie refuses to let go, showing she will actively correct this behavior rather than just verbally spar.
+
+  personality | add
+    + She treats shared practice drills (like the Volta shoot) as a test of their partnership's chemistry, not just individual skill.
+    why: During the Volta shoot, Maddie blocks Bonnie from going solo and insists they sync up, framing the trick as a 'one-woman show' if separated, indicating she values their specific synergy over individual glory.
+
+  speech_style | add
+    + Uses food metaphors ('feast', 'eating') to reframe their rivalry as mutual benefit rather than competition.
+    why: When asked what to say back to Bonnie about the podcast, Maddie explicitly suggests the line: 'We don't eat each other. We feast,' directly countering the 'midfield eats itself' narrative.
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_sm9mticx]

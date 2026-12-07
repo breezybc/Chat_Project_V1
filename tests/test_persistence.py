@@ -28,8 +28,9 @@ class FakeModels:
     """Scripted stand-ins for the router, character and scene-extraction calls."""
 
     def __init__(self):
-        # Names to pick, in order (END when empty). An entry may also be a dict
-        # of router output, e.g. {"next_speaker": "Alex", "focus": "action"}.
+        # Names to pick, in order (END when empty). An entry may also be a dict,
+        # e.g. {"next_speaker": "Alex", "focus": "action"}; router() turns the
+        # queue into the model's reading ("concerned" in this order).
         self.route_queue = []
         self.scene_updates = {}        # message substring -> list of updates
         self.fail_on_reply = None      # (exception, reply number) to raise
@@ -64,11 +65,25 @@ class FakeModels:
         return json.dumps({"events": events})
 
     def router(self, system_prompt, user_prompt):
+        """The router's reading of the moment. The queued speakers become
+        "concerned", in order; a queued "voice" becomes "addressed" and a
+        queued "walk_on" is passed through. The router reads once per batch,
+        so the whole queue goes into one reading."""
         self.router_prompts.append(system_prompt)
-        entry = self.route_queue.pop(0) if self.route_queue else "END"
-        if isinstance(entry, str):
-            entry = {"next_speaker": entry}
-        return json.dumps({"intensity": "low", "reason": "test", **entry})
+        queue, self.route_queue = self.route_queue, []
+        reading = {"intensity": "low", "reason": "test", "addressed": [], "concerned": []}
+        for i, entry in enumerate(queue):
+            if isinstance(entry, str):
+                entry = {"next_speaker": entry}
+            if i == 0:
+                reading.update({key: entry[key] for key in ("intensity", "focus") if key in entry})
+            if entry.get("voice"):
+                reading["addressed"].append(entry["voice"])
+            elif entry.get("walk_on"):
+                reading.update(walk_on=entry["walk_on"], walk_on_name=entry.get("walk_on_name"))
+            elif entry.get("next_speaker") not in (None, "END"):
+                reading["concerned"].append(entry["next_speaker"])
+        return json.dumps(reading)
 
     def character(self, system_prompt, conversation_prompt, *, think=False, num_predict=0):
         self.replies += 1
@@ -139,11 +154,12 @@ class PersistenceTests(EngineTestCase):
 
     def test_events_are_emitted_in_order(self):
         self.say("Hi", "Alex")
+        # "perception": how the user's message reached people (perception.py).
         self.assertEqual(
             [event["type"] for event in self.events],
-            ["route", "batch_status", "message", "end"],
+            ["perception", "route", "batch_status", "message", "end"],
         )
-        self.assertEqual(self.events[2]["speaker"], "Alex")
+        self.assertEqual(self.events[3]["speaker"], "Alex")
 
     def test_settings_persist_per_thread(self):
         self.conv.set_thinking(True)
@@ -256,7 +272,7 @@ class ForkTests(EngineTestCase):
         self.models.scene_updates["cafe"] = [{"character": "Eric", "location": "Cafe"}]
         self.models.scene_updates["park"] = [{"character": "Eric", "location": "Park"}]
         self.say("*I walk into the cafe.*", "Alex")
-        self.say("*I walk to the park.*", "Jordan")
+        self.say("*We walk to the park.*", "Jordan")
 
         fork_id = self.conv.fork(up_to_turn=1)
         fork = self.open(fork_id)

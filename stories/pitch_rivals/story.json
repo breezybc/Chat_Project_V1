@@ -22,7 +22,7 @@
       "speech_style": "Calm and precise; asks one pointed question and waits.",
       "voice_lines": [
         "Walk me through it again. Slower.",
-        "If it hurts on the stairs, it isn't nothing.",
+        "Coach wants both captains' sprint sheets on her desk by six. Side by side.",
         "Log it now. Memory isn't data."
       ]
     },
@@ -77,12 +77,12 @@
       },
       {
         "role": "student trainer", "pronouns": "he/him",
-        "description": "A sports-medicine student working under Sam Ortiz. Knows everyone's recovery numbers and who skips the ice bath.",
+        "description": "A sports-medicine student working under Sam Ortiz. Knows everyone's GPS numbers, and which captain checks the leaderboard first.",
         "speech_style": "Careful and procedural; hints instead of naming names.",
         "voice_lines": [
-          "Sam wants everything logged. Even the 'it's nothing' stuff.",
-          "Coach reads the recovery sheets before she reads the lineup.",
-          "I can't say who's been in the ice bath. But it's a lot of people."
+          "Sam wants everything logged. Coach reads the sprint sheets before she reads the lineup.",
+          "Both captains asked me for the leaderboard before breakfast. Separately.",
+          "I'm not saying who asked to see the other one's splits. I'm saying it wasn't me."
         ],
         "cues": ["trainer", "trainers", "training room"],
         "names": ["Owen Patel", "Lucas Ferreira", "Ben Adler", "Chris Lawson"]
@@ -142,6 +142,7 @@
   "plot": {
     "outline": [
       "Classes started this week, and the team is in its last days of preseason at Cobb Stadium. Coach Reyes announced the single camp invite this morning, and every teammate has already picked a side.",
+      "The season runs through the home opener, the Duke game, the Durham trip and the ACC tournament in November. Every match is another round of Bonnie against Maddie, and Coach is watching which of them makes the other better.",
       "A streaming sports outlet is filming Breakaway, a season-long docuseries about the team. Its producer, Dana Kim, has decided the Bonnie-and-Maddie rivalry is the story, and her cameras are at practices and home games.",
       "Volta, a sportswear brand, is offering both players a paid 'Rivals' campaign. The deal depends on the feud staying public.",
       "To force them to lead together, Coach has made Bonnie and Maddie roommates for every away trip this season. Neither has agreed to like it.",
@@ -152,7 +153,7 @@
       "Bonnie and Malik met at a Pike party at the end of last spring semester and have been together ever since, all through the summer.",
       "Breakaway's cameras film practices, home games and media days, but never the locker room, the training room, team hotel rooms or anyone's home.",
       {
-        "text": "Bonnie's right ankle has been hurt since summer workouts. She tapes it herself, hides it from the trainers, and it is slowly getting worse.",
+        "text": "Bonnie's right ankle has been sore since summer workouts. She tapes it herself and keeps it from the trainers. It comes and goes: rest and proper treatment would let it heal, while hard matches and playing through it make it worse.",
         "known_by": ["Bonnie"],
         "keys": ["ankle", "limping", "a limp", "favoring"]
       },
