@@ -149,16 +149,31 @@ _ALONE = re.compile(r"\b(?:alone|by\s+(?:myself|himself|herself|themselves))\b",
 # Where a move went, read from the event's own words when the model gave no
 # place: "walk into the kitchen", "drag him out to the parking lot". Only a
 # noun after "the"/"a"/"my"... or a capitalised name counts, so "steps
-# outside to take a call" gives nothing.
+# outside to take a call" gives nothing. An owner's room is kept whole
+# ("into Bonnie's room", "to her room"), so the places file can say whose.
 _DESTINATION = re.compile(
     r"\b(?:into|onto|to|toward|towards)\s+"
-    r"(?:(?:the|a|an|my|his|her|their|our)\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,2})"
+    r"(?:(?:the|a|an|(my|his|her|their|our))\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*){0,2})"
+    r"|([A-Z][\w-]*['’]s\s+(?:room|bedroom|place|house|apartment|flat|dorm)\b)"
     r"|([A-Z][\w'-]*(?:\s+[A-Z][\w'-]*){0,2}))"
 )
+_DWELLING = re.compile(r"\b(?:apartment|flat|house|home|dorm|condo|place|cabin|villa|suite|hotel)\b",
+                       re.IGNORECASE)
+_LED = re.compile(
+    r"\b(?:lead|leads|draw|draws|pull|pulls|guide|guides|take|takes|tug|tugs|steer|steers|carry|carries)\s+"
+    r"(?P<who>her|him|them|[A-Z][\w-]*)\s+(?:back\s+)?(?:toward|towards|to|into)\s+"
+    r"(?:the|(?P<owner>my|his|her|their))\s+"
+    r"(?P<room>bedroom|kitchen|bathroom|living\s+room|dining\s+room|study|den|room)\b"
+)
+_RIGHT_AFTER = re.compile(r"\s*(?:(?:back|over|up|down|out|off|away|upstairs|downstairs)\s+)?"
+                          r"(?:into|onto|to|toward|towards)\b", re.IGNORECASE)
+_OWNED_ROOM = re.compile(r"^(?:my|his|her|their|our)\s+(?:own\s+)?(?:room|bedroom)$", re.IGNORECASE)
+_POSSESSIVE_PLACE = re.compile(r"[A-Za-z]['’]s\s+[A-Za-z]")
 _DESTINATION_STOP = {
     "and", "to", "for", "with", "while", "as", "before", "after", "but", "then",
     "where", "so", "at", "of", "in", "on", "from", "until", "when", "because",
     "that", "which", "who", "his", "her", "their", "its", "my", "our",
+    "without", "looking", "before", "past", "like", "just", "again",
 }
 # Rooms of a building: moving to one from "Apartment / Living Room" keeps
 # the building ("Apartment / Kitchen").
@@ -627,6 +642,8 @@ List only the scene events this message narrates.
                     if name == user and speaker != user:
                         continue
                     resolved.append((name, event))
+        if speaker == user:
+            resolved += self._led_along(narration, user, before, frozen, {name for name, _ in resolved})
         touched = {name for name, _ in resolved}
 
         def scene_here():
@@ -664,33 +681,103 @@ List only the scene events this message narrates.
     @staticmethod
     def _destination(quote):
         """The place a move's own words name ("into the kitchen" gives
-        "Kitchen"), or ""."""
+        "Kitchen"), or "". An owner's room stays as written ("her room",
+        "Bonnie's room") for the places file to resolve."""
         for match in _DESTINATION.finditer(quote or ""):
+            owner, common, possessive, proper = match.groups()
+            if possessive:
+                owner_word, noun = possessive.split()
+                return f"{owner_word} {noun.title()}"     # "Bonnie's Room", as the packs write it
             words = []
-            for word in (match.group(1) or match.group(2)).split():
+            for word in (common or proper).split():
                 if word.casefold() in _DESTINATION_STOP:
                     break
                 words.append(word)
             if words:
                 place = " ".join(words)
-                return place if match.group(2) else place.title()
+                if proper:
+                    return place
+                if owner and _OWNED_ROOM.match(f"{owner} {place}"):
+                    return f"{owner.casefold()} {place.casefold()}"
+                return place.title()
         return ""
+
+    def _led_along(self, narration, user, before, frozen, taken):
+        """The user leading someone into a room of the building they're in
+        ("*I draw her toward the bedroom*", "*I pull Maddie into the
+        kitchen*"): both go there. The model reads "toward" as not a move
+        (its rule 2), and live (Dec 7, dec7o) Maddie then walked into the
+        bedroom alone in her reply, apart from Eric. Returns (name, event)
+        pairs for people the model's events didn't already cover."""
+        match = _LED.search(narration)
+        if not match:
+            return []
+        word, room = match.group("who"), match.group("room")
+        named = [name for name in self._names_in(word) if name in self.character_names]
+        if not named and not self._names_in(word):
+            named = [name for name in self._with(user, before)
+                     if name in self.character_names and self._pronoun_fits(name, word)]
+        if len(named) != 1:
+            return []   # nobody, or more than one "her" here: leave it to the model
+        event = {"who": f"I and {word}", "names": [user, named[0]], "kind": "arrive",
+                 "place": room.title() if not match.group("owner") else f"{match.group('owner')} {room}",
+                 "quote": match.group(0)}
+        return [(name, event) for name in (user, named[0]) if name not in taken and name not in frozen]
+
+    @staticmethod
+    def _right_after(quote, narration):
+        """The words straight after a move's quote in the narration, when they
+        go on to say where to ("to Malik's room at the Pike house"), up to
+        the end of the clause; otherwise "". Live (Dec 7, dec7n): the model
+        quoted "slip away from the party upstairs" and stopped there, 3 of 3."""
+        if not quote:
+            return ""
+        at = narration.find(quote)
+        if at < 0:
+            return ""
+        rest = re.split(r"[.!?;,]", narration[at + len(quote):], maxsplit=1)[0]
+        return rest if _RIGHT_AFTER.match(rest) else ""
 
     def _apply(self, name, event, here, narration, applied):
         kind = event["kind"]
         info = self.state["characters"][name]
+        if kind in ("present", "arrive") and (not event["place"] or event["place"].casefold() in _HERE_WORDS):
+            # The model often reads "Malik is on the couch in the living
+            # room" as present "here": the words themselves name the room.
+            room = self._room_stated(event["quote"], here or info["location"])
+            if room:
+                kind = "arrive"
+                event = {**event, "kind": kind, "place": room}
         if kind in ("arrive", "leave") and not event["place"]:
             # The model often leaves "place" empty when the words name it:
             # "I walk into the kitchen", "drag him out to the parking lot".
-            destination = self._destination(event["quote"])
-            if self._names_in(destination):
+            destination = self._destination(event["quote"]) or self._destination(
+                self._right_after(event["quote"], narration))
+            listed =self.places.canonical(destination, speaker=self._speaker, near=info["location"],
+                                           subject=name) if self.places and destination else None
+            if listed:
+                destination = listed    # "her room", "Bonnie's room" in the places file
+            elif _OWNED_ROOM.match(destination):
+                destination = destination.split()[-1].title()   # no owner on file: as before
+            elif self._names_in(destination) and not _POSSESSIVE_PLACE.search(destination):
                 destination = ""    # "hands it to Maddie" names a person
             event = {**event, "place": destination}
+        if kind == "leave" and not event["place"] \
+                and (_DOOR_SHUT.search(event["quote"]) or _DOOR_OPEN.search(event["quote"])) \
+                and not _GONE.search(event["quote"]):
+            return  # "Maddie shuts the door": a door, not a move
         given = event["place"] and event["place"].casefold() not in _HERE_WORDS
         if kind in ("arrive", "leave") and given:
             parts = self._location_parts(event["place"])
             current = self._location_parts(info["location"] or "")
-            if len(parts) == 1 and _ROOM_WORD.match(parts[0]) and len(current) > 1 \
+            # A room of the building they're in: "Apartment / Kitchen" to
+            # "the bedroom", and also from a building with no room on record
+            # (live, Dec 7, dec7o: Maddie at "Eric's Apartment" walked "into
+            # the bedroom" and became "Bedroom", a new place apart from Eric).
+            in_building = len(current) > 1 or (len(current) == 1 and (
+                _DWELLING.search(current[0])
+                or bool(self.places and self.places.rooms_of(info["location"]))))
+            if len(parts) == 1 and _ROOM_WORD.match(parts[0]) and in_building \
                     and not self.match_location(event["place"], near=info["location"]) \
                     and not (self.places and self.places.canonical(event["place"], speaker=self._speaker,
                                                                     near=info["location"], subject=name)):
@@ -724,6 +811,13 @@ List only the scene events this message narrates.
                 self._set(name, "location", here, applied)
             return
         if kind == "leave" and given and info["location"] \
+                and self._room_unknown(info["location"], event["place"]):
+            kind = "arrive"     # from "Eric's Apartment" into its bedroom: a room of it
+        if kind in ("arrive", "leave") and given and info["location"] and self._destination(event["quote"]):
+            target = self.resolve_location(event["place"], near=info["location"])
+            if target and self._location_parts(target) == self._location_parts(info["location"]):
+                return  # "walks into the bedroom" while already in it: nothing moves
+        if kind == "leave" and given and info["location"] \
                 and self._same_place(event["place"], info["location"]):
             event = {**event, "place": ""}  # the place they left, not where they went
         place = self._place_for(event, here, narration, name)
@@ -734,7 +828,9 @@ List only the scene events this message narrates.
         # leave: to a named place, or out of the scene to somewhere unknown.
         if not event["place"] or event["place"].casefold() in _HERE_WORDS:
             place = None
-        if place and not (here and self._same_place(place, here)):
+        # With rooms, the building alone ("Apartment", for a room the places
+        # file doesn't list) is somewhere else than the room they left.
+        if place and not (here and self._scene_same(place, here)):
             self._set(name, "location", place, applied)
         elif name != self.user_character_name and here and info["location"] is not None \
                 and self._same_place(info["location"], here):
@@ -877,6 +973,32 @@ List only the scene events this message narrates.
             if not owned and location and any(perception.same_room(location, label) for label in rooms):
                 owned = [next(label for label in rooms if perception.same_room(location, label))]
             found += owned
+        found = list(dict.fromkeys(found))
+        return found[0] if len(found) == 1 else None
+
+    def _room_stated(self, quote, near):
+        """The one room an event's own words put someone in ("are in the
+        kitchen", "on the couch in the living room", "in Bonnie's room"), or
+        None. Only with rooms told apart; the rooms are those of `near`'s
+        building, or with no scene yet, every room in the places file."""
+        if not quote or not self.strict:
+            return None
+        if near:
+            rooms = self._rooms_near(near)
+        else:
+            rooms = [label for label in (self.places.labels() if self.places else [])
+                     if len(self._location_parts(label)) > 1]
+        prep = r"\b(?:in|inside)\s+(?:the\s+)?"
+        found = []
+        for label in rooms:
+            entry = (self.places.entry(label) if self.places else None) or {}
+            for room in [perception.room_name(label), *(entry.get("aliases") or [])]:
+                room = re.sub(r"^the\s+", "", room or "", flags=re.IGNORECASE)
+                if room and re.search(prep + rf"{re.escape(room)}(?!\w)", quote, re.IGNORECASE):
+                    found.append(label)
+            owner = entry.get("owner")
+            if owner and re.search(prep + rf"{re.escape(owner.split()[0])}['’]s\s+(?:bed)?room\b", quote, re.IGNORECASE):
+                found.append(label)
         found = list(dict.fromkeys(found))
         return found[0] if len(found) == 1 else None
 

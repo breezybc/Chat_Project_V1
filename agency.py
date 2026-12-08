@@ -40,6 +40,15 @@ from text_utils import as_bool, clamp_int, key_words
 
 
 SIGNIFICANCE_COST = {"routine": 0, "significant": 1, "major": 2}
+# A proposal whose own summary skips a duty or breaks a rule is at least
+# "significant" ("skip practice", "miss the lift", "break curfew").
+_DUTY_SKIPPED = re.compile(
+    r"\b(?:skip\w*|miss(?:es|ed|ing)?|ditch\w*|blow\w*\s+off|bail\w*\s+on)\s+(?:[\w'’-]+\s+){0,3}?"
+    r"(?:practice|training|lift|workout|session|class|lecture|lab|clinical|work|shift|meeting|curfew)s?\b"
+    r"|\b(?:break\w*|broke|ignor\w*)\s+(?:[\w'’-]+\s+){0,2}?(?:curfew|rule)s?\b"
+    r"|\bstay\w*\s+out\s+all\s+night\b",
+    re.IGNORECASE,
+)
 TEMPERAMENT_SHIFT = {"easygoing": 1, "steady": 0, "stubborn": -1}
 TEMPERAMENTS = tuple(TEMPERAMENT_SHIFT)
 LEVEL_NAMES = ("none", "low", "medium", "high")
@@ -448,6 +457,11 @@ class Agency:
         significance = str(proposal.get("significance", "")).strip().lower()
         if significance not in SIGNIFICANCE_COST:
             significance = "routine"
+        if significance == "routine" and _DUTY_SKIPPED.search(summary):
+            # The prompt calls skipping training or a duty, or breaking a
+            # rule, "significant", but the model rated "skip your football
+            # lift" routine in 6 of 6 live runs (Dec 7): Python holds the line.
+            significance = "significant"
         affected = proposal.get("affected")
         affected = [
             name for name in (affected if isinstance(affected, list) else [])

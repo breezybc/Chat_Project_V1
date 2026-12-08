@@ -226,7 +226,8 @@ class TurnRouter:
     ):
         """Return the next speaker (a character, the Narrator, or END) plus
         two ratings used to size replies: intensity (low/medium/high) and
-        focus (dialogue/action/mixed).
+        focus (dialogue/action/mixed/intimate; intimacy.py decides what an
+        intimate moment may show).
 
         The model reads the moment (one call for the first pick of a batch;
         before every pick when `think` is on). Python picks, in this order:
@@ -556,14 +557,16 @@ Rate what kind of moment it is ("focus"):
 - "dialogue": mainly people talking.
 - "action": mainly physical: movement, fights, chases, accidents, handling
   objects, physical contact.
-- "mixed": both.""")
+- "mixed": both.
+- "intimate": mainly sexual or romantic physical intimacy beyond a quick
+  kiss: making out, undressing, sex, or someone plainly heading there.""")
 
         sections.append(f"""SCENE STATE:
 {scene_state}
 
 OUTPUT:
 Return valid JSON only, with exactly these keys:
-{{"event": "{'|'.join(EVENT_TYPES)}", "addressed": ["as written"], "concerned": ["names, most reason first"], "intensity": "low|medium|high", "focus": "dialogue|action|mixed", "delivery": "normal|whisper|call|text|phone", "to": ["as written"], "reason": "one short sentence, at most 20 words"{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}""")
+{{"event": "{'|'.join(EVENT_TYPES)}", "addressed": ["as written"], "concerned": ["names, most reason first"], "intensity": "low|medium|high", "focus": "dialogue|action|mixed|intimate", "delivery": "normal|whisper|call|text|phone", "to": ["as written"], "reason": "one short sentence, at most 20 words"{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}""")
 
         return "\n\n".join(sections)
 

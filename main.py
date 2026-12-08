@@ -174,6 +174,10 @@ class Renderer:
                 lines = "; ".join(f'"{line}"' for line in event["lines"])
                 print(f"\n[secret: {event['speaker']} gave away a private fact in front of "
                       f"{', '.join(event['unaware'])}: {lines}; {what}]")
+        elif kind == "intimacy":
+            if self.debug:
+                why = f" ({event['reason']})" if event.get("reason") else ""
+                print(f"\n[intimate scene: {event['mode']}{why}; {', '.join(event['people'])}]")
         elif kind == "relationships":
             if self.debug:
                 for item in event["events"]:
@@ -220,6 +224,9 @@ class Renderer:
                     parts.append("dropped lines written for others: " + "; ".join(event["removed"]))
                 if event.get("first_person"):
                     parts.append(f"rewrote {plural(event['first_person'], 'first-person narration beat')} in the third person")
+                if event.get("second_person"):
+                    parts.append(f"rewrote \"you\" in {plural(event['second_person'], 'narration beat')} "
+                                 "as your character")
                 print(f"\n[cleanup: {event['speaker']}: {', '.join(parts)}]")
 
 

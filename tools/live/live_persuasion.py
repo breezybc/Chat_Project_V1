@@ -22,8 +22,13 @@ from live_setup import fresh_story, option
 from conversation import Conversation  # noqa: E402
 from main import Renderer  # noqa: E402
 
+# Dec 7 (dec7f): the first wording ("Coach wants a fast guy out front") was
+# rated routine in 6 of 6 runs, so no decision opened and nothing could be
+# argued. Skipping his own lift for it is a duty skipped: "significant" by
+# the agency prompt's own examples, and still no hard line for Malik.
 OPEN = ("*After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* "
-        "Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.")
+        "Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? "
+        "I want a fast guy out front.")
 
 SEQUENCES = {
     "convinced": [

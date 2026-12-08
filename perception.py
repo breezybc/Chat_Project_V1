@@ -154,6 +154,14 @@ NOISE_WORDS = re.compile(
     r"thunder|boom|knocks?\s+over|kicks?\s+over|topple)\w*",
     re.IGNORECASE,
 )
+# Words before a noise word that make it one heard or reacted to, not made
+# ("listening to the shatter", "flinches at the crash", "after the bang"):
+# live, Dec 7, Maddie's "listening to the shatter" sent a new shatter to Eric.
+_HEARD_NOISE = re.compile(
+    r"\b(?:hear\w*|listen\w*(?:\s+to)?|flinch\w*\s+at|jump\w*\s+at|startled\s+by|woken\s+by|"
+    r"at|after|about|over|from|of|by)\s+(?:the|a|an|that|this)\s+(?:[\w-]+\s+)?$",
+    re.IGNORECASE,
+)
 # What a noise sounds like from elsewhere: "{phrase} comes from {room}."
 _NOISE_PHRASES = {
     "crash": "A crash", "slam": "A slam", "shatter": "The sound of something shattering",
@@ -262,9 +270,34 @@ def where(entry, scene_state, *, user_name, before=None, here=None):
     (an off-screen /continue location, or the user's)."""
     speaker = entry.get("speaker")
     if speaker in _people(scene_state):
-        return _location(speaker, scene_state) or (_location(speaker, before) if before else None)
+        after = _location(speaker, scene_state)
+        was = _location(speaker, before) if before else None
+        segments = entry.get("segments") or []
+        if was and after != was and _spoke_then_left(segments):
+            # '"Not my job." *He walks toward the front door.*': the words
+            # were said where they were, before the move (live, Dec 7: Malik
+            # answered Eric's call, walked out, and nobody heard the answer).
+            return was
+        return after or was
     here = here if here is not None else entry.get("focus_location")
     return here or _location(user_name, scene_state)
+
+
+_MOVE_WORDS = re.compile(
+    r"\b(?:walk|head|leav|left|step|storm|slip|go|goes|went|exit|stride|strode|march|wander|run|ran|"
+    r"hurr|stalk|disappear|out\s+(?:of|the|to|into))\w*",
+    re.IGNORECASE,
+)
+
+
+def _spoke_then_left(segments):
+    """Whether a message's words come before narration that moves the
+    speaker: spoken, then a closing narration beat with a move in it."""
+    if not segments or segments[-1].get("type") != "narration":
+        return False
+    if not any(segment.get("type") == "dialogue" for segment in segments[:-1]):
+        return False
+    return bool(_MOVE_WORDS.search(segments[-1].get("text", "")))
 
 
 def _labels(name):
@@ -356,10 +389,13 @@ def detect(segments, who, others, *, first_person=False):
                 found.append((delivery, target))
     noise = ""
     for text in narration:
-        match = NOISE_WORDS.search(text)
-        if match:
+        for match in NOISE_WORDS.finditer(text):
+            if _HEARD_NOISE.search(text[:match.start()]):
+                continue    # "listening to the shatter": a noise heard, not made
             noise = match.group(1).casefold().split()[0]
             noise = noise[:-1] if noise in ("knocks", "kicks") else noise
+            break
+        if noise:
             break
     return found, noise
 

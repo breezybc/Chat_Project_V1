@@ -362,8 +362,12 @@ def build_turn_prompt(
     memories=None,
     overused=None,
     hearing=None,
+    intimate=None,
+    narrated=None,
 ):
-    """`overused` lists words recent turns keep coming back to
+    """`intimate` is the INTIMATE SCENE section for an intimate moment
+    (intimacy.section). `narrated` lists narration sentences of a rejected
+    draft that stated a private fact (secret_guard.find_narrated_leaks). `overused` lists words recent turns keep coming back to
     (motif_guard.py). `voicing` names the supporting character the narrator speaks for
     this turn, if any. `already_said` is [(speaker, line)] spoken since the user's latest
     message. A rejected draft's problems come back as `avoid` (lines it
@@ -447,8 +451,19 @@ def build_turn_prompt(
             + f"\n{who_speaks} keeps that to themselves here: don't name it or hint at it "
             "in what is said. Say something else that fits the moment."
         )
+    if narrated:
+        rejected.append(
+            "Its narration stated something private that the reader isn't meant to know yet:\n"
+            + _bullets(f'"{line}"' for line in narrated)
+            + "\nLeave it out of the narration. Show at most an outward sign anyone could notice, "
+            "such as a wince, without explaining it."
+        )
     if rejected:
         sections.append("YOUR LAST DRAFT WAS REJECTED. " + "\n".join(rejected))
+    if intimate:
+        # Last before the instruction, where a small model weighs it most:
+        # as one style bullet it lost to everything else (Dec 7, dec7j).
+        sections.append(intimate)
     if voicing:
         voice = (
             f" Speak for {voicing} only: a short narration beat in *asterisks* and "

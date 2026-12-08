@@ -93,6 +93,38 @@ ACTION_PROFILES = {
     },
 }
 
+# An intimate moment (focus "intimate", intimacy.py) with an explicit or fade
+# mode: room to carry it, and none of EXTENDED's "do not resolve the whole
+# situation", which live (Dec 7 dec7j) helped turn these moments into fights.
+# A closed moment uses the ordinary profiles instead.
+INTIMATE_PROFILES = {
+    "low": {
+        "label": "BRIEF INTIMATE",
+        "guidance": "A short intimate moment. Show it through one or two concrete beats of what they do and feel.",
+        "narration_beats": 2,
+        "narration_sentences": 2,
+        "dialogue_sentences": 2,
+        "num_predict": 260,
+    },
+    "medium": {
+        "label": "INTIMATE",
+        "guidance": "An intimate moment between people who both want it. Carry it by what they do and feel.",
+        "narration_beats": 3,
+        "narration_sentences": 3,
+        "dialogue_sentences": 3,
+        "num_predict": 500,
+    },
+    "high": {
+        "label": "EXTENDED INTIMATE",
+        "guidance": ("An intimate moment between people who both want it. Give it room: up to three short "
+                     "paragraphs, carried by what they do and feel."),
+        "narration_beats": 4,
+        "narration_sentences": 3,
+        "dialogue_sentences": 4,
+        "num_predict": 700,
+    },
+}
+
 NARRATOR_GUIDANCE = {
     "low": "Narrate a quick transition or small change in the scene. Keep it short.",
     "medium": "Narrate a transition, the passing of time, a change in the surroundings, or an event that moves the story.",
@@ -104,14 +136,17 @@ LENGTH_MODES = ("auto",) + INTENSITY_LEVELS
 
 def build_profile(tier, focus, narrator=False):
     """The length profile for one turn: the intensity tier, adjusted for an
-    action-focused moment and for the narrator (who writes no dialogue)."""
+    action-focused or intimate moment and for the narrator (who writes no
+    dialogue)."""
     profile = dict(LENGTH_PROFILES[tier])
     if focus == "action":
         profile.update(ACTION_PROFILES[tier])
+    if focus == "intimate":
+        profile.update(INTIMATE_PROFILES[tier])
     if narrator:
         profile.update(
             label=f"{profile['label']} NARRATION",
-            guidance=NARRATOR_GUIDANCE[tier],
+            guidance=profile["guidance"] if focus == "intimate" else NARRATOR_GUIDANCE[tier],
             narration_beats=max(2, profile["narration_beats"]),
             narration_sentences=max(2, profile["narration_sentences"]),
             dialogue_sentences=0,

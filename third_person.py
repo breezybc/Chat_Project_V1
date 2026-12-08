@@ -198,6 +198,87 @@ def _continuations(text, start, quoted):
     return edits
 
 
+# Second person: "you" in narration. Live (Dec 7, dec7n): Maddie's intimate
+# turns slid into "rolls you onto your back" for three turns in a
+# third-person story. There "you" can only be the user character, so it is
+# rewritten as them, by way of the first-person rules above.
+_YOU = re.compile(
+    r"(?<![\w'’])(?P<word>[Yy]ou(?:['’](?:re|ve|ll|d))?|[Yy]ourself|[Yy]ours|[Yy]our)(?![\w'’])"
+)
+_FIRST_PERSON_LEFT = re.compile(r"(?<![\w'’])(?:I|[Mm]e|[Mm]y|[Mm]ine|[Mm]yself)(?![\w'’])")
+# "you" is the subject after one of these (or at the start of a clause).
+_CLAUSE_LEAD = re.compile(
+    r"(?:^|[.!?…;:,—–(]\s*|\b(?:and|but|or|so|then|while|as|when|until|because|if|though|although|"
+    r"since|once|where|whenever|that)\s+)$",
+    re.IGNORECASE,
+)
+_BE = {"are": "am", "were": "was", "aren't": "am not", "aren’t": "am not", "weren't": "wasn't",
+       "weren’t": "wasn’t"}
+
+
+def _as_first_person(text, quoted):
+    """`text` with its unquoted second-person words in the first person,
+    so rewrite_beat can turn them into the user character."""
+    edits = []
+    for match in _YOU.finditer(text):
+        if quoted(match.start()):
+            continue
+        word = match.group("word")
+        lowered = word.lower().replace("’", "'")
+        if lowered == "your":
+            new = "my"
+        elif lowered == "yours":
+            new = "mine"
+        elif lowered == "yourself":
+            new = "myself"
+        elif lowered != "you":
+            new = "I" + word[3:]                      # you're → I're, fixed below
+            new = {"I're": "I'm", "I’re": "I’m"}.get(new, new)
+        else:
+            after = re.match(r"\s+([\w'’]+)", text[match.end():])
+            subject = bool(_CLAUSE_LEAD.search(text[:match.start()])) and after is not None
+            if subject and after.group(1).lower() in _BE:
+                edits.append((match.end() + after.start(1), match.end() + after.end(1),
+                              _BE[after.group(1).lower()]))
+            new = "I" if subject else "me"
+        if word[0].isupper() and new != "I":
+            new = new[0].upper() + new[1:]
+        edits.append((match.start(), match.end(), new))
+    result, position = [], 0
+    for start, end, replacement in sorted(edits):
+        result.append(text[position:start])
+        result.append(replacement)
+        position = end
+    result.append(text[position:])
+    return "".join(result)
+
+
+def second_person(segments, user_name, user_pronouns="", others=None, present=True):
+    """Rewrite "you" in narration beats, and in the speech tags of quoted
+    lines, as `user_name`, for a third-person story. Quoted words are never
+    touched. A beat that still has first-person words is left alone, so the
+    two can't be mixed up. Returns (segments, count of beats rewritten)."""
+    rewritten, count = [], 0
+    for segment in segments:
+        text = segment["text"]
+        quotes = [match.span() for match in _QUOTE.finditer(text)]
+        # Narration, and a speech tag around quoted words ('"...," she
+        # murmurs, sliding a hand to your hip'); bare speech is left alone.
+        if (segment["type"] == "narration" or quotes) and _YOU.search(text):
+
+            def quoted(position):
+                return any(start <= position < end for start, end in quotes)
+
+            first = [m for m in _FIRST_PERSON_LEFT.finditer(text) if not quoted(m.start())]
+            if not first:
+                new = rewrite_beat(_as_first_person(text, quoted), user_name, user_pronouns, others, present)
+                if new != text:
+                    count += 1
+                    segment = {**segment, "text": new}
+        rewritten.append(segment)
+    return rewritten, count
+
+
 def third_person(segments, name, pronouns="", others=None, present=True):
     """Rewrite first-person narration beats in `segments`.
     Returns (segments, count of beats rewritten)."""

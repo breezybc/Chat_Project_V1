@@ -1,10 +1,16 @@
 import logging
+import os
 
 import ollama
 
 logger = logging.getLogger("story_engine.llm")
 
-MODEL = "qwen3.5:9b"
+# STORY_MODEL swaps the model for a whole run (for comparing models with the
+# live scripts); the default is the one everything is measured against.
+MODEL = os.environ.get("STORY_MODEL") or "qwen3.5:9b"
+# An optional model for explicit intimate turns only (intimacy.py). Unset by
+# default: on Dec 7 (dec7m) the stock model wrote them better than Heretic v2.
+INTIMATE_MODEL = os.environ.get("STORY_INTIMATE_MODEL") or None
 # 32k needs OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0 set for
 # Ollama to stay fast on an 8 GB GPU (measured Dec 6; see ROADMAP "Hardware").
 NUM_CTX = 32768
@@ -15,9 +21,9 @@ CHARACTER_THINKING = False   # startup default; toggle at runtime with /think
 THINKING_TOKEN_ALLOWANCE = 6000
 
 
-def _chat(system_prompt, conversation_prompt, *, think, json_mode, temperature, num_predict, label):
+def _chat(system_prompt, conversation_prompt, *, think, json_mode, temperature, num_predict, label, model=None):
     response = ollama.chat(
-        model=MODEL,
+        model=model or MODEL,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": conversation_prompt}
@@ -50,12 +56,14 @@ def generate_response(
     conversation_prompt: str,
     *,
     think: bool = CHARACTER_THINKING,
-    num_predict: int = 800
+    num_predict: int = 800,
+    model: str | None = None,
 ) -> str:
     """Generate one character's story response.
 
     `num_predict` is the budget for visible text. When thinking is on, the
-    thinking allowance is added so reasoning does not eat the reply.
+    thinking allowance is added so reasoning does not eat the reply. `model`
+    overrides MODEL for this call (INTIMATE_MODEL for explicit turns).
     """
     return _chat(
         system_prompt, conversation_prompt,
@@ -63,7 +71,8 @@ def generate_response(
         json_mode=False,
         temperature=0.85,
         num_predict=num_predict + (THINKING_TOKEN_ALLOWANCE if think else 0),
-        label="character"
+        label="character",
+        model=model,
     )
 
 

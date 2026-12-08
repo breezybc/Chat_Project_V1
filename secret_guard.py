@@ -22,8 +22,12 @@ a fact whispered in Bedroom 1 is still news to Maddie in the kitchen.
 Neither is a key right after "my" ("my ankle", "my left ankle") from someone
 the fact isn't about: they're talking about their own body. A fact is about
 whoever its text names with "'s" ("Bonnie's right ankle"), and from them "my
-ankle" is the secret itself. Narration is never checked: an outward sign (a
-wince, a glance at someone's tape) is how a secret is meant to show.
+ankle" is the secret itself. Narration isn't checked for slips: an outward
+sign (a wince, a glance at someone's tape) is how a secret is meant to show.
+But narration that *explains* one to the player, who reads all of it, is
+(find_narrated_leaks): a key next to a word of concealment ("hidden from
+trainers") or a word from the fact's own text. Seen live (Dec 7 dec7l) in 3
+of 6 fade-to-black beats.
 
 Someone who isn't in on a fact can still give it away, having seen the
 signs in narration: they're checked too, but only with its owner in the
@@ -44,6 +48,7 @@ pronouns (find_leaks).
 import re
 
 from echo_guard import dialogue_sentences
+from text_utils import split_sentences
 
 SECRET_WINDOW = 8  # recent messages in which someone else naming a key lets it out
 
@@ -235,6 +240,59 @@ def find_leaks(segments, speaker, facts, present, earlier=(), memories=(), peopl
             if sentence not in flagged and hit:
                 flagged.add(sentence)
                 leaks.append((sentence, fact["text"], unaware))
+    return leaks
+
+
+# Narration that explains a secret instead of showing a sign of it: a key with
+# one of these in the same sentence ("her ankle, usually hidden from
+# trainers", "tucked where Malik can't see it swell": live, Dec 7 dec7l).
+_CONCEALED = re.compile(
+    r"\b(?:hid(?:es|den|ing)?|hide|secret(?:ly|s)?|keeps? (?:it |them )?(?:from|hidden|quiet)|"
+    r"kept (?:it |them )?(?:from|hidden|quiet)|nobody knows|no one knows|without telling|"
+    r"(?:hasn't|has not|doesn't|does not|never) (?:told|tell)|can(?:'|’|no)t see|out of sight|"
+    r"behind (?:her|his|their) back)\b",
+    re.IGNORECASE,
+)
+_COMMON = {
+    "because", "through", "herself", "himself", "themselves", "others", "something", "anyone",
+    "everyone", "nobody", "really", "always", "before", "after", "while", "would", "could", "should",
+}
+
+
+def _telling_words(fact, names=()):
+    """Words of a fact's own text, beyond its keys and people's names, that
+    would explain it if narration used them next to a key ("trainers",
+    "workouts", "Draft")."""
+    # Each word of a key counts as the key ("fitness" of "fitness test").
+    keys = {part.casefold() for key in fact["keys"] for part in re.findall(r"[A-Za-z]+", key)}
+    skip = _COMMON | {part.casefold() for name in names for part in re.findall(r"[A-Za-z]+", name)}
+    words = {word.casefold() for word in re.findall(r"[A-Za-z]{6,}", fact["text"])}
+    return {word for word in words if word not in skip and not any(word.startswith(k) for k in keys)}
+
+
+def find_narrated_leaks(segments, facts, reader, earlier=(), memories=(), names=()):
+    """Narration sentences that state a private fact `reader` (the user
+    character, whose player reads all narration) doesn't know: a key next to
+    a word of concealment or a word from the fact's own text (`names`, every
+    person's name and alias, don't count as such words). A key alone is an
+    outward sign, which is how a secret is meant to show, and is left alone.
+    Returns [(sentence, fact text, [reader])]."""
+    leaks, flagged = [], set()
+    for fact in guarded(facts):
+        # Out once anyone, the reader included, has named it where they heard it.
+        if aware(reader, fact, facts, memories) or _said_by_others(fact, None, earlier, reader):
+            continue
+        telling = _telling_words(fact, names)
+        for segment in segments:
+            if segment.get("type") == "dialogue":
+                continue
+            for sentence in split_sentences(segment["text"]):
+                if sentence in flagged or not mentions(sentence, fact["keys"]):
+                    continue
+                words = {word.casefold() for word in re.findall(r"[A-Za-z]+", sentence)}
+                if _CONCEALED.search(sentence) or words & telling:
+                    flagged.add(sentence)
+                    leaks.append((sentence, fact["text"], [reader]))
     return leaks
 
 

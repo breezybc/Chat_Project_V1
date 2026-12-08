@@ -5,7 +5,9 @@
                           relationship tracking ("relationships": {track, pace}),
                           memory ("memory": true|false, default true),
                           side characters ("supporting_cast"), one-off people
-                          ("walk_ons": roles, name pools and plot hooks)
+                          ("walk_ons": roles, name pools and plot hooks),
+                          intimate scenes ("intimacy": off | fade | explicit,
+                          default fade; see intimacy.py)
       characters/*.json   one file per character; exactly one has "is_user": true.
                           A card's "changes" list is applied on load and its
                           "inbox" is sorted by main.py (see card_edits.py)
@@ -17,7 +19,7 @@
 Example files start with a small header that says when to use them:
 
     ---
-    focus: action          dialogue | action | mixed
+    focus: action          dialogue | action | mixed | intimate
     intensity: high        low | medium | high
     context: A shelf begins to topple toward the group.
     ---
@@ -37,7 +39,8 @@ from card_edits import effective_card, pinned_texts
 
 STORIES_DIR = Path(__file__).resolve().parent / "stories"
 NARRATOR_NAME = "Narrator"
-FOCUS_LEVELS = ("dialogue", "action", "mixed")
+FOCUS_LEVELS = ("dialogue", "action", "mixed", "intimate")
+INTIMACY_SETTINGS = ("off", "fade", "explicit")   # see intimacy.py
 INTENSITY_LEVELS = ("low", "medium", "high")
 TENSES = ("present", "past")
 
@@ -53,6 +56,7 @@ DEFAULT_SETTINGS = {
     "supporting_cast": [],
     "walk_ons": {"roles": [], "hooks": []},
     "places": [],
+    "intimacy": "fade",
 }
 
 CHARACTER_TEXT_FIELDS = (
@@ -75,12 +79,12 @@ RELATIONSHIP_PACES = ("slow", "normal", "fast")
 # "_" are comments and never warned about.
 CARD_KEYS = (
     *CHARACTER_TEXT_FIELDS, *CHARACTER_LIST_FIELDS, "temperament", "relationships",
-    "is_user", "changes", "inbox", "pinned",
+    "is_user", "changes", "inbox", "pinned", "age",
 )
 CARD_RELATIONSHIP_KEYS = ("trust", "note", *RELATIONSHIP_BANDS, *RELATIONSHIP_LEVELS)
 STORY_KEYS = (
     "title", "premise", "narration", "narrator", "plot", "agency", "memory",
-    "relationships", "supporting_cast", "walk_ons",
+    "relationships", "supporting_cast", "walk_ons", "intimacy",
 )
 STORY_SUBKEYS = {
     "narration": ("person", "tense"),
@@ -154,6 +158,17 @@ def story_settings(settings):
     merged["relationships"] = {**DEFAULT_SETTINGS["relationships"], **(merged.get("relationships") or {})}
     merged["walk_ons"] = {**DEFAULT_SETTINGS["walk_ons"], **(merged.get("walk_ons") or {})}
     return merged
+
+
+def _intimacy_setting(value, story_file):
+    """story.json "intimacy": "off" | "fade" | "explicit" (default "fade";
+    see intimacy.py)."""
+    if value is None:
+        return DEFAULT_SETTINGS["intimacy"]
+    chosen = str(value).strip().lower()
+    if chosen not in INTIMACY_SETTINGS:
+        raise StoryPackError(f"{story_file}: 'intimacy' must be one of {', '.join(INTIMACY_SETTINGS)}.")
+    return chosen
 
 
 def _relationship_settings(value, story_file):
@@ -454,6 +469,12 @@ def _load_character(path, warnings=None):
     profile["relationships"] = _load_relationships(data.get("relationships"), path)
     profile["is_user"] = bool(data.get("is_user", False))
     profile["pinned"] = pinned
+    # Whole years, or None. Intimate scenes need every person in them to be
+    # on record as 18 or over (intimacy.py); a missing age never counts.
+    age = data.get("age")
+    if age is not None and (not _whole_number(age) or not 0 < age < 200):
+        raise StoryPackError(f"{path}: 'age' must be a whole number of years.")
+    profile["age"] = age
     return profile
 
 
@@ -571,6 +592,7 @@ def load_pack(folder):
         "relationships": _relationship_settings(story.get("relationships"), story_file),
         "supporting_cast": _load_supporting_cast(story.get("supporting_cast"), story_file),
         "walk_ons": _load_walk_ons(story.get("walk_ons"), story_file),
+        "intimacy": _intimacy_setting(story.get("intimacy"), story_file),
     }
 
     style_file = folder / "style.md"

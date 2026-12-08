@@ -56,6 +56,17 @@ stories/locked_box/
     - To guard what a character has only *noticed*, give them a short private fact of their own with the same keys. Use this sparingly: every card and fact that carries a detail makes the model use it more. Pitch Rivals did this for Maddie and Malik with Bonnie's ankle, and the ankle took over scenes and got attached to the wrong person. Now only Bonnie carries it. Anyone who learns it in play is tracked by memory.
     - A memory touching a private fact that nobody said out loud (a wince shown in narration) is known only by the people already in on it, plus the user if their own lines mention it.
 - **agency** (default `true`) lets characters accept, negotiate or refuse what you propose. Set it to `false` to treat your narration as fact for everyone, as before.
+- **intimacy** (default `"fade"`) decides how far sexual intimacy goes on the page, when the router reads a moment as intimate (making out, undressing, sex):
+  - `"explicit"`: written on the page, in plain words.
+  - `"fade"`: taken to the threshold, then a cut to later and the aftermath.
+  - `"off"`: nothing sexual is described; affection stays at a look, a touch or a kiss.
+  - **Python checks four things first** (`intimacy.py`), whatever the setting. If any fails, the turn gets the `"off"` treatment and the story moves on:
+    - everyone in the scene has an `age` of 18 or more on their card (no age, no scene);
+    - exactly two people are in the scene;
+    - a side character isn't the one speaking;
+    - nobody in the scene is still refusing a proposal about it (agency).
+  - The prompt also tells the speaker not to derail the moment with an invented argument, and that either person can slow down or stop, in character. Your character's actions stay yours.
+  - To have a second model write the explicit turns, set the environment variable `STORY_INTIMATE_MODEL` (for example `qwen3.5-9b-heretic-v2`). The Dec 7 tests found the stock model wrote them better, so it's off by default.
 - **memory** (default `true`): when a scene ends, the story writes down what happened and who saw it, and each character's prompt gets the memories they know. Set it to `false` to turn it off. `/memories` shows what's stored.
 - **relationships** (optional): `track` (default `true`) turns relationship tracking on. `pace` is `slow`, `normal` (the default) or `fast`, and sets how quickly feelings move. See [Relationships that change](#relationships-that-change).
 - **supporting_cast** (optional) lists side characters who live in the story but aren't played, such as a coach, a trainer or a best friend.
@@ -155,6 +166,7 @@ Characters only hear what's said in their room, unless someone calls out, texts 
 {
   "name": "Jordan",
   "pronouns": "",
+  "age": 21,
   "description": "One line on who they are.",
   "appearance": "2 or 3 visible details the narration can reuse.",
   "personality": "How they think and behave. Required.",
@@ -179,7 +191,7 @@ Characters only hear what's said in their room, unless someone calls out, texts 
 
 Exactly one character has `"is_user": true`; that's you. Only `name` and `personality` are required.
 
-Fill in `pronouns` for every character, yours included; otherwise the model guesses and may switch between replies. Good goals give characters something to do when you're quiet: "Find out who sent the letters" drives more story than "Be curious."
+Fill in `pronouns` for every character, yours included; otherwise the model guesses and may switch between replies. `age` (a whole number) isn't sent to the model; it only decides whether an intimate scene can open (see **intimacy** above), so write the age into `description` too if it matters to the story. Good goals give characters something to do when you're quiet: "Find out who sent the letters" drives more story than "Be curious."
 
 **voice_lines** are the strongest lever for keeping characters from sounding alike on a small model. The model is told to match their rhythm and attitude but never reuse them, and a reply that copies one is regenerated, so write lines that show a voice rather than lines you want said. **under_stress** is used when the character is scared, cornered or hurt, instead of generic bravery. **appearance** also goes into the narrator's cast list. For your own character only `appearance` is used; the model never writes your lines or feelings.
 

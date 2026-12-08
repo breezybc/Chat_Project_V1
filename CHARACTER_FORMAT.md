@@ -44,6 +44,7 @@ Status: **Live** means `story_pack.py` and `prompts.py` use the field. Every fie
 {
   "name": "",
   "pronouns": "",
+  "age": 0,
   "description": "",
   "appearance": "",
   "personality": "",
@@ -69,6 +70,7 @@ Status: **Live** means `story_pack.py` and `prompts.py` use the field. Every fie
 | Field | Status | Formula | Strong example |
 |---|---|---|---|
 | `pronouns` | Live | Always filled in | `"they/them"` |
+| `age` | Live (Python only) | A whole number. Not sent to the model; `intimacy.py` reads it. An intimate scene opens only if everyone in it has an age of 18 or more on their card, so a card without one never gets one. Put the age in `description` too if the model should know it | `21` |
 | `description` | Live | Role in the story + one visible detail. One line. The narrator's cast list uses it | "Weekend barista at the harbour café; knows everyone's business without seeming to ask." |
 | `appearance` | Live | 2 or 3 details the narration can reuse, including one movement or habit | "Sleeves shoved past the elbow, a steam burn on one wrist, hums when thinking." |
 | `personality` | Live | 4 or 5 sentences of **"When [trigger], [behaviour]."** End with one contradiction: **"[X], but [Y]."** | "When an argument starts, cracks a joke to stop it, then takes a side later in private." |

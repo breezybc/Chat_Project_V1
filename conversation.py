@@ -3,16 +3,17 @@ from contextlib import contextmanager
 
 import character_arcs
 import context_budget
+import intimacy
 import perception
 
 from agency import Agency, stance
 from echo_guard import ECHO_WINDOW, OWN_ECHO_MESSAGES, dialogue_sentences, find_echoes, remove_sentences
 from motif_guard import RECENT_MESSAGES, overused_words
-from secret_guard import SECRET_WINDOW, find_leaks, guarded
+from secret_guard import SECRET_WINDOW, find_leaks, find_narrated_leaks, guarded
 from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
 from llm_client import (
-    CHARACTER_THINKING, generate_memory_response, generate_outcome_response, generate_relationship_response,
-    generate_response,
+    CHARACTER_THINKING, INTIMATE_MODEL, generate_memory_response, generate_outcome_response,
+    generate_relationship_response, generate_response,
 )
 from memory import Memory
 from prompts import (
@@ -38,7 +39,7 @@ from story_pack import (
     story_settings, supporting_names,
 )
 from text_utils import time_skip_days
-from third_person import third_person
+from third_person import second_person, third_person
 from turn_router import TurnRouter, END_INTERACTION
 
 
@@ -406,14 +407,19 @@ class Conversation:
             return self.user_character["name"]
         return self.scene_manager.perceivers(focus_location) or [self.user_character["name"]]
 
-    def _reachable(self, eligible_names, addressable_names, focus_location):
+    def _reachable(self, eligible_names, addressable_names, focus_location, carry_on=False):
         """Who can answer now (perception.py, Eric's guide): in the user's
         scene, only people who caught the words of the scene's latest message
         ("full" or "heard"). Someone in the room who only saw it (a whisper)
         or someone elsewhere must be called first. People in another room
         who heard it from there (a call, a text) count; people elsewhere who
         only heard it as part of their own room's talk don't. Off-screen
-        scenes keep the scene's own lists."""
+        scenes keep the scene's own lists.
+
+        `carry_on` (a /continue batch): when nobody caught the latest words
+        (a texted reply from someone elsewhere), the people in the user's
+        scene can still carry on among themselves, so /continue isn't left
+        with nobody (live, Dec 7: Malik's text reply ended the batch)."""
         if focus_location is not None:
             return eligible_names, addressable_names
         latest = next((entry for entry in reversed(self.history) if entry.get("focus_location") is None), None)
@@ -430,6 +436,9 @@ class Conversation:
             or (found.get(name) == perception.HEARD and name in addressable_names
                 and people.get(name, {}).get("participation") == "available")
         ]
+        if carry_on and not reached:
+            reached = [name for name in eligible_names
+                       if people.get(name, {}).get("participation") == "available"]
         callable_ = [name for name in addressable_names if found.get(name) in perception.HEARS or name in reached]
         return reached, callable_
 
@@ -687,15 +696,28 @@ class Conversation:
             {label: value for label, value in pronouns.items() if label != speaker},
             present=self.story["settings"]["narration"]["tense"] == "present",
         )
-        if report["narration"] or report["removed"] or report["first_person"]:
+        segments, report["second_person"] = self._second_person(segments, speaker)
+        if report["narration"] or report["removed"] or report["first_person"] or report["second_person"]:
             self._emit("cleanup", speaker=speaker, narration=report["narration"],
-                       removed=report["removed"], first_person=report["first_person"])
+                       removed=report["removed"], first_person=report["first_person"],
+                       second_person=report["second_person"])
         if not segments:
             return []
         # Tidy before trimming too, so a line cut off mid-tag by the token
         # limit ('"Fine," she') is kept instead of dropped as unfinished.
         # A speech tag whose quote was dropped ("Coach Reyes says.") goes too.
         return drop_bare_tags(tidy_dialogue(trim_segments(tidy_dialogue(segments), length_profile)))
+
+    def _second_person(self, segments, speaker):
+        """"you" in narration is the user character, in a third-person story
+        (third_person.second_person). Returns (segments, beats rewritten)."""
+        user = self.user_character
+        pronouns = self._pronouns_by_name()
+        return second_person(
+            segments, user["name"], user.get("pronouns", ""),
+            {label: value for label, value in pronouns.items() if label != user["name"]},
+            present=self.story["settings"]["narration"]["tense"] == "present",
+        )
 
     def _check_reply(self, speaker, segments, character_profile, produce, present=(), focus_location=None):
         """Catch a reply that repeats a recent line (find_echoes), decides
@@ -748,36 +770,77 @@ class Conversation:
                 find_echoes(reply, earlier, openers, voice_lines),
                 find_user_control(reply, user_name, latest, user_pronouns, nearby),
                 find_leaks(reply, who, facts, listeners, heard, memories, people),
+                self._narrated_leaks(reply, heard, memories),
             )
 
-        def report(echoes, control, leaks, action):
+        def report(echoes, control, leaks, narrated, action):
             if echoes:
                 self._emit("echo", speaker=speaker, lines=[s for s, _ in echoes],
                            sources=[source for _, source in echoes], action=action)
             if control:
                 self._emit("control", speaker=speaker, lines=control, action=action)
-            if leaks:
-                self._emit("secret", speaker=who, lines=[s for s, _, _ in leaks],
-                           facts=[fact for _, fact, _ in leaks],
-                           unaware=sorted({p for _, _, people in leaks for p in people}),
-                           action=action)
+            for found in (leaks, narrated):
+                if found:
+                    self._emit("secret", speaker=who, lines=[s for s, _, _ in found],
+                               facts=[fact for _, fact, _ in found],
+                               unaware=sorted({p for _, _, people in found for p in people}),
+                               action=action)
 
-        echoes, control, leaks = problems(segments)
-        if not echoes and not control and not leaks:
+        echoes, control, leaks, narrated = problems(segments)
+        if not echoes and not control and not leaks and not narrated:
             return segments
-        report(echoes, control, leaks, "retried")
+        report(echoes, control, leaks, narrated, "retried")
         retry = produce(
             [s for s, _ in echoes] or None, control or None,
             [(s, people) for s, _, people in leaks] or None,
+            [s for s, _, _ in narrated] or None,
         )
         if retry:
-            echoes, control, leaks = problems(retry)
-            if not echoes and not control and not leaks:
+            echoes, control, leaks, narrated = problems(retry)
+            if not echoes and not control and not leaks and not narrated:
                 return retry
             segments = retry
-        report(echoes, control, leaks, "removed")
+        report(echoes, control, leaks, narrated, "removed")
         segments = remove_sentences(segments, [s for s, _ in echoes] + [s for s, _, _ in leaks])
-        return drop_bare_tags(remove_narration(segments, control))
+        return drop_bare_tags(remove_narration(segments, list(control) + [s for s, _, _ in narrated]))
+
+    def _narrated_leaks(self, segments, heard=None, memories=None):
+        """Narration in `segments` that explains a private fact to the
+        player, who reads all narration (secret_guard.find_narrated_leaks)."""
+        facts = self.story["settings"]["plot"]["fixed_facts"]
+        if not guarded(facts):
+            return []
+        if heard is None:
+            heard = [(entry["speaker"], [
+                {**segment, "user": True} if entry["message_type"] == "user" else segment
+                for segment in entry["segments"]
+            ], self._hearers(entry)) for entry in self.recent_messages(SECRET_WINDOW)]
+        if memories is None:
+            memories = self.memory.active() if self.remember else []
+        return find_narrated_leaks(segments, facts, self.user_character["name"], heard, memories,
+                                   names=list(self._people_by_label()))
+
+    def _check_narration(self, segments, produce):
+        """The narrator's own beat: narration that explains a secret gets one
+        regeneration naming it; whatever is still there after that is cut."""
+        found = self._narrated_leaks(segments)
+        if not found:
+            return segments
+
+        def report(leaks, action):
+            self._emit("secret", speaker=NARRATOR_NAME, lines=[s for s, _, _ in leaks],
+                       facts=[fact for _, fact, _ in leaks],
+                       unaware=sorted({p for _, _, people in leaks for p in people}), action=action)
+
+        report(found, "retried")
+        retry = produce(narrated=[s for s, _, _ in found])
+        if retry:
+            found = self._narrated_leaks(retry)
+            if not found:
+                return retry
+            segments = retry
+        report(found, "removed")
+        return remove_narration(segments, [s for s, _, _ in found])
 
     def _hearers(self, entry):
         """Who caught a saved message's words, or None when it can't tell."""
@@ -872,9 +935,12 @@ class Conversation:
                 return place
         return None
 
-    def _generate(self, speaker, system_prompt, prompt, think, profile):
+    def _generate(self, speaker, system_prompt, prompt, think, profile, model=None):
+        # Only named when set, so a stand-in for generate_response (the
+        # tests' fakes) needs no "model" argument.
+        routed = {"model": model} if model else {}
         response = generate_response(
-            system_prompt, prompt, think=think, num_predict=profile["num_predict"]
+            system_prompt, prompt, think=think, num_predict=profile["num_predict"], **routed
         )
         segments = self.parse_segments(response)
         if not segments and think:
@@ -885,7 +951,7 @@ class Conversation:
                 text=f"{speaker} ran out of tokens while thinking; retrying without thinking."
             )
             response = generate_response(
-                system_prompt, prompt, think=False, num_predict=profile["num_predict"]
+                system_prompt, prompt, think=False, num_predict=profile["num_predict"], **routed
             )
             segments = self.parse_segments(response)
         return segments
@@ -908,7 +974,8 @@ class Conversation:
             in_scene, callable_names = self.scene_manager.eligible_characters(focus_location)
             # Only people who caught the latest message's words can answer
             # (perception.py); anyone else needs a call.
-            eligible_names, addressable_names = self._reachable(in_scene, callable_names, focus_location)
+            eligible_names, addressable_names = self._reachable(in_scene, callable_names, focus_location,
+                                                                carry_on=batch > 1)
             quiet = self._quiet_messages()
             stalled = quiet >= MOMENTUM_THRESHOLD
             last_speaker = self.history[-1]["speaker"] if self.history else None
@@ -962,7 +1029,8 @@ class Conversation:
             decision = decide(eligible_names, callable_names if open_delivery else addressable_names)
             if open_delivery:
                 changed = self._refine_user_perception(getattr(self.turn_router, "reading", None))
-                eligible_names, addressable_names = self._reachable(in_scene, callable_names, focus_location)
+                eligible_names, addressable_names = self._reachable(in_scene, callable_names, focus_location,
+                                                                    carry_on=batch > 1)
                 picked = decision["next_speaker"]
                 if changed or (picked in self.character_names
                                and picked not in eligible_names + addressable_names):
@@ -1016,18 +1084,35 @@ class Conversation:
             is_narrator = speaker == NARRATOR_NAME
             if not is_narrator:
                 voiced = None
-            profile = build_profile(tier, focus, narrator=is_narrator)
+            # Everyone in the scene, for feelings and memories: whoever
+            # perceives it, silent characters included (presence.py), so a
+            # speaker's feelings toward someone standing there quietly show.
+            people_here = [name for name in self.scene_manager.perceivers(focus_location)
+                           if name != user_name] + ([user_name] if focus_location is None else [])
+            # An intimate moment: the router read it, Python decides what it
+            # may show (intimacy.py). A closed one keeps the ordinary length.
+            intimate_section, model, profile_focus = None, None, focus
+            if focus == intimacy.FOCUS:
+                ages = {person["name"]: person.get("age") for person in [*self.characters, self.user_character]}
+                mode, why = intimacy.decide(self.story["settings"], people_here, ages,
+                                            self.agency.open_decisions())
+                if voiced:
+                    mode, why = intimacy.CLOSED, "a side character is speaking"
+                if not used_this_batch:
+                    self._emit("intimacy", mode=mode, reason=why, people=people_here)
+                if mode == intimacy.CLOSED:
+                    profile_focus = "mixed"
+                elif mode == intimacy.EXPLICIT:
+                    model = INTIMATE_MODEL
+                intimate_section = intimacy.section(
+                    mode, speaker, people_here, user_name, narrator=is_narrator, reason=why, ages=ages)
+            profile = build_profile(tier, profile_focus, narrator=is_narrator)
             if voiced:
                 # Speaking for a side character: a beat plus their answer.
                 profile.update(
                     label=f"{profile['label']} + {voiced['name'].upper()}",
                     dialogue_sentences=VOICED_SENTENCES,
                 )
-            # Everyone in the scene, for feelings and memories: whoever
-            # perceives it, silent characters included (presence.py), so a
-            # speaker's feelings toward someone standing there quietly show.
-            people_here = [name for name in self.scene_manager.perceivers(focus_location)
-                           if name != user_name] + ([user_name] if focus_location is None else [])
             place = focus_location or self.scene_manager.active_location()
             # What this speaker perceived (perception.py): the narrator tells
             # the scene from the user character's side, or off-screen, from
@@ -1052,7 +1137,12 @@ class Conversation:
                 system_prompt = build_character_system_prompt(
                     profile_by_name[speaker], self.user_character, self.story
                 )
-                example = select_example(self.story["settings"]["examples"], focus, tier, speaker)
+                examples = self.story["settings"]["examples"]
+                # An intimate moment uses an intimate example only if the pack
+                # wrote one; otherwise a "mixed" one, not a bickering dialogue.
+                example_focus = focus if focus != intimacy.FOCUS or any(
+                    e["focus"] == focus for e in examples) else "mixed"
+                example = select_example(examples, example_focus, tier, speaker)
                 if example:
                     self._emit("example", speaker=speaker, name=example["name"])
                 decisions = self.agency.speaker_note(
@@ -1081,7 +1171,7 @@ class Conversation:
             ]
             overused = self._overused(voiced if voiced else profile_by_name.get(speaker))
 
-            def produce(avoid=None, took_control=None, leaked=None):
+            def produce(avoid=None, took_control=None, leaked=None, narrated=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
                 def turn_prompt(transcript):
                     return build_turn_prompt(
@@ -1103,6 +1193,8 @@ class Conversation:
                         voicing=voiced["name"] if voiced else None,
                         memories=memories,
                         overused=overused,
+                        intimate=intimate_section,
+                        narrated=narrated,
                     )
 
                 # Fit the story so far into what the context window has left.
@@ -1112,7 +1204,7 @@ class Conversation:
                 )
                 prompt = turn_prompt(self.get_transcript(budget, viewer=viewer))
                 context_budget.check_fits(speaker, system_prompt + prompt, reply_tokens)
-                segments = self._generate(speaker, system_prompt, prompt, think, profile)
+                segments = self._generate(speaker, system_prompt, prompt, think, profile, model)
                 if voiced:
                     # Only the voiced person may speak: lines tagged to the
                     # cast, the user or another side character are dropped.
@@ -1127,6 +1219,10 @@ class Conversation:
                 if is_narrator:
                     # The narrator writes narration only, even without asterisks.
                     segments = [{"type": "narration", "text": s["text"]} for s in segments]
+                    segments, rewritten = self._second_person(segments, speaker)
+                    if rewritten:
+                        self._emit("cleanup", speaker=speaker, narration=0, removed=0, first_person=0,
+                                   second_person=rewritten)
                     return trim_segments(segments, profile)
                 return self._clean_reply(speaker, segments, profile)
 
@@ -1144,6 +1240,12 @@ class Conversation:
                         text=f"{speaker}'s reply had nothing left after removing repeated lines, "
                              f"{user_name}'s reactions and secrets given away; ending this batch.",
                     )
+                    return
+            else:
+                segments = self._check_narration(segments, produce)
+                if not segments:
+                    self._emit("notice", text="The narrator's beat had nothing left after removing "
+                                              "private facts it gave away; ending this batch.")
                     return
             if voiced:
                 # Mark whose words these are, for the transcript and display.

@@ -292,6 +292,17 @@ def drop_bare_tags(segments):
 def tidy_dialogue(segments):
     """Remove speech-tag fragments left at the end of dialogue, and close a
     final quote that ends on a comma. Keeps the reply if tidying empties it."""
+    original = segments
+    segments = list(segments)
+    # A tag the token limit cut off at the very end, written as narration:
+    # '"Besides," *she adds, finally glancing over her shoulder,*' (live,
+    # Dec 7). Lowercase and unfinished, it tags nothing.
+    while segments and segments[-1]["type"] == "narration" and len(segments) > 1:
+        tail = segments[-1]["text"].strip()
+        if tail[:1].islower() and not _TERMINAL.search(tail):
+            segments.pop()
+        else:
+            break
     tidied = []
     for index, segment in enumerate(segments):
         if segment["type"] != "dialogue":
@@ -323,7 +334,7 @@ def tidy_dialogue(segments):
             else:
                 text = re.sub(r",(\s*[\"”])$", r".\1", text)
         tidied.append(segment if text == segment["text"].strip() else {"type": "dialogue", "text": text})
-    return tidied or segments
+    return tidied or original
 
 
 # ----- the user character's reactions ---------------------------------------
