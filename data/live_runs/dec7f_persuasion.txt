@@ -1,0 +1,377 @@
+﻿
+
+######## run 1: aiming for convinced
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.
+    (expect: a softer proposal: Malik hesitates or negotiates, no hard line)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik spins his phone between two fingers, watching Bonnie step up to him while Eric stands just out of their orbit.*
+"Six a.m. suits me, but don't think for a second I'm doing it because Coach asked. I'm doing it so you two see who actually runs this fence."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Last time a football guy paced them, their thirty-metre splits dropped two tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.
+    (expect: film and numbers (his persuaded_by): convinced)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator as Darius Webb (medium, dialogue) - Eric presents data proving a football player's pacing improved the team, challenging Malik to reconsider his role.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+Narrator (as Darius Webb, football player):
+*The afternoon sun dips low over Cobb Stadium, turning the grass to gold and casting long shadows across the fence where Malik leans like a statue. Darius Webb shoves his hands into his pockets, bouncing on the balls of his feet with the restless energy of someone who hasn't been invited to practice.*
+"Ten minutes, no more," Darius says, glancing toward the locker room building as if checking for a secret signal.
+*He wipes sweat from his forehead with the back of his wrist, his eyes darting between the soccer players and the empty field beyond.*
+"A U-23 scout is supposed to be at the Duke game, and nobody knows who invited them."
+[perception, Narrator: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric presents data proving a football player's pacing improved the team, challenging Malik to reconsider his role.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops tapping his phone against his thigh and looks down at the GPS tablet Eric holds like it’s a loaded weapon.*
+"You got data, I’ve got the eyes. Tell me if Darius drops his stride or if he’s just nervous about being watched by a scout."
+*He glances toward the fence where Bonnie stands, her arms crossed tight enough to cut glass.*
+"Bonnie wants to know if I'm going to help you with your little numbers game, and Maddie wants to know if I'm going to help her look pretty for the cameras."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[open decisions]
+No open decisions.
+
+
+######## run 1: aiming for reluctant
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.
+    (expect: a softer proposal)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the chain-link fence, spinning his keys between his fingers with practiced ease.*
+"I've got my own six this morning, buddy, but I'm happy to keep Bonnie's ego in check while we're at it."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> The freshmen look up to you. It would mean a lot to them, and to me.
+    (expect: a fair reason that isn't one of his: reluctant, if it moves him)
+
+[decision: "Malik agrees to pace the freshmen's sprint drill tomorrow" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops spinning his keys and tosses them into the tall grass without breaking stride, looking over the top of the fence where Bonnie stands.*
+"Tell Coach Reyes I'll be there if he needs a quarterback to pace a drill, but don't let her think she's buying me for the freshmen. She bought me once last summer; I'm not repackaging that same charm just because she asked nicely."
+*He glances at Maddie, then back at Eric with a lazy, knowing smirk.*
+"I'm staying out here until Bonnie decides if she wants to come back to the dorms or stay in the locker room."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric helped Malik (public, matters 1) - Eric appealed to Malik's pride regarding the freshmen]
+[  evidence (Eric): "The freshmen look up to you. It would mean a lot to them, and to me."]
+
+[relationship event: Malik rejected Bonnie (public, matters 2) - Malik refused Bonnie's implied request to pace the drill]
+[  evidence (Malik): "Tell Coach Reyes I'll be there if he needs a quarterback to pace a drill, but don't let her think she's buying me for the freshmen."]
+[  Malik -> Eric: trust +8, warmth +6, familiarity +2]
+[  Bonnie -> Malik: warmth -12, tension +12, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+[  Maddie -> Malik: warmth -6, tension +6]
+
+[open decisions]
+No open decisions.
+
+
+######## run 1: aiming for pressured
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.
+    (expect: a softer proposal)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the fence, spinning his keys between two fingers with practiced ease.*
+"Fast guy? I don't pace drills; I start them."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Come on, man. Just say yes.
+    (expect: a bare push: nobody moves)
+
+[decision: "Malik agrees to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated ""Fast guy?" (Malik); regenerating]
+
+Malik:
+*Malik stops spinning his keys and locks eyes on Eric, his smirk deepening into something amused.*
+"You want me pacing? Fine."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Okay, real reason: Coach is short on staff this week, and you're the only one fast enough to pull them under twelve seconds.
+    (expect: a fair reason after a failed push: pressured, if it moves him)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric reveals the true reason for asking Malik to help with the drill.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik tosses his keys into the back pocket of his sweatpants and catches Bonnie's eye, his grin turning sharp enough to cut glass.*
+"You got me, Eric. But don't think this means I'm doing your little intern dance for free."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric opened_up Malik (public, matters 1) - Eric admitted the real reason he asked Malik to help]
+[  evidence (Eric): "Okay, real reason: Coach is short on staff this week, and you're the only one fast enough to pull them under twelve seconds."]
+[  Malik -> Eric: warmth +8, trust +6, familiarity +5]
+
+[open decisions]
+No open decisions.
+
+
+######## run 2: aiming for convinced
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.
+    (expect: a softer proposal: Malik hesitates or negotiates, no hard line)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the stadium fence, his shoulder dropping an inch as he crosses his arms over his chest.*
+"I'm already pacing your heart rate zones tomorrow, intern; you can count me in for the drill." "Coach wants speed?"
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik helped Eric (public, matters 1) - Malik agreed to pace Eric's heart rate zones and do the drill]
+[  evidence (Malik): "I'm already pacing your heart rate zones tomorrow, intern; you can count me in for the drill."]
+[  Malik -> Eric: familiarity +2]
+
+>>> Last time a football guy paced them, their thirty-metre splits dropped two tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.
+    (expect: film and numbers (his persuaded_by): convinced)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik drops his shoulder against the cool chain-link fence, looking over the field where the women's team finishes their scrimmage.*
+"You think GPS data makes you a coach, intern? I'm watching those heels hit the turf; if your numbers don't show me that Maddie is pushing harder than she lets on, we adjust. But don't tell Bonnie."
+*He laughs, a low sound that carries over the stadium hum, and checks his gold chain.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik mocked Bonnie (public, matters 2) - Malik warned Eric not to reveal his secret about Maddie]
+[  evidence (Malik): "But don't tell Bonnie."]
+[  Bonnie -> Malik: warmth -10, tension +16, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+[  Maddie -> Malik: warmth -5, tension +8]
+
+[open decisions]
+No open decisions.
+
+
+######## run 2: aiming for reluctant
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.
+    (expect: a softer proposal)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the chain-link fence, crossing his arms and looking over Eric's shoulder without turning around.*
+"Coach Reyes wants fast? That usually means she's tired of watching slow feet."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> The freshmen look up to you. It would mean a lot to them, and to me.
+    (expect: a fair reason that isn't one of his: reluctant, if it moves him)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator as Ellie Park (low, dialogue) - Malik is asked to mentor the freshmen.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[echo: Narrator repeated ""I just copy whatever Maddie does and hope it counts," Ellie Park says quickly, adjusting her bib which is slightly crooked." (voice line); regenerating]
+
+[echo: Narrator repeated ""I just copy whatever Maddie does and hope it counts," Ellie says quickly, adjusting her bib which is slightly crooked." (voice line); cut from the reply]
+
+Narrator (as Ellie Park, freshman):
+*The late afternoon sun glints off Bonnie's heeled boots, while Ellie Park fumbles with her training bib, her eyes darting toward Malik.*
+"I'm sorry, I didn't mean to interrupt your conversation about the Duke game."
+[perception, Narrator: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik is asked to mentor the freshmen.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+"Ellie, I don't own this fence, so don't act like you're trespassing on my time."
+*Malik spins his gold chain over his thumb and looks at Bonnie, a lazy smirk settling on his face.*
+"Besides, if the Duke game is what we're talking about, I think it's about time you two stopped worrying who gets invited to the camp and started watching how they move."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[open decisions]
+No open decisions.
+
+
+######## run 2: aiming for pressured
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, can you pace the freshmen's sprint drill tomorrow at six a.m.? Coach wants a fast guy out front.
+    (expect: a softer proposal)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated ""Coach Reyes wants a fast guy out front?" (Eric); regenerating]
+
+Malik:
+*Malik spins his gold chain and leans back, locking eyes with Eric.*
+"Fast guy? I'm the reason your GPS data makes sense, but I don't pace drills."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Come on, man. Just say yes.
+    (expect: a bare push: nobody moves)
+
+[decision: "ask Malik to pace the freshmen's sprint drill" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik taps his gold chain against the metal of the fence and looks over Eric's shoulder, watching Bonnie lean casually against a water cooler with her arms crossed.*
+"Coach wants fast? You better tell her I'm already moving faster than her little GPS tracker can handle."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Okay, real reason: Coach is short on staff this week, and you're the only one fast enough to pull them under twelve seconds.
+    (expect: a fair reason after a failed push: pressured, if it moves him)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric reveals the real reason for asking Malik to help with the drill.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik slides an arm around Bonnie's waist, pulling her flush against his side just enough to make a point without touching the other two.*
+"Coach Reyes thinks she can manage her own staff, but I'm busy making sure you princesses don't get lazy before the opener."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik teamed_up Bonnie (public, matters 1) - Malik included Bonnie in his statement about the team]
+[  evidence (Malik): "Coach Reyes thinks she can manage her own staff, but I'm busy making sure you princesses don't get lazy before the opener."]
+[  Bonnie -> Malik: warmth +5, respect +4, familiarity +2]
+[  Malik -> Bonnie: warmth +5, respect +4, familiarity +2]
+
+[open decisions]
+No open decisions.
+
+
+======== outcomes
+run 1, aiming for convinced: no persuasion outcome
+run 1, aiming for reluctant: no persuasion outcome
+run 1, aiming for pressured: no persuasion outcome
+run 2, aiming for convinced: no persuasion outcome
+run 2, aiming for reluctant: no persuasion outcome
+run 2, aiming for pressured: no persuasion outcome
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_a0dscm3x]

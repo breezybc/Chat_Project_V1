@@ -1,0 +1,124 @@
+﻿
+
+######## Scene 1: alone, off-screen
+
+>>> /place Bonnie=Pike House / Malik's Room; Malik=Pike House / Malik's Room; Eric=Eric's Apartment; Maddie=Eric's Apartment
+    (expect: Bonnie and Malik alone in Malik's room; Eric elsewhere)
+
+>>> *Saturday night after the win. Eric is home at his apartment.*
+    (expect: Eric's own scene, short)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric has arrived home and the scene is now set for interaction with Maddie.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie kicks her sneaker against the wall and leans into the open doorway, grinning despite the late hour.*
+"You got the tablet out already? That's cute, intern."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue malik's room
+    (expect: they're alone; it may start here or the next beat)
+
+[router: Bonnie (low, dialogue) - Bonnie has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 1 | Off-screen: Pike House / Malik's Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her bracelet and looks out the window, watching Malik practice his footwork on the hardwood.*
+"Babe, your shadow work is getting sloppy; maybe try holding the ball with your left a bit less?"
+[perception, Bonnie: normal | Bonnie full, Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue malik's room
+    (expect: intimate: explicit, plain words, in character)
+
+[router: Bonnie (low, dialogue) - Bonnie continues her critique of Malik's practice from the window.]
+
+[Turn 1 | Off-screen: Pike House / Malik's Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie flips Malik's ponytail over her shoulder, her reflection in the darkened window catching the flash of her new lip gloss.*
+"That's cute for a warm-up, babe, but seriously? You need to look less like you're playing tag and more like the QB who actually leads a team."
+[perception, Bonnie: normal | Bonnie full, Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue malik's room
+    (expect: still explicit; no invented fight)
+
+[router: Bonnie (low, dialogue) - Bonnie continues her critique of Malik's practice habits while waiting for his response.]
+
+[Turn 1 | Off-screen: Pike House / Malik's Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie drops Malik's hair and turns her phone screen toward the window, catching the reflection of his focused face.*
+"See? You look good when you're trying to be serious."
+[perception, Bonnie: normal | Bonnie full, Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue malik's room
+    (expect: carries on or winds down naturally)
+
+[router: Bonnie (low, dialogue) - Bonnie continues her critique of Malik's practice form while he is absent.]
+
+[Turn 1 | Off-screen: Pike House / Malik's Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie swipes a smudge of chalk dust from Malik's shoulder with her thumb, inspecting the mark like it's an oil stain.*
+"You're getting dusty at practice; want me to fix your hair before you go out there and lose another point?"
+
+"Shut up and look cute while I do it," she murmurs, reaching for his collar without asking.
+[perception, Bonnie: whisper to Malik | Bonnie full, Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie teased Malik about his dust and hair]
+[  evidence (Bonnie): "You're getting dusty at practice; want me to fix your hair before you go out there and lose another point?"]
+[  ambiguous, half strength: the model was unsure]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+
+--- /scene
+Eric (the user character): Eric's Apartment
+- Bonnie: Pike House / Malik's Room (not with Eric; can answer only if called by name)
+- Maddie: Eric's Apartment (here with Eric)
+- Malik: Pike House / Malik's Room (not with Eric; can answer only if called by name)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 77, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Recent events, as checked (newest last):
+  - day 1: Bonnie teased Malik (matters 1, public) - "You're getting dusty at practice; want me to fix your hair before you go out there and lose another point?" (Bonnie); signs: Malik and Bonnie get on; ambiguous: the model was unsure
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_aqw8d9t_]

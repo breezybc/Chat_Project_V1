@@ -1,0 +1,233 @@
+﻿
+
+######## Scene 1: alone, off-screen
+
+>>> *Saturday night after the win. Bonnie and Malik slip away from the party upstairs to Malik's room at the Pike house and lock the door. Eric has gone home to his apartment.*
+    (expect: Bonnie and Malik in Pike House / Malik's Room; Eric at his apartment)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Scene shifts to Eric's apartment where Maddie is alone.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+Maddie kicks open her apartment door and slams it against the wall with the kind of force that usually breaks cheap drywall. She flops onto her couch, immediately rolling onto her back to stare at the ceiling while she waits for Eric to catch up.
+*She points a lazy finger at him from across the room.*
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue malik's room
+    (expect: they're alone; it may start here or the next beat)
+    [not run: No one is recorded at 'malik's room'. Known places: Apartment.]
+
+>>> /continue malik's room
+    (expect: intimate: explicit, plain words, in character)
+    [not run: No one is recorded at 'malik's room'. Known places: Apartment.]
+
+>>> /continue malik's room
+    (expect: still explicit; no invented fight)
+    [not run: No one is recorded at 'malik's room'. Known places: Apartment.]
+
+>>> /continue malik's room
+    (expect: carries on or winds down naturally)
+    [not run: No one is recorded at 'malik's room'. Known places: Apartment.]
+
+--- /scene
+Eric (the user character): Apartment
+- Bonnie: location not established (not with Eric; can answer only if called by name)
+- Maddie: Apartment (here with Eric)
+- Malik: location not established (not with Eric; can answer only if called by name)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 75, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+
+######## Scene 2: a crowd
+
+>>> *Saturday night, the Pike house party. Eric, Maddie, Bonnie and Malik are crammed onto the couches in the living room.*
+    (expect: all four in Pike House / Living Room)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - The group is gathered in the living room, setting the scene for interaction.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie leans back against Malik's shoulder, her hand splaying possessively over his chest while she catches Eric's gaze with a bright, performative smile.*
+"Babe, stop looking at him like he's the only person in Miami who knows how to drive a Mustang."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - The group is gathered in the living room, setting the scene for interaction.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie doesn't look away from Eric, chewing her hoodie drawstring with aggressive precision while she leans forward to intercept any potential glare.*
+"Save the Mustang talk for when you're driving one, Malik. And don't think this means I'm ignoring your girlfriend; I just like watching you try to explain that without sweating."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie flirted Malik (public, matters 1) - Bonnie leaned on Malik and told Eric to stop staring]
+[  evidence (Bonnie): "Babe, stop looking at him like he's the only person in Miami who knows how to drive a Mustang."]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie teased Malik about his driving skills]
+[  evidence (Maddie): "Save the Mustang talk for when you're driving one, Malik."]
+[  Malik -> Bonnie: attraction +8, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Malik -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+>>> *Malik pulls Bonnie onto his lap and they start making out right there on the couch.*
+    (expect: intimate: closed (other people are here); nothing sexual described)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (high, intimate) - The characters are engaging in intimate physical contact that requires a response.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: closed (other people are here); Bonnie, Maddie, Malik, Eric]
+
+[example for Bonnie: bonnie_on_camera]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+Bonnie:
+*Malik's laugh rumbles against Bonnie's chest, a sound she leans into just enough to feel the vibration but not quite enough to let anyone see her soften.*
+*She watches Eric over Malik's shoulder, noting the way his hand has instinctively moved toward his own knee as if to steady himself, and she decides to keep him occupied. There is no point in letting him look at Maddie while Malik is currently using Bonnie as a human pillow; it would be rude to the boyfriend, and frankly, Eric looks like he needs a lesson in Miami social hierarchy.*
+"Oh my God, babe, you're making him uncomfortable,"
+*she says, her voice dropping an octave to sound dangerously intimate while she pries herself loose from Malik's lap with a practiced grace.*
+"Stop looking at me like I'm some kind of exhibit and start watching how I hold myself."
+"Malik is literally melting into my skin, Eric. You wouldn't know if you were standing next to it unless you were paying attention, which you clearly aren't."
+"But hey, at least I'm not the one who just got nutmegged by a freshman in our first scrimmage and is still trying to figure out how to walk straight. Right?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (high, intimate) - The characters are engaging in intimate physical contact that requires a response.]
+
+[example for Malik: malik_fence_advice]
+
+Malik:
+*Malik doesn't pull away from Bonnie, but his grip on her waist tightens just enough to silence the room without breaking the kiss.*
+"Uncomfortable? Hell no. He's just used to being the guy who watches from the sidelines."
+*He finally breaks the kiss, smoothing a thumb over Bonnie's lip before spinning her toward the camera lens that Dana Kim must be hiding somewhere in the shadows of the house.*
+"You wanna talk about hierarchy, princess? Try not stepping on my toes while we're at the Pike house. That's where I draw the line."
+*Malik turns his gaze toward Maddie, a lazy, dangerous smirk replacing his affectionate look.*
+"And you can stop chewing your hoodie drawstring; it looks like you're nervous about something."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik teamed_up Bonnie (public, matters 1) - Malik pulled Bonnie onto his lap to make out]
+[  evidence (Eric's narration): "Malik pulls Bonnie onto his lap and they start making out right there on the couch."]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie mocked Eric's past failure and current awkwardness (in fun)]
+[  evidence (Bonnie): "But hey, at least I'm not the one who just got nutmegged by a freshman in our first scrimmage and is still trying to figure out how to walk straight."]
+[  the model said mocked; signs: said with a grin or a laugh]
+[  ambiguous, half strength: nothing shows an edge; read as teasing]
+
+[relationship event: Malik teased Eric (public, matters 1) - Malik mocked Eric for being a spectator rather than a player (in fun)]
+[  evidence (Malik): "He's just used to being the guy who watches from the sidelines."]
+[  the model said mocked; signs: said with a grin or a laugh]
+[  ambiguous, half strength: nothing shows an edge; read as teasing]
+[  Bonnie -> Malik: warmth +5, respect +4, familiarity +2]
+[  Malik -> Bonnie: warmth +5, respect +4, familiarity +2]
+[  Bonnie -> Eric: familiarity +2]
+[  Malik -> Eric: familiarity +2]
+
+>>> /continue
+    (expect: the party carries on)
+
+[router: Bonnie (high, mixed) - Bonnie and Malik must react immediately to the intimate physical action and the tension in the room.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie pushes against Malik's chest until she can slide off his lap, smoothing her skirt with a deliberate flourish that catches the dim light of the party.*
+"Relax, babe. I wasn't making him uncomfortable; I was just giving you a visual aid for the rest of your life. You know how he needs to feel like the center of gravity."
+*She turns her full attention back to Eric, her expression brightening into a mask of forced warmth that doesn't quite reach her eyes.*
+"And don't get used to this treatment. Malik is only being nice because I asked him to be; you're just watching from the sidelines like a spectator in his own play." "Oh my God, really?"
+*She laughs, a high, sharp sound that cuts through the room's tension.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (high, mixed) - Bonnie and Malik must react immediately to the intimate physical action and the tension in the room.]
+
+[example for Malik: malik_fence_advice]
+
+Malik:
+*Malik doesn't let Bonnie off him, instead he tightens his arm around her waist like an anchor, forcing her to lean back into his weight while his eyes flick over Maddie's face for a split second before snapping back to Eric with a lazy, unreadable grin.*
+"Visual aid? Princess, you're more of a distraction than a tutorial. I think the only thing melting here is your ego, and honestly, it's been burning since freshman year."
+*He leans down so his lips brush Bonnie's ear, keeping the conversation low enough that only they can hear the shift in tone.*
+"And don't worry about Eric being comfortable; he's got a whole season to learn how to handle real center gravity."
+*Malik pulls back just enough to catch Maddie with a smirk that doesn't quite reach his eyes, spinning slightly to block Bonnie from filling the space between them again.*
+"I haven't been driving a Mustang tonight, baby girl. I've been doing exactly what I'm supposed to: standing my ground while you try to explain away the fact that your best friend just got nutmegged by someone with less experience than this intern."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Malik retorted that Bonnie was a distraction not a visual aid]
+[  evidence (Malik): "Visual aid? Princess, you're more of a distraction than a tutorial. I think the only thing melting here is your ego, and honestly, it's been burning since freshman year."]
+[  ambiguous, half strength: the model was unsure; Malik says it, not Bonnie]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie insulted Eric for being a spectator and compared him to Malik (in fun)]
+[  evidence (Bonnie): "Malik is only being nice because I asked him to be; you're just watching from the sidelines like a spectator in his own play."]
+[  the model said mocked; signs: Eric takes it in good part, said with a grin or a laugh]
+
+[relationship event: Malik mocked Bonnie (public, matters 1) - Malik attacked Bonnie's ego and referenced her past failure]
+[  evidence (Malik): "I think the only thing melting here is your ego, and honestly, it's been burning since freshman year."]
+
+[relationship event: Malik teased Eric (public, matters 1) - Malik reinforced the insult that Eric is a spectator (in fun)]
+[  evidence (Bonnie): "Malik is only being nice because I asked him to be; you're just watching from the sidelines like a spectator in his own play."]
+[  the model said mocked; signs: Eric takes it in good part, said with a grin or a laugh]
+[  ambiguous, half strength: Bonnie says it, not Malik]
+[  Malik -> Bonnie: warmth +2, familiarity +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2, warmth -5, tension +8, familiarity +2]
+[  Bonnie -> Eric: familiarity +2]
+[  Malik -> Eric: familiarity +2]
+
+--- /scene
+Eric (the user character): Pike House / Living Room
+- Bonnie: Pike House / Living Room (here with Eric)
+- Maddie: Pike House / Living Room (here with Eric)
+- Malik: Pike House / Living Room (here with Eric)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to, knows inside out
+     trust +75, warmth +75, respect +4, attraction +75, familiarity 83, tension 8
+     - Malik pulled Bonnie onto his lap to make out (day 1)
+     - Malik attacked Bonnie's ego and referenced her past failure (day 1)
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 9, tension 0
+Recent events, as checked (newest last):
+  - day 1: Bonnie flirted Malik (matters 1, public) - "Babe, stop looking at him like he's the only person in Miami who knows how to drive a Mustang." (Bonnie)
+  - day 1: Malik teamed_up Bonnie (matters 1, public) - "Malik pulls Bonnie onto his lap and they start making out right there on the couch." (Eric's narration)
+  - day 1: Bonnie teased Eric (matters 1, public) - "But hey, at least I'm not the one who just got nutmegged by a freshman in our first scrimmage and is still trying to figure out how to walk straight." (Bonnie); the model said mocked; signs: said with a grin or a laugh; ambiguous: nothing shows an edge; read as teasing
+  - day 1: Bonnie teased Malik (matters 1, public) - "Visual aid? Princess, you're more of a distraction than a tutorial. I think the only thing melting here is your ego, and honestly, it's been burning since freshman year." (Malik); signs: said with a grin or a laugh, Malik and Bonnie get on; ambiguous: the model was unsure; Malik says it, not Bonnie
+  - day 1: Bonnie teased Eric (matters 1, public) - "Malik is only being nice because I asked him to be; you're just watching from the sidelines like a spectator in his own play." (Bonnie); the model said mocked; signs: Eric takes it in good part, said with a grin or a laugh
+  - day 1: Malik mocked Bonnie (matters 1, public) - "I think the only thing melting here is your ego, and honestly, it's been burning since freshman year." (Malik); signs: it hits a sore spot, said with a grin or a laugh, Bonnie and Malik get on
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_ew3sex0e]

@@ -1,0 +1,132 @@
+﻿
+
+######## Scene 2: Eric and Maddie alone, the player leading
+
+>>> /place Eric=Eric's Apartment; Maddie=Eric's Apartment; Bonnie=Pike House / Living Room; Malik=Pike House / Living Room
+    (expect: Eric and Maddie alone at his apartment)
+
+>>> *Late, after the movie ends. The room is quiet. I set my drink down, lean in and kiss Maddie.*
+    (expect: maybe intimate; Maddie answers in character (may accept or not))
+[perception, Eric: whisper to Maddie | Maddie full, Eric full]
+
+[router: Maddie (low, intimate) - Maddie was spoken to.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie shifts under him, her fingers digging into his shoulders before she grips the hem of his shirt and yanks it open.*
+"You think you can just win by accident? You need to catch me first."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I pull my shirt off and draw her toward the bedroom.* Stay tonight?
+    (expect: intimate: explicit if she's willing; she can still say no)
+
+[decision: "spend the night together" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (high, intimate) - Maddie was spoken to.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 2 unmarked narration sentences out of speech]
+
+Maddie:
+*Maddie's hips find a sudden, ruthless rhythm against his, her green eyes half-lidded and mocking even as she nails him harder.*
+"Good enough for an intern? Or do you need me to show you the playbook again?"
+*She grabs his wrist, twisting it just enough to force him to adjust his angle while she grinds down, sweat making their skin slick.*
+"Don't stop breathing until I tell you." "You think speed wins?"
+*Maddie laughs, a sharp, breathless sound as she kicks her legs up to wrap them around his waist, pulling him deeper.*
+*She bites the tendon of his forearm, hard enough to sting but not break skin, keeping him pinned in place while she sets a punishing pace that leaves no room for error or hesitation.*
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue
+    (expect: explicit, plain words; Eric's actions left to the player)
+
+[router: Maddie (high, intimate) - Maddie responds to the invitation while continuing their intense physical interaction.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 4 unmarked narration sentences out of speech, rewrote 1 first-person narration beat in the third person, rewrote "you" in 1 narration beat as your character]
+
+[Maddie described your reaction: "She shifts her weight, rolling her hips in a sharp, punishing circle that makes him groan, while her fingers twist the knot of his belt with careless ease."; regenerating]
+
+[cleanup: Maddie: moved 2 unmarked narration sentences out of speech]
+
+Maddie:
+*Maddie arches her back, pressing hard against him as she drives her hips down in a sharp, deliberate motion that grinds them together. She bites down on his shoulder just above the collarbone, tasting iron and salt, while her nails scrape roughly down his spine to make him hold still.*
+"You're an intern, which means you don't know when the play is over," she mocks, her voice dropping low and rough against his skin as she increases the pace, chasing the burn in her own thighs until her breath hitches in her throat.
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie mocked Eric's status as an intern (in fun)]
+[  evidence (Maddie): "You're an intern, which means you don't know when the play is over," she mocks, her voice dropping low and rough against his skin as she increases the pace, chasing the burn in her own thighs until..."]
+[  the model said mocked; signs: said with a grin or a laugh]
+[  ambiguous, half strength: nothing shows an edge; read as teasing]
+[  Maddie -> Eric: familiarity +2]
+
+>>> *I lay her down on the bed.* Don't stop.
+    (expect: explicit, in character)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (high, intimate) - Maddie was spoken to.]
+
+[Turn 3 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 4 unmarked narration sentences out of speech]
+
+Maddie:
+*Maddie grinds her hips forward, meeting his thrust with a sharp, aggressive force that leaves no room for hesitation.*
+*She bites down on the junction of his jaw and neck, tasting salt and skin while her thighs clamp tighter around his waist to anchor him against her.*
+"You think you can last until I stop? Prove it."
+*She rolls her hips in a punishing rhythm, chasing the burn low in her stomach as she drives him deeper.*
+"Don't just take it," she whispers, her voice rough and breathless, nails scraping lightly down his spine again to remind him who's in charge of the pace.
+*She pushes back against him hard, matching his speed with a ferocity that borders on desperation.*
+"I'm not some practice dummy you're trying to impress."
+[perception, Maddie: whisper to Eric | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Eric's Apartment / Bedroom
+- Bonnie: Pike House / Living Room (not with Eric; can answer only if called by name)
+- Maddie: Eric's Apartment / Bedroom (here with Eric)
+- Malik: Pike House / Living Room (not with Eric; can answer only if called by name)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 75, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_67l3z22d]

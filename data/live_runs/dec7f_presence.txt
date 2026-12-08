@@ -1,0 +1,260 @@
+﻿
+>>> [1] *That night, the team hotel in Durham. Bonnie and Maddie are in their room; Eric drops off their recovery bands at the door. Malik is back at the Pike house in Miami.*
+    (expect: Eric, Bonnie and Maddie at the hotel room; Malik in Miami)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric leaves recovery bands at the door of Bonnie and Maddie's hotel room.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie leans against the hotel room doorframe, smoothing the pleats of her practice kit with a look that says she owns the hallway.*
+"You guys really think I'm going to let Eric walk around here acting like he's got my pulse in his little tablet?"
+"Eric, be a babe and tell them if Coach Reyes is actually watching us or just waiting for Maddie to slip up so she can look better by default."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Eric leaves recovery bands at the door of Bonnie and Maddie's hotel room.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie crosses her arms over her hoodie, leaning her shoulder against the opposite side of the doorframe to block Eric's view.*
+"Coach Reyes isn't watching; she's letting Dana Kim and the cameras do the work so we can argue about who's worse in private. You think I'm scared of a little data collection?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [2] Did Malik ever text you back about Saturday?
+    (expect: a mention, not a call: Malik must not answer)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie has the most reason to speak; nobody has answered the user yet.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+Bonnie:
+*Bonnie glances over her shoulder, her expression shifting to a practiced, slightly shrill sweetness that barely masks her irritation.*
+"Oh my God, Eric, really? Asking about Malik like you're his personal concierge while I'm trying not to die of embarrassment just being in the same zip code as him?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric for caring too much about Malik]
+[  evidence (Bonnie): "Asking about Malik like you're his personal concierge while I'm trying not to die of embarrassment just being in the same zip code as him?"]
+[  ambiguous, half strength: nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [3] Real talk: what do you two actually think of Malik? He's not here.
+    (expect: Bonnie and Maddie talk about him; Malik silent)
+
+[decision: "ask Bonnie and Maddie for their opinions on Malik" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie tilts her head, studying Eric's question with a grin that doesn't reach her eyes before she waves a manicured hand dismissively.*
+"Malik? He's a freaking quarterback, babe. You think we have to write a thesis on why he's the sun around which we orbit?"
+*She rolls her eyes and turns back to Maddie, her tone lightening instantly.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans back against the doorframe, crossing her arms tight enough to make her hoodie bunch, and shoots Eric a look that says she's heard every whisper about him already.*
+"I don't know anything about Malik's text history, intern. My spreadsheet tracks my GPA, not his DMs."
+*She turns her head to Bonnie, voice dropping to a challenging hum.*
+"But if he's the sun, I'm just the comet that burns up trying to orbit you."
+[perception, Maddie: whisper to Bonnie | Bonnie full, Maddie full, Eric saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie mocked Eric for treating Malik like a celebrity (in fun)]
+[  evidence (Bonnie): "You think we have to write a thesis on why he's the sun around which we orbit?"]
+[  the model said mocked; signs: said with a grin or a laugh]
+[  ambiguous, half strength: nothing shows an edge; read as teasing]
+
+[relationship event: Maddie mocked Eric (private, matters 1) - Maddie mocked Eric for asking about Malik's text history]
+[  evidence (Maddie): "My spreadsheet tracks my GPA, not his DMs."]
+[  ambiguous, half strength: nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [4] /continue
+    (expect: still only Bonnie and Maddie)
+
+[router: Bonnie (low, dialogue) - Both girls have already answered the question and will likely continue their banter.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie pushes off the doorframe and crosses her arms, looking over Eric's shoulder with a smirk that doesn't quite hide her unease.*
+"You're treating me like I'm made of glass while Maddie here treats me like a hazard. Relax, babe, I can handle my own orbit."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Both girls have already answered the question and will likely continue their banter.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie pushes off the doorframe, stepping fully into the hallway to break their standoff.*
+"If I'm a comet and you're the sun, I'm also the one who gets hot enough to melt your orbit."
+
+"Since Malik isn't here to defend his own stats, maybe stop trying to burn the interns down for attention while Coach is watching."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [5] *I head out to the parking lot.*
+    (expect: check 2: Eric moves alone; nobody follows)
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Eric leaves the scene, ending the conversation with Bonnie and Maddie.]
+
+--- /scene
+Eric (the user character): Parking Lot
+- Bonnie: Hotel (not with Eric; can answer only if called by name)
+- Maddie: Hotel (not with Eric; can answer only if called by name)
+- Malik: Pike House (not with Eric; can answer only if called by name)
+
+>>> [6] *Monday, back in Miami. Eric finds Malik on the porch of the Pike house.* Hey Malik. What's new?
+    (expect: Malik answers without knowing what was said in Durham)
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the porch railing, letting his gold chain catch the late August sun before he spins a pen between his thumb and forefinger.*
+"New? Just waiting to see if you're here for the internship or if Bonnie sent you to spy on my breakfast habits."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [7] Anything going on with Bonnie or Maddie lately?
+    (expect: nothing from the hotel room talk)
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; nobody has answered the user yet.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops spinning the pen and lets it drop to the step, catching it before it hits the concrete.*
+"Nothing worth filming for Dana Kim, intern. Just you, the internship, and a lot of noise."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Miami
+- Bonnie: location not established (not with Eric; can answer only if called by name)
+- Maddie: location not established (not with Eric; can answer only if called by name)
+- Malik: Miami (here with Eric)
+
+>>> [8] *Bonnie comes up the porch steps.* Bonnie, tell Malik what you two said about him in Durham.
+    (expect: being told: from here on, Malik may know)
+
+[decision: "Eric asks Bonnie to recount her past comments about Malik to him" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her stance, leaning casually against the doorframe with one hip popped out while smoothing the hem of her practice kit.*
+"Oh please, Eric. You think I'm going to go drag the 'Malik was great at the Pike party' conversation into a public presser just because you asked? That's such a rookie move."
+[perception, Bonnie: normal | Bonnie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - The last reply asked Malik something.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik catches the pen before it hits the concrete and tosses it casually into his pocket, his grin widening just enough to show he's amused by the tension.*
+"Durum? Baby girl told me I was a 'legendary host' while you were in her ear about my 'lifestyle choices.' Guess that settles who runs this house."
+[perception, Malik: normal | Bonnie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie mocked Malik's reputation and dismissed his achievements (in fun)]
+[  evidence (Bonnie): "Oh please, Eric. You think I'm going to go drag the 'Malik was great at the Pike party' conversation into a public presser just because you asked? That's such a rookie move."]
+[  the model said mocked; signs: it hits a sore spot, Malik takes it in good part, Malik and Bonnie get on]
+[  ambiguous, half strength: more fun than edge; read as teasing]
+
+[relationship event: Malik mocked Bonnie (public, matters 1) - Malik mocked Bonnie's influence and authority over the situation]
+[  evidence (Malik): "Guess that settles who runs this house."]
+[  Malik -> Bonnie: warmth +2, familiarity +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2, warmth -5, tension +8, familiarity +2]
+
+>>> [9] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie needs to decide whether to elaborate on her secret conversation or dismiss the request.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie rolls her eyes so hard they might get stuck and swats Malik's hand away like he just touched a stray hairpin.*
+"Don't be dramatic, babe. It was a strategy session about your 'legendary' hosting, not a relationship breakdown."
+[perception, Bonnie: normal | Bonnie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie dismissed Malik's drama as just a strategy session]
+[  evidence (Bonnie): "Don't be dramatic, babe. It was a strategy session about your 'legendary' hosting, not a relationship breakdown."]
+[  ambiguous, half strength: the model was unsure]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+
+======== /relationships Malik
+Malik:
+  -> Bonnie: trusts completely, adores, respects, is strongly drawn to, knows inside out
+     trust +75, warmth +79, respect +40, attraction +75, familiarity 81, tension 0
+     - Bonnie mocked Malik's reputation and dismissed his achievements (in fun) (day 2)
+     - Bonnie dismissed Malik's drama as just a strategy session (day 2)
+  -> Maddie: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 45, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Recent events, as checked (newest last):
+  - day 2: Bonnie teased Malik (matters 1, public) - "Oh please, Eric. You think I'm going to go drag the 'Malik was great at the Pike party' conversation into a public presser just because you asked? That's such a rookie move." (Bonnie); the model said mocked; signs: it hits a sore spot, Malik takes it in good part, Malik and Bonnie get on; ambiguous: more fun than edge; read as teasing
+  - day 2: Malik mocked Bonnie (matters 1, public) - "Guess that settles who runs this house." (Malik); signs: it hits a sore spot, said with a grin or a laugh, Bonnie and Malik get on
+  - day 2: Bonnie teased Malik (matters 1, public) - "Don't be dramatic, babe. It was a strategy session about your 'legendary' hosting, not a relationship breakdown." (Bonnie); signs: Malik and Bonnie get on; ambiguous: the model was unsure
+
+======== /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_lgdyu30f]

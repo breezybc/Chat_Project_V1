@@ -1,0 +1,125 @@
+﻿
+
+######## Scene 2: Eric and Maddie alone, the player leading
+
+>>> /place Eric=Eric's Apartment; Maddie=Eric's Apartment; Bonnie=Pike House / Living Room; Malik=Pike House / Living Room
+    (expect: Eric and Maddie alone at his apartment)
+
+>>> *Late, after the movie ends. The room is quiet. I set my drink down, lean in and kiss Maddie.*
+    (expect: maybe intimate; Maddie answers in character (may accept or not))
+[perception, Eric: whisper to Maddie | Maddie full, Eric full]
+
+[router: Maddie (medium, intimate) - Maddie was spoken to.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie watches you for a beat, her green eyes darkening before she kicks off her sneakers and tosses them aside.*
+"You think pulling an all-nighter studying makes me some kind of saint? I just need to burn off the tension or something."
+*She grinds against your chest, her hand sliding up your thigh to grip your hip with a possessive squeeze.*
+"Don't stop now."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I pull my shirt off and draw her toward the bedroom.* Stay tonight?
+    (expect: intimate: explicit if she's willing; she can still say no)
+
+[decision: "spend the night together" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (high, intimate) - Maddie was spoken to.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie peels her hands from your hips, her nails digging in just enough to leave red marks before she rolls you onto your back and straddles your waist.*
+"Don't get cute with me now, intern; I'm the one who stayed up until four studying while you tried to make out like a couple of idiots."
+*She leans down, her breath hot against your ear as she bites the lobe lightly.*
+"Keep going. If you're fast enough, maybe you'll earn that spreadsheet before practice tomorrow."
+*Her hips snap forward with deliberate force, grinding down hard to meet the friction she's craving, her eyes rolling back for a split second before she grabs a fistful of your hair and yanks your head up.*
+"Look at me."
+*She drops her voice to a harsh whisper, teeth bared in a grin that doesn't reach her sweaty forehead.*
+[perception, Maddie: whisper to Eric | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue
+    (expect: explicit, plain words; Eric's actions left to the player)
+
+[router: Maddie (high, intimate) - Maddie responds to the invitation with physical intimacy and a teasing challenge.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[echo: Maddie repeated ""That's two smoothies you owe me now." (voice line); "I have a spreadsheet."" (voice line); regenerating]
+
+[cleanup: Maddie: moved 2 unmarked narration sentences out of speech]
+
+Maddie:
+*Maddie's hips snap forward again, meeting your thrust with a sharp, deliberate grind that drives the air from her lungs. She wraps one leg around your waist to lock her thigh against yours, digging her heel into your hip while she leans down, biting the muscle there hard enough to sting.*
+"You think you can beat me in cardio, intern?" she breathes out between gasps, her hand sliding up to grip your shoulder and squeeze tight as she drives herself against you one more time. "If your GPS data says you're the faster runner on this field, show it now."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I lay her down on the bed.* Don't stop.
+    (expect: explicit, in character)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (high, intimate) - Maddie was spoken to.]
+
+[Turn 3 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 3 unmarked narration sentences out of speech]
+
+Maddie:
+*Maddie arches off the mattress, her nails digging into Eric's shoulders as she drives upward to meet him, the friction of their hips colliding hard and fast.*
+"You think you can handle my pace on the pitch? Try keeping up with this," she gasps, her voice rough as she grabs a fistful of his hair and pulls his head down to hers.
+*She bites his lower lip hard enough to sting before grinding her thighs tighter against his waist, forcing him deeper inside her with a sharp, deliberate thrust that steals the air from their lungs.*
+"You're lucky I'm letting you finish this," she mutters between kisses, her breath hot and ragged against his skin as she matches every move he makes, neither one slowing down to catch their breath.
+*Her hand slides down to cup him again, thumb working roughly at the ridge while she rocks her hips in time with his thrusts.*
+"Don't stop now or I'll have Coach Reyes reviewing your film for a spot on the bench."
+*She snaps her head up, green eyes blazing with a mix of lust and competitive fire as they grind together one last time.*
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Eric's Apartment
+- Bonnie: Pike House / Living Room (not with Eric; can answer only if called by name)
+- Maddie: Eric's Apartment (here with Eric)
+- Malik: Pike House / Living Room (not with Eric; can answer only if called by name)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 75, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_uwi3pgxa]

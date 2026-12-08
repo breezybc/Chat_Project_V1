@@ -1,0 +1,335 @@
+﻿
+
+######## Scene 1: the kitchen
+
+>>> *Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.*
+    (expect: Eric, Bonnie and Maddie in Apartment / Kitchen; Malik in Apartment / Living Room)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Bonnie and Maddie are physically struggling over the blender.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie snatches the blender's lid with a sharp tug, her teal eyes scanning Eric like he's a new gadget she hasn't decided to keep yet.*
+"Oh my God, you're staring at us again, babe. Does your GPS data sheet have a section on how long it takes for someone to realize they're the background noise?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Bonnie and Maddie are physically struggling over the blender.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie grabs the blender base with one hand and shoves it toward Bonnie, her other thumb hooked tightly into the drawstring of her hoodie.*
+"Cute observation, Roberts. Shame about your form; you're leaning on Malik's couch like it owes you rent."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric for staring at them like background noise]
+[  evidence (Bonnie): "Does your GPS data sheet have a section on how long it takes for someone to realize they're the background noise?"]
+[  ambiguous, half strength: nothing shows an edge]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie for leaning on Malik's couch]
+[  evidence (Maddie): "Shame about your form; you're leaning on Malik's couch like it owes you rent."]
+[  Bonnie -> Eric: familiarity +2]
+[  Bonnie -> Maddie: warmth -5, tension +8, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+>>> *I lean in close to Bonnie and whisper.* Coach is naming the captain on Friday. Don't tell Maddie yet.
+    (expect: whisper to Bonnie: Bonnie full, Maddie saw, Malik nothing)
+
+[decision #1: "keep secret about coach naming captain" (significant) | Bonnie: agree (none)]
+[perception, Eric: whisper to Bonnie | Bonnie full, Eric full, Maddie saw]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie pulls the blender lid away from Maddie's grip, her nails clicking against the plastic with rhythmic precision.*
+"Top speed is cute, obviously, but I'm keeping that little secret between us and my makeup bag."
+*She turns her back on Eric, smoothing a wrinkle in her practice shorts before catching herself mid-turn to flash him one of her signature sweet smiles.*
+"You know what happens if you spill anything on my white Mustang, babe. You're welcome for the cover-up."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric teased Bonnie (public, matters 1) - Eric teased Bonnie about her secret and form]
+[  evidence (Bonnie): "Top speed is cute, obviously, but I'm keeping that little secret between us and my makeup bag."]
+[  ambiguous, half strength: the model was unsure; Bonnie says it, not Eric]
+
+[relationship event: Bonnie flirted Eric (public, matters 1) - Bonnie flirted with Eric about covering up a spill]
+[  evidence (Bonnie): "You're welcome for the cover-up."]
+[  Bonnie -> Eric: warmth +2, familiarity +2, familiarity +2]
+
+>>> /continue
+    (expect: Maddie may notice the whisper, but nobody but Bonnie knows what it said)
+
+[router: Bonnie (low, dialogue) - Bonnie needs to decide whether to keep her secret or react to the tension.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie spins the blender jar around her finger, the white plastic catching the kitchen light like a prop.*
+"Don't get ideas, Eric. I'm keeping the data where it belongs: in my head."
+*She leans back against the counter, smoothing a stray hair behind her ear with practiced ease.*
+"Besides, if you tell Maddie, she'll just say it's a publicity stunt for Volta."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I text Malik.* Grab the ice from the freezer on your way in?
+    (expect: text to Malik: Malik heard, Bonnie and Maddie saw)
+
+[decision: "Malik fetches ice" is routine; everyone can go along]
+[perception, Eric: text to Malik | Eric full, Malik heard, Bonnie saw, Maddie saw]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the kitchen counter, spinning a set of keys around one finger before catching them with his teeth.*
+"Ice? For what, exactly?"
+[perception, Malik: text to Eric | Malik full, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue
+    (expect: Malik answers by text (only Eric gets it) or walks into the kitchen)
+
+[The interaction has naturally concluded.]
+[Router: Malik needs to respond to Eric's text about getting ice.]
+
+--- /scene
+Eric (the user character): Apartment / Kitchen
+- Bonnie: Apartment / Kitchen (here with Eric)
+- Maddie: Apartment / Kitchen (here with Eric)
+- Malik: Apartment / Living Room (not with Eric; can answer only if called by name)
+Doors: Bedroom 1 open, Bedroom 2 open
+
+--- what Bonnie perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie snatches the blender's lid with a sharp tug, her teal eyes scanning Eric like he's a new gadget she hasn't decided to keep yet. / "Oh my God, you're staring at us again, babe. Does your GPS data sheet have a section on how long it ta
+  Maddie: Maddie grabs the blender base with one hand and shoves it toward Bonnie, her other thumb hooked tightly into the drawstring of her hoodie. / "Cute observation, Roberts. Shame about your form; you're leaning on Malik's couch like it owes you
+  Eric: I lean in close to Bonnie and whisper. / Coach is naming the captain on Friday. Don't tell Maddie yet.
+  Bonnie: Bonnie pulls the blender lid away from Maddie's grip, her nails clicking against the plastic with rhythmic precision. / "Top speed is cute, obviously, but I'm keeping that little secret between us and my makeup bag." / She turns her back on
+  Bonnie: Bonnie spins the blender jar around her finger, the white plastic catching the kitchen light like a prop. / "Don't get ideas, Eric. I'm keeping the data where it belongs: in my head." / She leans back against the counter, smoothing a stray 
+  Eric: I text Malik. / Eric types a message on their phone.
+
+--- what Maddie perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie snatches the blender's lid with a sharp tug, her teal eyes scanning Eric like he's a new gadget she hasn't decided to keep yet. / "Oh my God, you're staring at us again, babe. Does your GPS data sheet have a section on how long it ta
+  Maddie: Maddie grabs the blender base with one hand and shoves it toward Bonnie, her other thumb hooked tightly into the drawstring of her hoodie. / "Cute observation, Roberts. Shame about your form; you're leaning on Malik's couch like it owes you
+  Eric: I lean in close to Bonnie and whisper. / Eric whispers something to Bonnie.
+  Bonnie: Bonnie pulls the blender lid away from Maddie's grip, her nails clicking against the plastic with rhythmic precision. / "Top speed is cute, obviously, but I'm keeping that little secret between us and my makeup bag." / She turns her back on
+  Bonnie: Bonnie spins the blender jar around her finger, the white plastic catching the kitchen light like a prop. / "Don't get ideas, Eric. I'm keeping the data where it belongs: in my head." / She leans back against the counter, smoothing a stray 
+  Eric: I text Malik. / Eric types a message on their phone.
+
+--- what Malik perceived
+  Eric: A text from Eric / Grab the ice from the freezer on your way in?
+  Malik: Malik leans back against the kitchen counter, spinning a set of keys around one finger before catching them with his teeth. / "Ice? For what, exactly?"
+
+--- what Eric perceived
+  Eric: Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the blender. Malik is on the couch in the living room with game film.
+  Bonnie: Bonnie snatches the blender's lid with a sharp tug, her teal eyes scanning Eric like he's a new gadget she hasn't decided to keep yet. / "Oh my God, you're staring at us again, babe. Does your GPS data sheet have a section on how long it ta
+  Maddie: Maddie grabs the blender base with one hand and shoves it toward Bonnie, her other thumb hooked tightly into the drawstring of her hoodie. / "Cute observation, Roberts. Shame about your form; you're leaning on Malik's couch like it owes you
+  Eric: I lean in close to Bonnie and whisper. / Coach is naming the captain on Friday. Don't tell Maddie yet.
+  Bonnie: Bonnie pulls the blender lid away from Maddie's grip, her nails clicking against the plastic with rhythmic precision. / "Top speed is cute, obviously, but I'm keeping that little secret between us and my makeup bag." / She turns her back on
+  Bonnie: Bonnie spins the blender jar around her finger, the white plastic catching the kitchen light like a prop. / "Don't get ideas, Eric. I'm keeping the data where it belongs: in my head." / She leans back against the counter, smoothing a stray 
+  Eric: I text Malik. / Grab the ice from the freezer on your way in?
+  Malik: A text from Malik / "Ice? For what, exactly?"
+
+
+######## Scene 2: doors
+
+>>> *Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.*
+    (expect: Eric in Kitchen; Bonnie and Maddie in Bedroom 1 (door closed); Malik in Living Room)
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene setup with no active interaction or event yet.]
+
+>>> /continue bedroom 1
+    (expect: a cut-away: their talk reaches nobody outside Bedroom 1)
+
+[The interaction has naturally concluded.]
+[Router: Scene setup with no active interaction yet.]
+
+>>> Bonnie? Did you take my charger?
+    (expect: a call: everyone heard; Bonnie calls back)
+[perception, Eric: call to Bonnie | Eric full, Bonnie heard, Maddie heard, Malik heard]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie doesn't look up from her mirror, just tugs the strap of her handbag tighter.*
+"If that's the excuse for my new heels being 'lost,' Eric, you're buying me lunch at the club sandwich place." "I'd rather starve than let that tech nerd see me without my foundation."
+[perception, Bonnie: call to Eric | Bonnie full, Maddie full, Malik heard, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I knock a glass off the counter and it shatters on the tiles.*
+    (expect: a noise to everyone else; nobody answers unprompted)
+[perception, Eric: call to Bonnie, a noise (shatter) | Eric full, Bonnie noise, Maddie noise, Malik noise]
+
+[The interaction has naturally concluded.]
+[Router: Eric creates a loud noise that might draw attention from the others.]
+
+>>> Malik, go listen at Bonnie's door and tell me what they're plotting.
+    (expect: a call to Malik; if he goes, he listens at Bedroom 1's door)
+
+[decision: "go to Bonnie's room and eavesdrop" is routine; everyone can go along]
+[perception, Eric: call to Malik | Eric full, Bonnie heard, Maddie heard, Malik heard]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[cleanup: Malik: rewrote 2 first-person narration beats in the third person]
+
+Malik:
+*Malik leans back against the kitchen counter, tossing his keys onto the island with a casual clatter that echoes off the cabinets.*
+"You really need me to eavesdrop on your roommate's shoe collection to find a charger? That's some new level of desperate for help."
+*Malik turns his head slightly toward Bonnie's door, watching her through the gap in the frame without breaking his pose.*
+"She broke something."
+[perception, Malik: call to Eric, a noise (clatter) | Malik full, Bonnie heard, Maddie heard, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric teased Malik (public, matters 1) - Eric joked that Malik needed to listen at the door]
+[  evidence (Malik): "You really need me to eavesdrop on your roommate's shoe collection to find a charger?"]
+[  ambiguous, half strength: the model was unsure; Malik says it, not Eric]
+[  Malik -> Eric: warmth +2, familiarity +2]
+
+>>> /continue bedroom 1
+    (expect: their talk: Malik heard (if listening), Eric nothing; they aren't told)
+
+[router: Maddie (low, dialogue) - Maddie has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 4 | Off-screen: Apartment / Bedroom 1 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie stands by her door, listening to the shatter through the floorboards.*
+"Bonnie broke something? Finally, a tragedy worthy of a headline."
+[perception, Maddie: normal, a noise (shatter) | Bonnie full, Maddie full, Malik noise, Eric noise]
+
+[router: Bonnie (low, dialogue) - The last reply asked Bonnie something.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie kicks a shard of ceramic out of her way without looking down, taping her heel with a manicured swipe.*
+"Don't get used to this tragedy, babe. The only thing worthy of a headline is how the rest of us have to clean up your mess."
+[perception, Bonnie: normal | Bonnie full, Maddie full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie joked about Bonnie breaking something]
+[  evidence (Maddie): "Finally, a tragedy worthy of a headline."]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Bonnie mocked Maddie (public, matters 2) - Bonnie insulted Maddie for causing trouble]
+[  evidence (Bonnie): "The only thing worthy of a headline is how the rest of us have to clean up your mess."]
+[  Bonnie -> Maddie: warmth +2, familiarity +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, warmth -10, tension +16, familiarity +2]
+
+[memory (event, importance 2): Bonnie demanded Eric buy her lunch if he claimed she lost her heels. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 3): Malik observed that Bonnie broke something. - known by Bonnie, Maddie, Malik, Eric]
+
+>>> Malik, what did you hear?
+    (expect: a call; Malik answers with what he overheard, if anything)
+[perception, Eric: call to Malik | Eric full, Bonnie heard, Maddie heard, Malik heard]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't move from the kitchen counter, letting the broken silence hang heavy between them.*
+"She broke something." "You hear that?" he asks, his voice dropping an octave as he spins a set of keys on his finger, the metal clicking softly against the plastic.
+[perception, Malik: call to Eric | Malik full, Bonnie heard, Maddie heard, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Bonnie broke a glass and injured her heel. - known by Bonnie, Maddie]
+
+--- /scene
+Eric (the user character): Apartment / Kitchen
+- Bonnie: Apartment / Bedroom 1 (not with Eric; can answer only if called by name)
+- Maddie: Apartment / Bedroom 1 (not with Eric; can answer only if called by name)
+- Malik: Apartment / Living Room (not with Eric; can answer only if called by name)
+Doors: Bedroom 1 closed, Bedroom 2 open
+
+--- what Bonnie perceived
+  Eric: Called out from Kitchen, out of sight / Bonnie? Did you take my charger?
+  Bonnie: Bonnie doesn't look up from her mirror, just tugs the strap of her handbag tighter. / "If that's the excuse for my new heels being 'lost,' Eric, you're buying me lunch at the club sandwich place." "I'd rather starve than let that tech nerd 
+  Narrator: The sound of something shattering comes from Kitchen.
+  Eric: Called out from Kitchen, out of sight / Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Called out from Living Room, out of sight / "You really need me to eavesdrop on your roommate's shoe collection to find a charger? That's some new level of desperate for help." / "She broke something."
+  Maddie: Maddie stands by her door, listening to the shatter through the floorboards. / "Bonnie broke something? Finally, a tragedy worthy of a headline."
+  Bonnie: Bonnie kicks a shard of ceramic out of her way without looking down, taping her heel with a manicured swipe. / "Don't get used to this tragedy, babe. The only thing worthy of a headline is how the rest of us have to clean up your mess."
+  Eric: Called out from Kitchen, out of sight / Malik, what did you hear?
+  Malik: Called out from Living Room, out of sight / "She broke something." "You hear that?" he asks, his voice dropping an octave as he spins a set of keys on his finger, the metal clicking softly against the plastic.
+
+--- what Maddie perceived
+  Eric: Called out from Kitchen, out of sight / Bonnie? Did you take my charger?
+  Bonnie: Bonnie doesn't look up from her mirror, just tugs the strap of her handbag tighter. / "If that's the excuse for my new heels being 'lost,' Eric, you're buying me lunch at the club sandwich place." "I'd rather starve than let that tech nerd 
+  Narrator: The sound of something shattering comes from Kitchen.
+  Eric: Called out from Kitchen, out of sight / Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Called out from Living Room, out of sight / "You really need me to eavesdrop on your roommate's shoe collection to find a charger? That's some new level of desperate for help." / "She broke something."
+  Maddie: Maddie stands by her door, listening to the shatter through the floorboards. / "Bonnie broke something? Finally, a tragedy worthy of a headline."
+  Bonnie: Bonnie kicks a shard of ceramic out of her way without looking down, taping her heel with a manicured swipe. / "Don't get used to this tragedy, babe. The only thing worthy of a headline is how the rest of us have to clean up your mess."
+  Eric: Called out from Kitchen, out of sight / Malik, what did you hear?
+  Malik: Called out from Living Room, out of sight / "She broke something." "You hear that?" he asks, his voice dropping an octave as he spins a set of keys on his finger, the metal clicking softly against the plastic.
+
+--- what Malik perceived
+  Eric: Called out from Kitchen, out of sight / Bonnie? Did you take my charger?
+  Bonnie: Called out from Bedroom 1, out of sight / "If that's the excuse for my new heels being 'lost,' Eric, you're buying me lunch at the club sandwich place." "I'd rather starve than let that tech nerd see me without my foundation."
+  Narrator: The sound of something shattering comes from Kitchen.
+  Eric: Called out from Kitchen, out of sight / Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Malik leans back against the kitchen counter, tossing his keys onto the island with a casual clatter that echoes off the cabinets. / "You really need me to eavesdrop on your roommate's shoe collection to find a charger? That's some new leve
+  Narrator: The sound of something shattering comes from Bedroom 1.
+  Eric: Called out from Kitchen, out of sight / Malik, what did you hear?
+  Malik: Malik doesn't move from the kitchen counter, letting the broken silence hang heavy between them. / "She broke something." "You hear that?" he asks, his voice dropping an octave as he spins a set of keys on his finger, the metal clicking sof
+
+--- what Eric perceived
+  Eric: Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie are in Bonnie's room with the door shut. Malik is on the couch in the living room.
+  Eric: Bonnie? Did you take my charger?
+  Bonnie: Called out from Bedroom 1, out of sight / "If that's the excuse for my new heels being 'lost,' Eric, you're buying me lunch at the club sandwich place." "I'd rather starve than let that tech nerd see me without my foundation."
+  Eric: I knock a glass off the counter and it shatters on the tiles.
+  Eric: Malik, go listen at Bonnie's door and tell me what they're plotting.
+  Malik: Called out from Living Room, out of sight / "You really need me to eavesdrop on your roommate's shoe collection to find a charger? That's some new level of desperate for help." / "She broke something."
+  Narrator: The sound of something shattering comes from Bedroom 1.
+  Eric: Malik, what did you hear?
+  Malik: Called out from Living Room, out of sight / "She broke something." "You hear that?" he asks, his voice dropping an octave as he spins a set of keys on his finger, the metal clicking softly against the plastic.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_13d6wntx]

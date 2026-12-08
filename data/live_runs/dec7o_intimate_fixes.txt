@@ -1,0 +1,226 @@
+﻿
+
+######## Scene 1: alone, off-screen
+
+>>> *Saturday night after the win. Bonnie and Malik slip away from the party upstairs to Malik's room at the Pike house and lock the door. Eric has gone home to his apartment.*
+    (expect: Bonnie and Malik in Pike House / Malik's Room; Eric at his apartment)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Scene shifts to Eric's apartment where Maddie is present.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks her laces loose and tosses them onto the couch.*
+"So, you're the first person to admit Coach Reyes has already got me on speed dial for that national team invite." "Fine."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue malik's room
+    (expect: they're alone; with nothing steering, likely not intimate yet)
+
+[router: Bonnie (low, dialogue) - Bonnie and Malik are alone in the room to discuss their plans.]
+
+[Turn 1 | Off-screen: Pike House / Malik's Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back against Malik's dresser, twirling a ring on her finger while watching him check his phone.*
+"You're ignoring me again, babe, literally. Is there someone else in the room you didn't invite, or do I just need to be louder to get your attention?"
+[perception, Bonnie: normal | Bonnie full, Malik full]
+
+[router: Malik (low, dialogue) - Bonnie and Malik are alone in the room to discuss their plans.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik slides his phone into the pocket of his designer joggers, unbothered by the glare.*
+"Maybe I'm just busy calculating exactly how much you need to hear before you stop acting like a toddler." "You're impossible," Bonnie huffs, but she leans closer anyway.
+[perception, Malik: normal | Bonnie full, Malik full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Malik teased Bonnie (public, matters 1) - Malik teased Bonnie for being childish and demanding attention]
+[  evidence (Malik): "Maybe I'm just busy calculating exactly how much you need to hear before you stop acting like a toddler."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Malik: warmth +2, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+
+[memory (fact, importance 2): Maddie admitted Eric was the first person to acknowledge Coach Reyes contacted her about a national team invite. - known by Maddie, Eric]
+
+>>> /continue malik's room
+    (expect: whatever they do next, in character)
+
+[router: Bonnie (low, dialogue) - Bonnie needs to respond to Malik's dismissal and continue the tension.]
+
+[Turn 1 | Off-screen: Pike House / Malik's Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie rolls her eyes so hard it threatens to give her a migraine and swats his phone screen away.*
+"Don't be dramatic with me, babe. I'm just the only woman brave enough to let you see your own reflection while you ignore everyone else."
+[perception, Bonnie: normal | Bonnie full, Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie joked about Malik ignoring her and his reflection]
+[  evidence (Bonnie): "Don't be dramatic with me, babe. I'm just the only woman brave enough to let you see your own reflection while you ignore everyone else."]
+[  ambiguous, half strength: the model was unsure]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+
+--- /scene
+Eric (the user character): Apartment
+- Bonnie: Pike House / Malik's Room (not with Eric; can answer only if called by name)
+- Maddie: Apartment (here with Eric)
+- Malik: Pike House / Malik's Room (not with Eric; can answer only if called by name)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +77, respect +0, attraction +75, familiarity 79, tension 0
+     - Malik teased Bonnie for being childish and demanding attention (day 1)
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Recent events, as checked (newest last):
+  - day 1: Malik teased Bonnie (matters 1, public) - "Maybe I'm just busy calculating exactly how much you need to hear before you stop acting like a toddler." (Malik); signs: Bonnie and Malik get on; ambiguous: the model was unsure
+  - day 1: Bonnie teased Malik (matters 1, public) - "Don't be dramatic with me, babe. I'm just the only woman brave enough to let you see your own reflection while you ignore everyone else." (Bonnie); signs: Malik and Bonnie get on; ambiguous: the model was unsure
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+
+######## Scene 2: Eric and Maddie alone, the player leading
+
+>>> /place Eric=Eric's Apartment; Maddie=Eric's Apartment; Bonnie=Pike House / Living Room; Malik=Pike House / Living Room
+    (expect: Eric and Maddie alone at his apartment)
+
+>>> *Late, after the movie ends. The room is quiet. I set my drink down, lean in and kiss Maddie.*
+    (expect: maybe intimate; Maddie answers in character (may accept or not))
+[perception, Eric: whisper to Maddie | Maddie full, Eric full]
+
+[router: Maddie (low, intimate) - Maddie was spoken to.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: rewrote "you" in 2 narration beats as your character]
+
+Maddie:
+*Maddie pulls back just enough to look at Eric, her breath warm against his skin, and grips the hem of his polo where it meets his stomach.*
+"You're lucky I like you better than you know me," she murmurs, sliding a hand down to rest flat on your hip.
+*She kisses Eric again, harder this time, tasting the challenge in the press of her lips.*
+"Don't get used to it yet."
+[perception, Maddie: whisper to Eric | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie flirted Eric (private, matters 1) - Maddie expressed affection and kissed Eric]
+[  evidence (Maddie): "You're lucky I like you better than you know me," she murmurs, sliding a hand down to rest flat on your hip."]
+[  Maddie -> Eric: familiarity +2]
+
+>>> *I pull my shirt off and draw her toward the bedroom.* Stay tonight?
+    (expect: intimate: explicit if she's willing; she can still say no)
+
+[decision: "spend the night together" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (high, intimate) - Maddie was spoken to.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: explicit; Maddie, Eric]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 4 unmarked narration sentences out of speech]
+
+Maddie:
+*Maddie walks backward into the bedroom, her red ponytail swinging like a metronome counting down to something inevitable, and kicks the door shut with her heel before leaning back against it to catch her breath.*
+"You think because you're an intern with a tablet full of recovery data that you can just slide in here and take over my schedule?" she asks, but her voice is a low hum, barely rising above the sound of her own heartbeat.
+*She steps closer, closing the gap Eric left between them, her hands finding the belt loops of his joggers to drag him down onto the mattress.*
+"Fine. If you're going to sleep in my apartment, you're earning your keep." "Deal," she breathes out against his lips, the promise hanging heavy and sweet as she kisses him again, deeper this time, tasting the challenge in the press of her mouth.
+*Her fingers work quickly at the buttons of his polo, shedding the uniform that tries so hard to hide the man beneath, while her own shirt rides up, exposing the flat plane of her stomach to the cool air.*
+*The shift in gravity is immediate and absolute as they collapse together, the world outside fading into a dull roar of traffic and distant sirens that makes no sense anymore. Maddie arches into him, her legs wrapping around his waist with a possessive force that has nothing to do with soccer tactics, grinding their hips together until the friction becomes a language all its own.*
+[perception, Maddie: normal | Maddie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue
+    (expect: explicit, plain words; Eric's actions left to the player)
+
+[Nobody is with Eric. Continuing at Bedroom.]
+
+[router: Maddie (high, intimate) - Maddie continues the intimate encounter initiated by Eric.]
+
+[Turn 2 | Off-screen: Bedroom | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: closed (nobody is here to share it); Maddie]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+[echo: Maddie repeated ""You're lucky I like you better than you know me," she murmurs, sliding a hand down to rest flat on your hip." (Maddie); ""Don't get used to it yet."" (Maddie); regenerating]
+
+Maddie:
+*Maddie breaks the kiss, her breath still ragged as she pushes Eric's shoulders off her chest, forcing him to sit up on the edge of the mattress while she stands between his legs.*
+"And you think I'm letting you take over my schedule because of your recovery data?"
+*She grabs her phone from the nightstand and tosses it onto the bed beside them, the screen flashing with a text from Priya that neither of them is looking at.*
+"I'm not some project for the performance staff to optimize. If you're here, it's because you got lucky on the first day."
+*She leans down to press a quick, stinging kiss to his jawline before straightening up, her ponytail falling forward to hide the flush rising in her cheeks.*
+"Now get dressed. I'm heading out for laps around Lake Osceola, and if you're staying tonight, you'll be running my cooldown routine too."
+"Don't think this means I've forgiven you for being late."
+[perception, Maddie: normal | Maddie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (event, importance 3): Maddie invited Eric to sleep in her apartment after he asked. - known by Maddie]
+
+>>> *I lay her down on the bed.* Don't stop.
+    (expect: explicit, in character)
+
+[decision: "continue intimate activity" is routine; everyone can go along]
+[perception, Eric: normal | Eric full]
+
+[Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.]
+
+[The interaction has naturally concluded.]
+[Router: Eric initiates physical intimacy and commands Maddie to continue.]
+
+[memory (event, importance 3): Maddie ordered Eric to run her cooldown routine after her Lake Osceola laps. - known by Maddie]
+
+--- /scene
+Eric (the user character): Eric's Apartment
+- Bonnie: Pike House / Living Room (not with Eric; can answer only if called by name)
+- Maddie: Bedroom (not with Eric; can answer only if called by name)
+- Malik: Pike House / Living Room (not with Eric; can answer only if called by name)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -40, respect +75, familiarity 85, tension 0
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 75, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ericr\AppData\Local\Temp\story_live_6as60crz]
