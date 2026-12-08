@@ -4,6 +4,7 @@
   "narration": { "person": "third", "tense": "present" },
   "narrator": true,
   "agency": true,
+  "intimacy": "explicit",
   "relationships": { "track": true, "pace": "normal" },
   "supporting_cast": [
     {

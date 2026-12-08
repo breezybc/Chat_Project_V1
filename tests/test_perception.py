@@ -237,6 +237,34 @@ class DoorTests(unittest.TestCase):
                          "The sound of something shattering comes from Bedroom 1.")
         self.assertNotIn("glass", json.dumps(seen))
 
+    def test_a_noise_heard_is_not_a_noise_made(self):
+        # Live, Dec 7 (dec7f): Maddie's narration about the kitchen's shatter
+        # reached Eric as a new shatter from Bedroom 1.
+        scene = state(doors={B1: "closed"}, **self.where)
+        for text in ("*Maddie stands by her door, listening to the shatter through the floorboards.*",
+                     "*Bonnie doesn't flinch at the crash.*",
+                     "*Maddie winces after the bang and rolls her eyes.*"):
+            with self.subTest(text=text):
+                entry = message("Maddie", text, scene)
+                self.assertNotIn(NOISE, audience(entry).values())
+        entry = message("Maddie", "*Maddie hears the crash and slams her door.*", scene)
+        self.assertIn(NOISE, audience(entry).values())     # the slam is hers
+
+    def test_words_said_before_walking_out_are_heard_where_they_were_said(self):
+        # Live, Dec 7 (dec7g): Malik answered Eric's call from the living
+        # room, then walked out, and nobody heard his answer.
+        before = state(**{**self.where, "Eric": KITCHEN, "Malik": LIVING})
+        after = state(**{**self.where, "Eric": KITCHEN, "Malik": None})
+        entry = {"speaker": "Malik", "message_type": "character", "focus_location": None,
+                 "segments": parse_segments('"Who do you think I am? Some kind of human peephole?" '
+                                            '*He stands up and walks toward the front door.*')}
+        self.assertEqual(perception.where(entry, after, user_name=USER, before=before), LIVING)
+        # Words after the move are said in the new place.
+        moved = state(**{**self.where, "Eric": KITCHEN, "Malik": KITCHEN})
+        entry = {"speaker": "Malik", "message_type": "character", "focus_location": None,
+                 "segments": parse_segments('*Malik walks into the kitchen.* "Ice delivery."')}
+        self.assertEqual(perception.where(entry, moved, user_name=USER, before=before), KITCHEN)
+
     def test_calling_bonnie_from_the_kitchen(self):
         where = {**self.where, "Eric": KITCHEN}
         scene = state(doors={B1: "closed"}, **where)
@@ -625,6 +653,41 @@ class SceneManagerDoorTests(unittest.TestCase):
             self.manager.process_message(USER, parse_segments("*Taylor is on the couch, scrolling.*"))
         self.assertEqual(self.manager.location_of("Taylor"), LIVING)
 
+    # The model's own output in the Dec 7 live battery (dec7e): each case read
+    # as a "leave" with no place, and each failed 3 of 3 before the fix.
+    def leave(self, speaker, who, quote, text, place=None):
+        events = json.dumps({"events": [{"who": who, "names": [speaker], "kind": "leave",
+                                         "place": place, "quote": quote}]})
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=events):
+            self.manager.process_message(speaker, parse_segments(text))
+
+    def test_leave_into_a_room_named_by_its_alias(self):
+        self.leave(USER, "I", "head down the hall into Bonnie's room", "*I head down the hall into Bonnie's room.*")
+        self.assertEqual(self.manager.active_location(), B1)
+
+    def test_leave_to_her_room_from_its_owner(self):
+        self.leave("Maddie", "Maddie", "Maddie gets up and goes to her room",
+                   "*Maddie gets up and goes to her room.*")
+        self.assertEqual(self.manager.location_of("Maddie"), B2)
+
+    def test_her_room_from_someone_who_owns_none_is_not_a_place_on_file(self):
+        self.leave("Malik", "Malik", "Malik goes to his room", "*Malik goes to his room.*")
+        self.assertNotIn(self.manager.location_of("Malik"), (B1, B2))
+
+    def test_leave_to_a_room_the_building_lacks_is_the_building(self):
+        self.leave(USER, "I", "step out into the hallway", "*I step out into the hallway.*", place="Hallway")
+        self.assertEqual(self.manager.active_location(), "Apartment")
+
+    def test_shutting_a_door_is_not_leaving(self):
+        self.leave("Maddie", "Maddie", "Maddie shuts the door", "*Maddie shuts the door and drops onto the bed.*")
+        self.assertEqual(self.manager.location_of("Maddie"), B1)
+        self.assertEqual(self.door(), "closed")
+
+    def test_pulling_the_door_shut_behind_you_still_leaves(self):
+        self.leave("Bonnie", "Bonnie", "Bonnie pulls the door shut behind her",
+                   "*Bonnie pulls the door shut behind her.*")
+        self.assertIsNone(self.manager.location_of("Bonnie"))
+
     def test_each_character_sees_their_own_room(self):
         text = self.manager.describe_for("Maddie")
         self.assertIn("Maddie (you): Apartment / Bedroom 1", text)
@@ -641,6 +704,86 @@ class SceneManagerDoorTests(unittest.TestCase):
         note = perception.hearing_note("Malik", self.manager.snapshot(), user_name=USER, places=PLACES)
         self.assertIn("elsewhere in Apartment and can't hear you talk normally", note)
         self.assertNotIn("Bedroom", note)
+
+
+class OpeningPlacementTests(unittest.TestCase):
+    """The live perception run (dec7e): the model read every "X is in the
+    kitchen" as present "here", and everyone ended up in "Apartment"."""
+
+    def opening(self, text, events):
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=json.dumps({"events": events})):
+            manager.process_message(USER, parse_segments(text))
+        return manager
+
+    @staticmethod
+    def present(who, names, quote):
+        return {"who": who, "names": names, "kind": "present", "place": "here", "quote": quote}
+
+    def test_rooms_named_in_present_events(self):
+        manager = self.opening(
+            "*Sunday evening at the apartment. Eric, Bonnie and Maddie are in the kitchen, fighting over the "
+            "blender. Malik is on the couch in the living room with game film.*",
+            [self.present("Eric", ["Eric"], "Eric, Bonnie and Maddie are in the kitchen"),
+             self.present("Bonnie", ["Bonnie"], "Bonnie and Maddie are in the kitchen"),
+             self.present("Maddie", ["Maddie"], "Bonnie and Maddie are in the kitchen"),
+             self.present("Malik", ["Malik"], "Malik is on the couch in the living room")])
+        for name in (USER, "Bonnie", "Maddie"):
+            self.assertEqual(manager.location_of(name), KITCHEN)
+        self.assertEqual(manager.location_of("Malik"), LIVING)
+
+    def test_an_owners_room_and_its_shut_door(self):
+        manager = self.opening(
+            "*Sunday evening at the apartment. Eric is alone in the kitchen making smoothies. Bonnie and Maddie "
+            "are in Bonnie's room with the door shut. Malik is on the couch in the living room.*",
+            [self.present("Eric", ["Eric"], "Eric is alone in the kitchen making smoothies"),
+             self.present("Bonnie and Maddie", ["Bonnie", "Maddie"],
+                          "Bonnie and Maddie are in Bonnie's room with the door shut"),
+             self.present("Malik", ["Malik"], "Malik is on the couch in the living room")])
+        self.assertEqual(manager.active_location(), KITCHEN)
+        self.assertEqual(manager.location_of("Bonnie"), B1)
+        self.assertEqual(manager.location_of("Maddie"), B1)
+        self.assertEqual(manager.location_of("Malik"), LIVING)
+        self.assertEqual(perception.door(B1, manager.state, PLACES), "closed")
+
+    def test_a_room_only_passed_is_not_where_they_are(self):
+        manager = self.opening("*Malik walks past the kitchen.*",
+                               [self.present("Malik", ["Malik"], "Malik walks past the kitchen")])
+        self.assertNotEqual(manager.location_of("Malik"), KITCHEN)
+
+
+class DestinationTests(unittest.TestCase):
+    """Where a move's own words go, when the model gives no place."""
+
+    def test_destinations(self):
+        cases = {
+            "I walk into the kitchen": "Kitchen",
+            "drag him out to the parking lot": "Parking Lot",
+            "head down the hall into Bonnie's room": "Bonnie's Room",
+            "goes to her room": "her room",
+            "goes to her locker": "Locker",
+            "hands it to Maddie and grins": "Maddie",
+            "steps outside to take a call": "",
+            # Live, Dec 7 (dec7g): stored as "Main Entrance Without".
+            "walks toward the main entrance without looking back": "Main Entrance",
+        }
+        for quote, want in cases.items():
+            with self.subTest(quote=quote):
+                self.assertEqual(SceneManager._destination(quote), want)
+
+    def test_a_person_is_not_a_place_but_their_room_is(self):
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS)   # no places file
+        for name in CAST + [USER]:
+            manager.state["characters"][name]["location"] = "Cafe"
+        events = json.dumps({"events": [
+            {"who": "Bonnie", "names": ["Bonnie"], "kind": "leave", "place": None, "quote": "hands it to Maddie"},
+            {"who": "Malik", "names": ["Malik"], "kind": "leave", "place": None,
+             "quote": "Malik heads off to Bonnie's place"},
+        ]})
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=events):
+            manager.process_message(USER, parse_segments("*Bonnie hands it to Maddie. Malik heads off to Bonnie's place.*"))
+        self.assertIsNone(manager.location_of("Bonnie"))   # a leave with no place: out of the scene, as before
+        self.assertEqual(manager.location_of("Malik"), "Bonnie's Place")
 
 
 class ConversationTests(unittest.TestCase):
@@ -754,6 +897,19 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(rows[0]["perception"]["delivery"], CALL)
         self.assertEqual([row["speaker"] for row in rows], [USER, "Taylor"])
         self.assertEqual(self.conv.scene_manager.location_of("Taylor"), KITCHEN)
+
+    def test_continue_after_a_texted_reply_lets_the_room_carry_on(self):
+        # Live, Dec 7 (dec7f): Malik answered Eric's text from the living room;
+        # /continue then had nobody (Bonnie and Maddie didn't get the text).
+        self.place(Eric=KITCHEN, Bonnie=KITCHEN, Maddie=KITCHEN, Malik=LIVING, Taylor=LIBRARY)
+        self.say("*I text Malik.* Grab the ice on your way in?", "Malik")
+        rows = self.store.load_messages(self.conv.thread_id)
+        self.assertEqual([row["speaker"] for row in rows], [USER, "Malik"])
+        self.assertEqual(rows[1]["perception"]["delivery"], TEXT)
+        self.models.route_queue = ["Bonnie"]
+        self.conv.continue_conversation()
+        rows = self.store.load_messages(self.conv.thread_id)
+        self.assertEqual(rows[-1]["speaker"], "Bonnie")
 
     def test_nobody_hears_eric_alone(self):
         self.place(Eric=KITCHEN, Bonnie=B1, Maddie=B2, Malik=LIVING, Taylor=LIBRARY)

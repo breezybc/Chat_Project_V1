@@ -1,6 +1,6 @@
 import unittest
 
-from third_person import pronoun_set, rewrite_beat, third_person, third_person_verb
+from third_person import pronoun_set, rewrite_beat, second_person, third_person, third_person_verb
 
 OTHERS = {"Bonnie": "she/her", "Sam": "he/him", "Eric": "he/him", "Coach": ""}
 
@@ -105,6 +105,49 @@ class SegmentTests(unittest.TestCase):
         rewritten, count = third_person(segments, "Maddie", "she/her", OTHERS)
         self.assertEqual(count, 1)
         self.assertEqual([s["text"] for s in rewritten], ["Maddie rolls her shoulders.", '"I am fine."', "Maddie grins."])
+
+
+class SecondPersonTests(unittest.TestCase):
+    """"you" in a third-person story's narration is the user character
+    (live, Dec 7, dec7n: "rolls you onto your back" for three turns)."""
+
+    CAST = {"Maddie": "she/her", "Bonnie": "she/her", "Malik": "he/him"}
+
+    def rewrite(self, text, kind="narration"):
+        segments, count = second_person([{"type": kind, "text": text}], "Eric", "he/him", self.CAST)
+        return segments[0]["text"], count
+
+    def test_object_and_possessive(self):
+        self.assertEqual(
+            self.rewrite("Maddie watches you, then rolls you onto your back and straddles your waist."),
+            ("Maddie watches Eric, then rolls him onto his back and straddles his waist.", 1))
+
+    def test_subject_takes_the_verb(self):
+        self.assertEqual(self.rewrite("Her hips snap forward. You are breathing hard and you groan.")[0],
+                         "Her hips snap forward. Eric is breathing hard and he groans.")
+        self.assertEqual(self.rewrite("You're grinning.")[0], "Eric is grinning.")
+
+    def test_name_again_when_another_he_is_mentioned(self):
+        self.assertEqual(self.rewrite("Malik shoves your shoulder.")[0], "Malik shoves Eric's shoulder.")
+        self.assertEqual(self.rewrite("She grabs your wrist; Malik laughs at you.")[0],
+                         "She grabs Eric's wrist; Malik laughs at Eric.")
+
+    def test_quoted_speech_and_dialogue_are_left_alone(self):
+        self.assertEqual(self.rewrite('She leans in. "You think you can keep up?" she asks.'),
+                         ('She leans in. "You think you can keep up?" she asks.', 0))
+        self.assertEqual(self.rewrite('"Your move."', kind="dialogue"), ('"Your move."', 0))
+        self.assertEqual(self.rewrite("You think you can keep up?", kind="dialogue")[1], 0)
+
+    def test_a_speech_tag_around_quoted_words(self):
+        # Live (Dec 7, dec7o): the tag stayed in the dialogue segment.
+        self.assertEqual(
+            self.rewrite('"You\'re lucky I like you," she murmurs, sliding a hand down to rest on your hip.',
+                         kind="dialogue")[0],
+            '"You\'re lucky I like you," she murmurs, sliding a hand down to rest on Eric\'s hip.')
+
+    def test_a_beat_with_first_person_left_is_not_touched(self):
+        text = "I pull you closer."
+        self.assertEqual(self.rewrite(text), (text, 0))
 
 
 if __name__ == "__main__":

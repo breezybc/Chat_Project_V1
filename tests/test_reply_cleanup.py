@@ -115,6 +115,17 @@ class TidyTests(unittest.TestCase):
     def test_orphan_tag_segment_is_dropped(self):
         self.assertEqual(tidy_dialogue([n("Maddie shrugs."), d("she")]), [n("Maddie shrugs.")])
 
+    def test_cut_off_narration_tag_at_the_end_is_dropped(self):
+        # Live, Dec 7 (dec7e relationships): the token limit cut the tag.
+        segments = [n("Maddie doesn't even look at Eric."),
+                    d('"Stop treating the data like it owns our reputation." "Besides,"'),
+                    n("she adds, finally glancing over her shoulder at Eric with a tight-lipped smirk,")]
+        self.assertEqual(tidy_dialogue(segments), [
+            n("Maddie doesn't even look at Eric."),
+            d('"Stop treating the data like it owns our reputation."')])
+        segments = [d('"It\'s worthless."'), n("she says, turning back to Eric with a dismissive shrug,")]
+        self.assertEqual(tidy_dialogue(segments), [d('"It\'s worthless."')])
+
     def test_comma_kept_when_the_next_segment_is_the_tag(self):
         segments = [d('"Exactly,"'), n("she adds, loud enough for the cameras.")]
         self.assertEqual(tidy_dialogue(segments), segments)

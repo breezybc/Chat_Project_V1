@@ -100,6 +100,31 @@ class LevelArithmeticTests(unittest.TestCase):
         self.assertFalse(soften(low, 30))          # hesitation never becomes agreement
 
 
+class SignificanceFloorTests(unittest.TestCase):
+    """Live, Dec 7: "skip your football lift" was rated routine in 6 of 6 runs."""
+
+    def parsed(self, summary, significance="routine"):
+        agency = Agency(CAST, USER)
+        return agency._parse_proposal(propose(summary, significance), ["Alex"])["significance"]
+
+    def test_a_skipped_duty_or_broken_rule_is_significant(self):
+        for summary in ("Eric asks Malik to skip practice and do a sprint drill",
+                        "Malik skips his football lift to pace the freshmen",
+                        "miss the morning training session", "break curfew for the bonfire",
+                        "stay out all night at the party", "blow off the Saturday shift"):
+            with self.subTest(summary=summary):
+                self.assertEqual(self.parsed(summary), "significant")
+
+    def test_everyday_proposals_stay_routine(self):
+        for summary in ("get something to eat", "skip the line at the cafe", "go to practice early",
+                        "pace the freshmen's sprint drill"):
+            with self.subTest(summary=summary):
+                self.assertEqual(self.parsed(summary), "routine")
+
+    def test_the_floor_never_lowers_a_rating(self):
+        self.assertEqual(self.parsed("skip practice", "major"), "major")
+
+
 class PersuasionOutcomeTests(unittest.TestCase):
     """Which outcome each way of winning (or not winning) someone over reports."""
 

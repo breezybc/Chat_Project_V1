@@ -123,14 +123,18 @@ class PitchRivalsExampleTests(unittest.TestCase):
         self.pack = load_pack(STORIES_DIR / "pitch_rivals")
         self.examples = self.pack["settings"]["examples"]
 
+    # Intimate moments have no example turns of their own: they borrow a
+    # "mixed" one (conversation.py), so the pack covers the other three.
+    STYLE_FOCUSES = [f for f in FOCUS_LEVELS if f != "intimate"]
+
     def test_every_focus_and_intensity_is_covered_once(self):
         pairs = sorted((e["focus"], e["intensity"]) for e in self.examples)
-        self.assertEqual(pairs, sorted((f, i) for f in FOCUS_LEVELS for i in INTENSITY_LEVELS))
+        self.assertEqual(pairs, sorted((f, i) for f in self.STYLE_FOCUSES for i in INTENSITY_LEVELS))
 
     def test_each_character_gets_their_own_voice_for_every_moment(self):
         for profile in self.pack["characters"]:
             name = profile["name"]
-            for focus in FOCUS_LEVELS:
+            for focus in self.STYLE_FOCUSES:
                 for intensity in INTENSITY_LEVELS:
                     chosen = select_example(self.examples, focus, intensity, name)
                     self.assertEqual(chosen["speaker"], name)

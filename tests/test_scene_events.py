@@ -63,6 +63,46 @@ class SceneEventTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.where("Alex"), "Street")
 
+    def test_a_destination_just_after_the_quote_is_used(self):
+        # Live (Dec 7, dec7n): the model quoted only "slip away from the party
+        # upstairs" and left the place empty, 3 of 3.
+        self.place(Eric="Party", Alex="Party", Jordan="Party", Taylor="Party")
+        text = "Alex and Jordan slip away from the party upstairs to the attic and lock the door."
+        self.run_message("Eric", [narr(text)], [event(
+            "Alex and Jordan", "leave", "", ["Alex", "Jordan"], "slip away from the party upstairs")])
+        self.assertEqual((self.where("Alex"), self.where("Jordan")), ("Attic", "Attic"))
+
+    # Live (Dec 7, dec7o): Eric drew Maddie "toward the bedroom", Maddie's
+    # reply walked her "into the bedroom" alone, and they ended up apart.
+    def test_leading_someone_into_a_room_takes_both(self):
+        self.place(Eric="Eric's Apartment", Jordan="Eric's Apartment", Alex="Gym", Taylor="Gym")
+        self.run_message("Eric", [narr("I pull my shirt off and draw her toward the bedroom.")], [])
+        self.assertEqual((self.where("Eric"), self.where("Jordan")),
+                         ("Eric's Apartment / Bedroom", "Eric's Apartment / Bedroom"))
+
+    def test_leading_is_left_to_the_model_when_the_pronoun_is_unclear(self):
+        self.place(Eric="Apartment", Jordan="Apartment", Taylor="Apartment", Alex="Gym")
+        self.run_message("Eric", [narr("I draw her toward the bedroom.")], [])
+        self.assertEqual(self.where("Jordan"), "Apartment")
+
+    def test_into_a_room_of_a_building_with_no_room_on_record(self):
+        self.place(Eric="Eric's Apartment", Jordan="Eric's Apartment", Alex="Gym", Taylor="Gym")
+        self.run_message("Jordan", [narr("Jordan walks into the bedroom.")],
+                         [event("Jordan", "leave", "", ["Jordan"], "Jordan walks into the bedroom")])
+        self.assertEqual(self.where("Jordan"), "Eric's Apartment / Bedroom")
+
+    def test_into_the_room_you_are_already_in_moves_nobody(self):
+        self.place(Eric="Apartment / Bedroom", Jordan="Apartment / Bedroom", Alex="Gym", Taylor="Gym")
+        self.run_message("Jordan", [narr("Jordan walks backward into the bedroom.")],
+                         [event("Jordan", "leave", "", ["Jordan"], "walks backward into the bedroom")])
+        self.assertEqual(self.where("Jordan"), "Apartment / Bedroom")
+
+    def test_a_later_clause_is_not_a_destination(self):
+        self.place(Eric="Party", Alex="Party", Jordan="Party", Taylor="Party")
+        text = "Alex slips away, and Jordan heads to the attic."
+        self.run_message("Eric", [narr(text)], [event("Alex", "leave", "", ["Alex"], "Alex slips away")])
+        self.assertNotEqual(self.where("Alex"), "Attic")
+
     def test_naming_someone_unplaced_is_worth_a_call(self):
         self.place(Eric="Gym", Alex="Gym")
         self.assertTrue(self.manager.needs_reading("Jordan tosses me a towel."))
