@@ -271,6 +271,24 @@ def _guest(label, places, name):
     return not (room and (room.get("owner") or _SLEEPING_ROOM.search(parts[-1])))
 
 
+def own_bed(label, places, name):
+    """`name`'s own room in the building `label` is in, when they're a
+    resident resting somewhere in it that isn't a room to sleep in, else
+    None. Live, dec9e: Malik "stayed" in the Pike House backyard into the
+    next morning; he keeps a room upstairs."""
+    parts = stage.place_parts(label)
+    if not places or not name or not parts:
+        return None
+    if len(parts) > 1:
+        room = places.entry(label)
+        if _SLEEPING_ROOM.search(parts[-1]) or (room and room.get("owner")):
+            return None
+    first = name.split()[0].casefold()
+    owned = [room for room in places.rooms_of(parts[0])
+             if [word.casefold() for word in str((places.entry(room) or {}).get("owner") or "").split()[:1]] == [first]]
+    return owned[0] if len(owned) == 1 else None
+
+
 def resting(label, places=None, name=None):
     """Whether people rest and sleep at `label`: a home, a dorm, a hotel
     room, someone's own room (places.json: an owner, or a "kind" such as
@@ -408,17 +426,26 @@ class _Plan:
         if candidate:
             return None
         if resting(location, self.manager.places, name):
+            location = self._to_bed(location, name)
             return {"location": location, "basis": "stayed", "doing": "asleep" if self.night else "",
                     "asleep": self.night, "inferred": False}
         if not self.new_day and not self.night:
             return {"location": location, "basis": "stayed", "doing": "", "asleep": False, "inferred": True}
         return None
 
+    def _to_bed(self, location, name):
+        """Overnight or into another day, a resident resting at home in a
+        room nobody sleeps in (the backyard) is in their own room there."""
+        if not (self.night or self.new_day):
+            return location
+        return own_bed(location, self.manager.places, name) or location
+
     def fallback(self, name):
         """When the model gave nothing usable: someone at a resting place stays
         (asleep at night), anyone else stays within the day, else unplaced."""
         location = self.before[name].get("location")
         if resting(location, self.manager.places, name):
+            location = self._to_bed(location, name)
             return {"location": location, "basis": "stayed", "doing": "asleep" if self.night else "",
                     "asleep": self.night, "inferred": False}
         if not self.new_day and not self.night:

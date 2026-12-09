@@ -62,7 +62,7 @@ import json
 import re
 
 import evidence
-from text_utils import as_bool, clamp_int, render_messages
+from text_utils import as_bool, clamp_int, render_messages, split_sentences
 
 DIMENSIONS = ("trust", "warmth", "respect", "attraction", "familiarity", "tension")
 # Card values for these use the -2..2 bands.
@@ -127,6 +127,20 @@ _REQUEST = re.compile(
 )
 # Types the narrow outcomes call may report (detect_outcomes).
 OUTCOMES = {"beat_fairly", "teamed_up", "impressed"}
+# A contest moment in a character's own narration ("*Bonnie beats Maddie to
+# the loose ball*", "*She nutmegs Maddie*"), worth the outcomes call too.
+_CONTEST = re.compile(
+    r"\b(?:beat(?:s|ing)?|outpac\w*|outr[au]n\w*|outjump\w*|outmuscl\w*|out-?sprint\w*|"
+    r"(?:wins?|won|winning)\s+(?:the\s+|every\s+|her\s+|his\s+|their\s+)?(?:\w+\s+)?"
+    r"(?:ball|header|race|duel|sprint|rep|challenge|tackle|point|drill|battle|footrace|game|round)|"
+    r"scor(?:e|es|ed|ing)|sav(?:e|es|ed)\s+(?:it|the\s+shot|her\s+shot|his\s+shot)|tackl(?:e|es|ed)|"
+    r"strip(?:s|ped)\s+(?:her|him|the\s+ball)|ste(?:als?|ole)\s+the\s+ball|intercept\w*|nutmeg\w*|"
+    r"megs?\s+(?:her|him)|first\s+to\s+the\s+ball|half\s+a\s+stride|buries\s+it|slots?\s+(?:it|home)|"
+    r"threads?|volley\w*|crossbar|(?:hits?|off)\s+the\s+bar|header)\b",
+    re.IGNORECASE,
+)
+# "She" or "He" opening a character's narration is the speaker.
+_LEAD_PRONOUN = re.compile(r"^(?:she|he)\s+", re.IGNORECASE)
 # The label the user's narration gets in the events prompt (_split_scene).
 SCENE = "SCENE"
 # Events that change both views (actor -> target as well as target -> actor).
@@ -140,6 +154,16 @@ CLASHES = {
 # her?", "Let's run it together").
 ACTS = {"helped", "teamed_up", "apologized", "beat_fairly", "betrayed", "impressed", "opened_up"}
 _SELF = re.compile(r"\b(?:i|me|my|myself)\b", re.IGNORECASE)
+# An apology has words of one somewhere in the message. Live, dec9e: "Fine,
+# fine. That was a left-footed panic attack." (the jab said again) was read
+# as Maddie apologizing, and settled Bonnie's hurt.
+_SORRY = re.compile(
+    r"\b(?:sorry|apolog\w*|my\s+(?:bad|fault|mistake)|i\s+was\s+(?:wrong|out\s+of\s+line|a\s+jerk|harsh|unfair)|"
+    r"(?:shouldn['’]t|should\s+not|should\s+never)\s+have|(?:didn['’]t|did\s+not)\s+mean|forgive|pardon|"
+    r"take\s+(?:it|that)\s+back|took\s+(?:it|that)\s+back|out\s+of\s+line|regret\w*|too\s+far|"
+    r"that\s+was\s+(?:low|unfair|harsh|cheap|wrong|mean|uncalled\s+for)|uncalled\s+for|amends)\b",
+    re.IGNORECASE,
+)
 # Contests and teamwork the actor takes part in: said by the actor, the words
 # have them in it ("we", "me"), or it's only a remark about others.
 TOGETHER = {"teamed_up", "beat_fairly"}
@@ -545,6 +569,10 @@ class Relationships:
                 # way" became "Eric teamed_up Bonnie"; he only watched.
                 dropped.append({**event, "why": f"{event['actor']} only remarks on it, without taking part"})
                 continue
+            if best is not None and event["type"] == "apologized" and not _SORRY.search(" ".join(
+                    segment.get("text", "") for segment in new_messages[best["index"]]["segments"])):
+                dropped.append({**event, "why": "no words of apology"})
+                continue
             if best is not None:
                 why += self._sentence_doubts(event, best, quote if by_quote else "")
                 narration = " ".join(segment.get("text", "") for segment in new_messages[best["index"]]["segments"]
@@ -556,7 +584,17 @@ class Relationships:
                 # "If you want your text notifications louder than our
                 # footsteps" was a "private" mocking, said out loud).
                 worded = evidence.is_private(best["text"]) if not record else False
-                if worded or evidence.is_private(narration) or delivery in PRIVATE_DELIVERIES:
+                part = record.get("private") if isinstance(record.get("private"), dict) else None
+                if part:
+                    # Only part of the message was whispered (error 48): words
+                    # from that part are private, heard only by the people they
+                    # were whispered to; the rest was said out loud.
+                    if best.get("segment") in set(part.get("segments") or ()):
+                        event["public"] = False
+                        event["_heard_by"] = [best["speaker"], *(part.get("to") or [])]
+                    elif delivery in PRIVATE_DELIVERIES:
+                        event["public"] = False
+                elif worded or evidence.is_private(narration) or delivery in PRIVATE_DELIVERIES:
                     # A reply inside a whispered exchange is whispered back
                     # (perception.py), so it stays private (error 36).
                     event["public"] = False
@@ -714,7 +752,9 @@ class Relationships:
         return result, dropped
 
     def detect_outcomes(self, new_messages, earlier, ask):
-        """Contest results and teamwork the user's narration describes.
+        """Contest results and teamwork the user's narration describes, and
+        the contest moments the characters' own narration shows between two
+        of them (_outcomes_in_replies).
 
         The events call never reported them: in Dec 6 replays, "Maddie
         crosses half a stride ahead" (a sprint) and "Maddie slips the ball
@@ -723,6 +763,9 @@ class Relationships:
         narration as background. This narrow call reads only that narration
         and got 14 of 14 sample lines right. It runs only when the user's
         narration names an AI character."""
+        return self._outcomes_in_narration(new_messages, earlier, ask) + self._outcomes_in_replies(new_messages, ask)
+
+    def _outcomes_in_narration(self, new_messages, earlier, ask):
         narration = " ".join(
             segment["text"] for entry in new_messages if entry.get("speaker") == self.user_name
             for segment in entry["segments"] if segment["type"] == "narration"
@@ -763,6 +806,51 @@ class Relationships:
                     continue
                 event = {**event, "target": others[0]}
             events.append(self._narration_evidence(event, new_messages))
+        return events
+
+    def _outcomes_in_replies(self, new_messages, ask):
+        """Contest moments in the AI characters' own narration: "*Bonnie beats
+        Maddie to the loose ball*" (Dec 9, task 8d: only the plays the user
+        narrated were counted, so a competition scene's replies gave banter
+        and nothing else). Only a sentence with a contest word that names
+        another character (a leading "She" or "He" is the speaker), and never
+        the user's own result: a reply doesn't decide what the user does."""
+        found = []
+        for index, entry in enumerate(new_messages):
+            speaker = entry.get("speaker")
+            if speaker == self.user_name or speaker not in self.viewers:
+                continue
+            for segment in entry.get("segments") or []:
+                if segment.get("type") != "narration":
+                    continue
+                for sentence in split_sentences(segment.get("text") or ""):
+                    if not _CONTEST.search(sentence):
+                        continue
+                    text = _LEAD_PRONOUN.sub(f"{speaker} ", sentence, count=1)
+                    named = {name for name in self.viewers if evidence.names(text, name)}
+                    if len(named | {speaker}) >= 2:
+                        found.append((index, speaker, sentence, text))
+        if not found:
+            return []
+        lines = "\n".join(text for _, _, _, text in found)
+        try:
+            data = json.loads(ask(self._outcomes_system_prompt(), f"BEFORE:\n(nothing)\nNARRATION:\n{lines}"))
+        except (json.JSONDecodeError, TypeError):
+            return []
+        raw = data.get("events") if isinstance(data, dict) else None
+        events = []
+        for event in self._validate(raw if isinstance(raw, list) else []):
+            if event["type"] not in OUTCOMES or self.user_name in (event["actor"], event["target"]):
+                continue
+            # Both people in one of the sentences read.
+            source = next((item for item in found if evidence.names(item[3], event["actor"])
+                           and evidence.names(item[3], event["target"])), None)
+            if source is None:
+                continue
+            index, speaker, sentence, _ = source
+            why = ["the model was unsure"] if event.get("ambiguous") else []
+            events.append({**event, "evidence": evidence.clip(sentence), "said_by": speaker, "narrated": True,
+                           "why": why, "ambiguous": bool(why), "_at": index})
         return events
 
     def _narration_evidence(self, event, new_messages):
@@ -815,6 +903,7 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
         changes = []
         for event in events:
             at = event.pop("_at", None)
+            heard_by = event.pop("_heard_by", None)
             seen_by = list(present or [])
             if perceived_by is not None and at is not None:
                 message = new_messages[at]
@@ -824,6 +913,9 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
                     found = [name for name, level in found.items() if level in wanted]
                 seen_by = list(dict.fromkeys([*found, message.get("speaker")]))
             seen_by = [name for name in seen_by if name]
+            if heard_by:
+                # Words from a whispered part: only the people it was whispered to.
+                seen_by = [name for name in seen_by if name in heard_by] or list(heard_by)
             # Nobody listed means we can't tell: assume the target was there.
             event["target_aware"] = not seen_by or event["target"] not in self.profiles or event["target"] in seen_by
             witnesses = [name for name in seen_by if name in self.profiles]
@@ -835,6 +927,7 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
             self._log(event, made, None if at is None else len(earlier) + at)
         for event in dropped:
             event.pop("_at", None)
+            event.pop("_heard_by", None)
         self.advance(messages=len(new_messages))
         return {"events": events, "changes": changes, "dropped": dropped}
 

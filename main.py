@@ -234,6 +234,9 @@ class Renderer:
         elif kind == "state":
             if self.debug:
                 print_state_event(event)
+        elif kind == "retired":
+            for line in event["lines"]:
+                print(f"\n[{event['name']} no longer holds the hard line: {line}]")
         elif kind == "proposals":
             counts = {}
             for item in event["proposals"]:
@@ -309,6 +312,8 @@ def print_state_event(event):
               f"because {after['cause']}{was}]")
     for name in event.get("ended") or []:
         print(f"[mood: {name} has settled]")
+    for name, condition, before, after in event.get("conditions") or []:
+        print(f"[condition: {name}'s {condition} {'worse' if after > before else 'better'}: level {before} -> {after}]")
     for name, aim in event.get("aims") or []:
         print(f"[aim: {name} is set on: {aim}]")
     for name in event.get("done") or []:
@@ -324,6 +329,8 @@ def print_state_event(event):
 def print_decision_event(event):
     """Debug view of the decision check. In normal play, positions show only
     through what the characters say and do."""
+    if event.get("proposer"):
+        print(f"\n[{event['proposer']} puts a plan to the others]")
     if event.get("passed_on"):
         print(f"\n[decision: \"{event['passed_on']}\" is someone else's call, passed on; not a proposal]")
     if event.get("routine"):

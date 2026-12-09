@@ -41,9 +41,10 @@ TURNS = [
     ("Maddie, honest opinion: how was Bonnie's first touch on that last rep?",
      "Maddie's verdict; if it's a jab, Bonnie stung or rattled"),
     ("/continue", "Bonnie answers from her mood without naming it"),
-    ("Bonnie, you've got that look. What are you going to do about it?", "Bonnie says what she's set on"),
+    ("Bonnie, you've got that look. What exactly are you going to work on before Saturday? Give me the plan.",
+     "Bonnie says what she's set on (Dec 9: asked straight out, after two runs of deflecting)"),
     ("*On the next rep Maddie takes the ball out of the air and finishes low into the corner.* "
-     "That's clean, Maddie. Bonnie, fair's fair?", "credit to Maddie, scene 1"),
+     "That's clean, Maddie. Bonnie, be honest: was that a better finish than yours?", "credit to Maddie, scene 1"),
     ("*I head to the training room to log the GPS numbers.*",
      "Eric moves alone; the scene ends and is reviewed; maybe a Meanwhile for Bonnie"),
     ("*I sit at the training room desk and start logging today's sprint data.*", "no cut-away on a user turn"),
@@ -51,7 +52,7 @@ TURNS = [
     # Scene 2: trivia night at the Rat (same day, another place)
     ("*That evening, Eric walks into the Rat for trivia night. Bonnie, Maddie and Malik have a table near "
      "the bar.*", "a new scene; everyone at the Rat"),
-    ("Malik, you missed it. Maddie's finish at practice was the best thing all day. Right, Bonnie?",
+    ("Malik, you missed it. Maddie's finish at practice was the best thing all day. Right, Bonnie? Give her the credit.",
      "credit to Maddie, scene 2; Malik knows nothing of any Meanwhile"),
     ("/continue", ""),
     ("/continue", "if nobody has more to say, someone takes the lead from their own reasons"),

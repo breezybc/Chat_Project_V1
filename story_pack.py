@@ -43,6 +43,8 @@ import difflib
 import re
 from pathlib import Path
 
+import conditions as conditions_module
+import details as details_module
 from card_edits import effective_card, pinned_texts
 
 STORIES_DIR = Path(__file__).resolve().parent / "stories"
@@ -88,9 +90,9 @@ RELATIONSHIP_PACES = ("slow", "normal", "fast")
 # "_" are comments and never warned about.
 CARD_KEYS = (
     *CHARACTER_TEXT_FIELDS, *CHARACTER_LIST_FIELDS, "temperament", "relationships",
-    "is_user", "changes", "inbox", "pinned", "age", "arc",
+    "is_user", "changes", "inbox", "pinned", "age", "arc", "details", "conditions",
 )
-ARC_KEYS = ("can_change", "wont_change")
+ARC_KEYS = ("can_change", "wont_change", "retires")
 CHARACTER_STATE_KEYS = ("moods", "evolve", "initiative")
 CARD_RELATIONSHIP_KEYS = ("trust", "note", *RELATIONSHIP_BANDS, *RELATIONSHIP_LEVELS)
 STORY_KEYS = (
@@ -198,7 +200,23 @@ def _load_arc(value, path, warnings=None):
         raise StoryPackError(f"{path}: 'arc' must be an object with can_change and wont_change.")
     if warnings is not None:
         warnings.extend(unknown_keys(value, ARC_KEYS, f"{path.name} arc"))
-    arc = {key: _string_list(value.get(key), f"{path}: 'arc.{key}'") for key in ARC_KEYS}
+    arc = {key: _string_list(value.get(key), f"{path}: 'arc.{key}'") for key in ("can_change", "wont_change")}
+    # "retires": [{"when": a can_change line, "hard_line": a hard line it ends}]
+    # (task 10): once /evolve accepts that development, the hard line goes.
+    retires = value.get("retires") or []
+    if not isinstance(retires, list):
+        raise StoryPackError(f"{path}: 'arc.retires' must be a list of {{\"when\", \"hard_line\"}}.")
+    arc["retires"] = []
+    for number, item in enumerate(retires, 1):
+        if not isinstance(item, dict) or not all(isinstance(item.get(k), str) and item[k].strip()
+                                                 for k in ("when", "hard_line")):
+            raise StoryPackError(f"{path}: arc.retires item {number} needs 'when' and 'hard_line'.")
+        when, line = item["when"].strip(), item["hard_line"].strip()
+        if when not in arc["can_change"]:
+            raise StoryPackError(f"{path}: arc.retires item {number}: 'when' must be one of arc.can_change.")
+        arc["retires"].append({"when": when, "hard_line": line})
+    if not arc["retires"]:
+        del arc["retires"]
     return arc if any(arc.values()) else {}
 
 
@@ -525,6 +543,12 @@ def _load_character(path, warnings=None):
     profile["is_user"] = bool(data.get("is_user", False))
     profile["pinned"] = pinned
     profile["arc"] = _load_arc(data.get("arc"), path, warnings)
+    # Background shown only when the scene touches it (details.py, task 9).
+    try:
+        profile["details"] = details_module.load(data.get("details"), str(path))
+        profile["conditions"] = conditions_module.load(data.get("conditions"), str(path))
+    except ValueError as error:
+        raise StoryPackError(str(error)) from None
     # Whole years, or None. Intimate scenes need every person in them to be
     # on record as 18 or over (intimacy.py); a missing age never counts.
     age = data.get("age")

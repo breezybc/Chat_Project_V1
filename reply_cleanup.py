@@ -271,6 +271,91 @@ def keep_voice(segments, voice_labels, other_labels, pronouns=None):
     return result, removed
 
 
+# "Sam's voice", "Sam Ortiz's sharp voice": the narration giving someone the line.
+_VOICE_OF = r"(?:'s|’s)\s+(?:\w+\s+)?voice\b"
+_ANY_SAY = "|".join(re.escape(verb) for verb in sorted(SPEECH_VERBS, key=len, reverse=True))
+
+
+def _gives_voice(text, labels):
+    """The label in `labels` that `text` (just before a quote) gives the line
+    to: "Sam Ortiz's voice cuts through.", "Sam calls from the door:". The
+    last such one wins, or None."""
+    best = None
+    for label in labels:
+        pattern = rf"(?<!\w){re.escape(label)}(?:{_VOICE_OF}|\s+(?:\w+ly\s+)?(?:{_ANY_SAY})\b)"
+        for match in re.finditer(pattern, text):
+            if best is None or match.start() > best[0]:
+                best = (match.start(), label)
+    return best[1] if best else None
+
+
+def _named(text, labels):
+    return any(re.search(rf"(?<!\w){re.escape(label)}(?!\w)", text) for label in labels)
+
+
+def name_the_voice(segments, voice_labels, side_labels):
+    """When the narrator speaks for one side character, a quote that the
+    words just before it give to another side character by name ("*Sam
+    Ortiz's voice cuts through.*", "*Sam calls from the door:*") is the
+    voiced person's own line under the wrong name if the reply never names
+    the voiced person: that name becomes theirs (live, Dec 8, error 50:
+    speaking for Owen Patel, the narrator wrote "Sam Ortiz's voice cut
+    through", and memory kept "Sam Ortiz told Eric..."). If the reply does
+    name them, the quote is someone else's and goes, like a pronoun line
+    (keep_voice). Returns (segments, renamed, removed lines)."""
+    voice_name = voice_labels[0]
+    first = voice_name.split()[0]
+    short = voice_name if "'" in first or "’" in first else first
+    others = [label for label in side_labels if label not in voice_labels]
+    if not others or not any(segment["type"] == "dialogue" for segment in segments):
+        return segments, 0, []
+    confused = not any(_named(segment["text"], voice_labels) for segment in segments)
+
+    def rename(text, label):
+        replacement = voice_name if " " in label else short
+        return re.sub(rf"(?<!\w){re.escape(label)}(?!\w)", replacement, text)
+
+    result, renamed, removed = [], 0, []
+    for index, segment in enumerate(segments):
+        following = segments[index + 1] if index + 1 < len(segments) else None
+        if segment["type"] != "dialogue":
+            sentences = split_sentences(segment["text"])
+            label = _gives_voice(sentences[-1], others) if sentences else None
+            leads = following is not None and following["type"] == "dialogue" \
+                and following["text"].lstrip().startswith(('"', "“"))
+            if label and leads and not _named(sentences[-1], voice_labels):
+                if confused:
+                    sentences[-1] = rename(sentences[-1], label)
+                    segment = {**segment, "text": " ".join(sentences)}
+                    renamed += 1
+                else:
+                    segments[index + 1] = {**following, "_drop_first": True}
+            result.append(segment)
+            continue
+        pieces = _pieces(segment["text"])
+        kept = []
+        for position, (kind, text) in enumerate(pieces):
+            if kind == "quote":
+                before = pieces[position - 1][1] if position else ""
+                label = _gives_voice(before, others) if position else None
+                if (position == 0 and segment.get("_drop_first")) \
+                        or (label and not confused and not _named(before, voice_labels)):
+                    removed.append(text.strip())
+                    continue
+                kept.append(text)
+                continue
+            following_piece = pieces[position + 1] if position + 1 < len(pieces) else None
+            label = _gives_voice(text, others) if following_piece and following_piece[0] == "quote" else None
+            if label and confused and not _named(text, voice_labels):
+                text = rename(text, label)
+                renamed += 1
+            kept.append(text)
+        text = " ".join(" ".join(piece.split()) for piece in kept if piece.strip())
+        if text:
+            result.append({key: value for key, value in segment.items() if key != "_drop_first"} | {"text": text})
+    return result, renamed, removed
+
+
 def drop_bare_tags(segments):
     """Drop speech tags left with no line to tag ("Coach Reyes says."): a
     narration sentence that is only a tag, or one in dialogue with no

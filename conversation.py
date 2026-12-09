@@ -10,6 +10,8 @@ import time_skip
 import llm_client
 import perception
 import setting as world
+import details as details_module
+import conditions as conditions_module
 
 from agency import Agency, stance
 from echo_guard import ECHO_WINDOW, OWN_ECHO_MESSAGES, dialogue_sentences, find_echoes, remove_sentences
@@ -35,6 +37,7 @@ from reply_cleanup import (
     drop_bare_tags,
     find_user_control,
     keep_voice,
+    name_the_voice,
     parse_segments,
     remove_narration,
     repair_segments,
@@ -71,6 +74,10 @@ VIEW_STRENGTH = 3         # a changed view from a confirmed trend (feelings.py)
 # Reasons to act that can move someone in the user's scene on a user turn
 # (initiative when it's relevant to the scene); card goals never do.
 SCENE_REASONS = ("set on:", "promised:", "waiting on a promise:", "feels ", "remembers:")
+# Reasons strong enough that Python gives the character a line of their own
+# when the router's reading names nobody (live, dec9e: Bonnie, hurt by
+# Maddie, sat through a whole scene with her, never acting on it).
+STRONG_REASONS = ("set on:", "promised:", "feels ")
 # Words too common to tie a reason to what's being said.
 _COMMON_STEMS = {"promi", "wants", "going", "could", "shoul", "reall", "somet", "never", "alway", "still",
                  "told", "says", "tell", "know", "think", "like", "make", "made", "back", "time"}
@@ -839,7 +846,9 @@ class Conversation:
         bring in someone new."""
         role = walk_ons.find_role(self.story["settings"], role_label)
         if role is None:
-            return None
+            if not str(role_label or "").strip():
+                return None
+            role = walk_ons.one_off_role(role_label)
         for person in reversed(walk_ons.appeared(self._said_since_user(), self.story["settings"])):
             labels = {label.casefold() for label in [person["name"], *person["aliases"]]}
             if person["role"] == role["role"] and (not name or str(name).strip().casefold() in labels):
@@ -869,6 +878,9 @@ class Conversation:
         pronouns = self._pronouns_by_name()
         if voice_labels:
             segments, removed = keep_voice(segments, voice_labels, others, pronouns)
+            report["removed"] += removed
+            # The voice given to another side character by name (error 50).
+            segments, _, removed = name_the_voice(segments, voice_labels, self._side_names())
             report["removed"] += removed
         segments, report["first_person"] = third_person(
             segments, speaker, pronouns.get(speaker, ""),
@@ -920,12 +932,15 @@ class Conversation:
         earlier = [(entry["speaker"], entry["segments"]) for entry in own + recent]
         # For the secret guard, the user's own lines count as said out loud,
         # and each line was heard only by the people who caught its words.
+        # A message only part of which was whispered counts as its two parts
+        # (perception.split, error 48).
         heard = [
-            (entry["speaker"], [
-                {**segment, "user": True} if entry["message_type"] == "user" else segment
-                for segment in entry["segments"]
-            ], self._hearers(entry))
+            (part["speaker"], [
+                {**segment, "user": True} if part["message_type"] == "user" else segment
+                for segment in part["segments"]
+            ], self._hearers(part))
             for entry in self.recent_messages(SECRET_WINDOW)
+            for part in perception.split(entry)
         ]
         facts = self.story["settings"]["plot"]["fixed_facts"]
         memories = self.memory.active() if self.remember and guarded(facts) else []
@@ -943,12 +958,22 @@ class Conversation:
         nearby = {name: pronouns.get(name, "") for name in [*present, who] if name != user_name}
         user_pronouns = self.user_character.get("pronouns", "")
 
+        def part_leaks(reply):
+            # Each part of the reply against the people its words reach: a
+            # line whispered to someone in on the secret isn't a slip (error 48).
+            found, seen = [], set()
+            for part, listeners in self._draft_parts(speaker, reply, focus_location, present):
+                for leak in find_leaks(part, who, facts, listeners, heard, memories, people):
+                    if leak[0] not in seen:
+                        seen.add(leak[0])
+                        found.append(leak)
+            return found
+
         def problems(reply):
-            listeners = self._draft_hearers(speaker, reply, focus_location, present)
             return (
                 find_echoes(reply, earlier, openers, voice_lines),
                 find_user_control(reply, user_name, latest, user_pronouns, nearby),
-                find_leaks(reply, who, facts, listeners, heard, memories, people),
+                part_leaks(reply),
                 self._narrated_leaks(reply, heard, memories),
             )
 
@@ -1027,6 +1052,19 @@ class Conversation:
         if found is None:
             return None
         return {name for name, level in found.items() if level in perception.HEARS} | {entry["speaker"]}
+
+    def _draft_parts(self, speaker, segments, focus_location, present):
+        """[(segments, the people who would catch their words)] for a draft
+        reply: one part, or two when only part of it is whispered (error 48)."""
+        entry = {"speaker": speaker, "segments": segments, "message_type": "character",
+                 "focus_location": focus_location}
+        entry["perception"] = self._perceive(entry, self.scene_manager.snapshot(), None, self._carry_history())
+        parts = []
+        for part in perception.split(entry):
+            audience = part["perception"]["audience"]
+            parts.append((part["segments"],
+                          [name for name, level in audience.items() if level in perception.HEARS] or list(present)))
+        return parts
 
     def _draft_hearers(self, speaker, segments, focus_location, present):
         """Who would catch the words of a draft reply, in the scene as it is:
@@ -1183,8 +1221,10 @@ class Conversation:
             router_viewers = [user_name, *eligible_names] if focus_location is None \
                 else self.scene_manager.perceivers(focus_location)
             if relevant is None:
+                # On /continue too (Python's own use, below): the router reads
+                # it only on a user turn.
                 relevant = self._scene_initiative(eligible_names, turn) \
-                    if not carry_on and focus_location is None and not self._initiative else {}
+                    if focus_location is None and not self._initiative else {}
 
             def decide(eligible, addressable, reuse=False):
                 return self.turn_router.decide_next_speaker(
@@ -1254,12 +1294,32 @@ class Conversation:
                 if why:
                     lead = (name, why, 0)
                     decision = {**decision, "reason": f"Nobody had anything to add; {name} takes the lead: {why}"}
-            elif decision.get("initiative") and decision["next_speaker"] in relevant:
+            elif decision.get("initiative") and not carry_on and decision["next_speaker"] in relevant:
                 # A user turn: their own reason bears on the scene.
                 name = decision["next_speaker"]
                 lead = (name, relevant[name], len(used_this_batch))
                 decision = {**decision, "reason": f"{name} acts on a reason that bears on this scene: "
                                                   f"{relevant[name]}"}
+            elif lead is None and relevant and used_this_batch and focus_location is None \
+                    and not self._initiative:
+                # Python's part (dec9e): once someone has answered, a character
+                # the router picks anyway, whose own reason bears on the scene,
+                # speaks with it; and when the reading names nobody, the one
+                # with a strong reason (an aim, a promise, a feeling) who hasn't
+                # spoken gets the last line, if the scene has room.
+                picked = decision["next_speaker"]
+                strong = [name for name, reason in relevant.items() if reason.startswith(STRONG_REASONS)
+                          and name in eligible_names and name not in used_this_batch]
+                if picked in relevant and picked not in used_this_batch:
+                    lead = (picked, relevant[picked], len(used_this_batch), "scene")
+                    decision = {**decision, "reason": f"{picked} acts on a reason that bears on this scene: "
+                                                      f"{relevant[picked]}"}
+                elif picked == END_INTERACTION and strong and tier is not None \
+                        and len(used_this_batch) < max_speakers:
+                    name = strong[0]
+                    lead = (name, relevant[name], len(used_this_batch), "scene")
+                    decision = {**decision, "next_speaker": name, "voice": None, "walk_on": None,
+                                "reason": f"{name} acts on a reason that bears on this scene: {relevant[name]}"}
 
             speaker = decision["next_speaker"]
             voiced = self._find_voice(decision.get("voice"))
@@ -1357,6 +1417,7 @@ class Conversation:
                 scene_text = self.scene_manager.describe_for(
                     user_name if focus_location is None else None, focus_location)
                 setting_note = self._setting(focus_location or self.scene_manager.location_of(user_name))
+                details_note = None
                 hearing = ""
             else:
                 system_prompt = build_character_system_prompt(
@@ -1386,6 +1447,7 @@ class Conversation:
                 state_note = self.character_state.block(speaker, stalled)
                 scene_text = self.scene_manager.describe_for(speaker, focus_location)
                 setting_note = self._setting(self.scene_manager.location_of(speaker) or focus_location)
+                details_note = self._details(speaker)
                 hearing = perception.hearing_note(
                     speaker, self.scene_manager.snapshot(), user_name=user_name,
                     places=self.scene_manager.places, latest=self.history[-1] if self.history else None,
@@ -1403,6 +1465,7 @@ class Conversation:
             else:
                 chosen = lead if lead and lead[2] == len(used_this_batch) else None
             initiative = chosen[1] if chosen and chosen[0] == speaker else None
+            initiative_mode = chosen[3] if chosen and len(chosen) > 3 else ("lead" if carry_on else "scene")
 
             def produce(avoid=None, took_control=None, leaked=None, narrated=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
@@ -1430,8 +1493,9 @@ class Conversation:
                         narrated=narrated,
                         state=state_note,
                         initiative=initiative,
-                        initiative_mode="lead" if carry_on else "scene",
+                        initiative_mode=initiative_mode,
                         setting=setting_note,
+                        details=details_note,
                     )
 
                 # Fit the story so far into what the context window has left.
@@ -1501,6 +1565,10 @@ class Conversation:
             # their own choice. (Seen live: Priya's beat had Bonnie "storm off
             # toward the locker room", which emptied the scene.)
             frozen = self.character_names if is_narrator else ()
+            if not is_narrator and not voiced and self.agency_enabled:
+                # A character putting a plan to the others (task 10); lands in
+                # this message's snapshot, so undo takes it back.
+                self._check_character_proposal(speaker, segments, turn, people_here)
             self.add_message(speaker, segments, turn, batch, "character", tier, focus_location,
                              frozen=frozen)
             saved = self.history[-1]
@@ -1607,6 +1675,19 @@ class Conversation:
         self._emit("time_skip", days=skip["days"], part=skip.get("part"), phrase=skip.get("phrase", ""),
                    placements=report["placements"], asked=report["asked"], dropped=report["dropped"])
         return self._skip_meanwhile(report["placements"], turn)
+
+    def _details(self, name):
+        """The card details (details.py, task 9) that the last three messages
+        touch, for `name`'s turn prompt. Only what others wrote counts: live
+        (dec9e), Bonnie's own mention of her Mustang kept its detail in her
+        prompt turn after turn, until she was leaning on the car inside
+        Eric's apartment."""
+        found = self.profile(name).get("details") or []
+        if not found:
+            return ""
+        recent = " ".join(segment["text"] for entry in self.history[-3:] if entry["speaker"] != name
+                          for segment in entry["segments"])
+        return details_module.block(name, found, recent)
 
     def _setting(self, location):
         """The SETTING section (setting.py) for someone at `location`: the
@@ -1767,6 +1848,25 @@ class Conversation:
 
     # ----- character state (character_state.py) ----------------------------------
 
+    def _trusted(self, name):
+        """The people `name` trusts enough for their care to count (conditions.py)."""
+        if not self.track_relationships:
+            return []
+        people = [p["name"] for p in self.characters if p["name"] != name] + [self.user_character["name"]]
+        return [other for other in people
+                if self.relationships.value(name, other, "trust") >= conditions_module.TRUST_MIN]
+
+    def _in_batch_scene(self, messages):
+        """Who was in the scene of a batch: its speakers and everyone at the
+        place of its first character message (or the user's place)."""
+        speakers = {entry["speaker"] for entry in messages}
+        locations = self._locations()
+        where = next((locations.get(entry["speaker"]) for entry in messages
+                      if entry["speaker"] in locations), None) or locations.get(self.user_character["name"])
+        here = {name for name, place in locations.items()
+                if where is None or (place and self.scene_manager.same_place(place, where))}
+        return speakers | here
+
     def _locations(self):
         return {name: (info or {}).get("location")
                 for name, info in (self.scene_manager.snapshot().get("characters") or {}).items()}
@@ -1790,13 +1890,17 @@ class Conversation:
             awake = [name for name, info in self.scene_manager.state["characters"].items()
                      if info.get("participation") != "unavailable"]
             state.clear_doing(self._locations(), self.scene_manager.same_place, awake)
-        found = {"moods": [], "ended": [], "aims": [], "done": [], "noticed": [], "confirmed": [], "dropped": []}
+        found = {"moods": [], "ended": [], "aims": [], "done": [], "noticed": [], "confirmed": [], "dropped": [],
+                 "conditions": []}
         felt = {"felt": [], "settled": []}
         if self.track_moods:
             locations = self._locations()
             found["ended"] = state.fade(count, locations)
             feel = self.relationships.value if self.track_relationships else None
             found["moods"] = state.update_moods((report or {}).get("events"), new, count, locations, feel)
+        if any(profile.get("conditions") for profile in self.characters):
+            found["conditions"] = state.update_conditions(new, self._in_batch_scene(new), self._trusted,
+                                                          self.memory.day)
         for review in self._review_scenes():
             for key in ("aims", "done", "noticed", "confirmed", "dropped"):
                 found[key] += review[key]
@@ -1860,7 +1964,11 @@ class Conversation:
         # The open feelings of the people here, for the review to settle.
         labels = {}
         if self.remember:
-            shown = [(row, self.memory.strength(row)) for row in self.memory.open_feelings(present)]
+            # Not a feeling this same scene just left (dec9e: Maddie's "shut out
+            # by Bonnie", from this scene, was "settled" by her own next jab).
+            new = {item["id"] for item in felt if item.get("id") is not None}
+            shown = [(row, self.memory.strength(row)) for row in self.memory.open_feelings(present)
+                     if row["id"] not in new]
             shown = [(row, now) for row, now in shown if now >= feeling_rules.SHOWN][-OPEN_FEELINGS_SHOWN:]
             labels = {f"F{n}": pair for n, pair in enumerate(shown, 1)}
         lines = [f"{label}: {row['knowers'][0]}: {feeling_rules.line(row, now)}"
@@ -2046,9 +2154,40 @@ class Conversation:
             accepted = [change for _, change in answers if change]
             if accepted:
                 self.accept_arc_changes(name, accepted)
+            folded = []
             for proposal_id, change in answers:
-                self.character_state.settle(proposal_id, change is not None)
+                item = self.character_state.settle(proposal_id, change is not None)
+                if item and change is not None:
+                    folded += item["entries"]
+            retired = self._retire_hard_lines(name, folded)
+            if retired:
+                self.accept_arc_changes(name, retired)
+                self._emit("retired", name=name, lines=[change["old"] for change in retired])
             self._save_character_state(self.history[-1])
+
+    def _retire_hard_lines(self, name, entry_ids):
+        """Task 10: the card's arc.retires links a can_change line to a hard
+        line it ends. When /evolve folds in a development on that line, the
+        hard line is removed for this playthrough, so agency stops treating
+        it as a firm refusal. Returns the engine's remove changes."""
+        card = self.card_profiles[name]
+        lines = arc_lines(card, "can_change")
+        retires = (card.get("arc") or {}).get("retires") or []
+        current = self.profile(name).get("hard_lines") or []
+        changes = []
+        for entry in self.character_state.state["ledger"]:
+            if entry["id"] not in entry_ids or entry.get("who") != name or not entry.get("line"):
+                continue
+            if not 1 <= entry["line"] <= len(lines):
+                continue
+            development = lines[entry["line"] - 1]
+            for item in retires:
+                if item["when"] == development and item["hard_line"] in current \
+                        and item["hard_line"] not in [c["old"] for c in changes]:
+                    changes.append({"field": "hard_lines", "action": "remove", "old": item["hard_line"],
+                                    "text": "", "by": "engine", "pinned": False,
+                                    "reason": f"retired by the development: {development}"})
+        return changes
 
     def set_meanwhile(self, enabled):
         self.meanwhile = bool(enabled)
@@ -2094,6 +2233,27 @@ class Conversation:
             self.relationships.advance(days=days)
         self.character_state.advance(days, self.memory.day)
         self._milestone(f"a time skip to day {self.memory.day + 1}")
+
+    def _check_character_proposal(self, speaker, segments, turn, people_here):
+        report = self.agency.process_character_message(
+            speaker, segments, self.history, turn=turn, index=len(self.history),
+            present=[name for name in people_here if name in self.character_names],
+        )
+        if not report:
+            return
+        if report["routine"] or report["touched"] or report["withdrawn"]:
+            self._emit(
+                "decision", routine=report["routine"], passed_on=report.get("passed_on"), proposer=speaker,
+                decisions=[{"id": d["id"], "summary": d["summary"], "significance": d["significance"],
+                            "positions": {name: {"stance": stance(p), "level": p["level"], "concern": p["concern"]}
+                                          for name, p in d["positions"].items()}}
+                           for d in report["touched"]],
+                softened=report["softened"], withdrawn=report["withdrawn"],
+            )
+        if self.track_relationships and report["persuasion"]:
+            changes = self.relationships.apply_persuasion(report["persuasion"])
+            if changes:
+                self._emit("relationships", events=[], changes=changes)
 
     def _check_decisions(self, segments, turn):
         """Run the decision check on a user message. Returns (the characters

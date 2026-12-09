@@ -2,26 +2,16 @@
 
 Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style similar to Harry Potter. Characters have detailed relationships with the user's character and with each other, and those relationships, along with the characters' memories and personalities, evolve as the story goes on. Narration carries the important scenes; everyday scenes use light dialogue and move fast. Everything runs locally on Ollama (`qwen3.5:9b`). A web UI or app is the eventual front end.
 
-This file covers where things stand and what's next, in this order: the urgent open tasks, the tests to run, the open errors and problems, and the work saved for later. Everything already done is at the bottom: completed tasks, fixed errors, then reference notes (hardware, what's built, settled decisions). The detailed history of each phase, with the live test results behind each decision, is in [BUILD_LOG.md](BUILD_LOG.md).
+This file covers where things stand and what's next: the open tasks, the tests to run, the open errors, and the details of the open tasks. Everything already done is at the bottom: completed tasks, fixed errors, then reference notes (hardware, what's built, settled decisions). The detailed history of each phase is in [BUILD_LOG.md](BUILD_LOG.md).
 
-*Last updated Dec 8, night: errors 36 and 37 decided and fixed, the live checks run, and the rivalry fixes recounted (Eric's ask, urgent tasks 2–4). A reply inside a whispered or "away from the others" exchange stays private, and a target looking stung alone keeps an event "teased". Items 1–11 of [Tests to run](#tests-to-run) were run live (`data/live_runs/dec8e_*` and `dec8f_*`), and what they found is fixed, each with an offline test: moves to someone's room, home, the balcony and the back patio; scene headers ("the Pike house party", "Saturday, the home opener"); party guests going home at a skip; news replacing an old fact and a claim not replacing what was seen; moods from someone else's glare or a sex scene; and Coach's setups taken as Coach's, not Eric's. Competition events are still a minority in the long play (5 of 24). Five new findings are open (errors 47–51). 843 offline tests pass. Details in BUILD_LOG.md, "Dec 8, night".*
-
-*Before that, Dec 8, 4:30 PM: world lore and places (task 11, Eric's ask). Pitch Rivals has a `places.json` of 52 places: Eric's apartment and the Pike house laid out room by room with doors, built for scenes of who hears whom, plus the other homes, the team's buildings, the Durham hotel, campus and Miami. A SETTING section in every turn prompt describes where the speaker is, the building's other rooms and their doors, and places just mentioned (`setting.py`). Rooms may share a name in different buildings, and "my apartment", "home" and scene headers land on the file's places. The perception live check now runs in Eric's real apartment. 807 offline tests pass; not run live yet ([Tests to run](#tests-to-run), item 10). Details in LORE_PLACES.md, "As built (Dec 8)".*
-
-*Before that, Dec 8, 4 PM: the Pitch Rivals plot leans further into the rivalry and how the relationships change (Eric's ask). The outline says Coach makes the setups and that the story is in how the relationships change; two new hooks force the captains together; Bonnie's card no longer carries the ankle (it's one private fact now); Maddie and Malik got relationship arcs. Live checks for eavesdropping, open doors at home and the night skip are items 2, 7 and 8 in [Tests to run](#tests-to-run). 775 offline tests pass.*
-
-*Before that, Dec 8, later: `perception.py` checked against Eric's house and apartment rules. An open door at home now lets the next room hear the words (Eric's choice); behind a closed door only an eavesdropper hears, standing outside the room, and they're caught when someone inside opens the door. The time skip is finished: any day count, a `/skip` command, and eavesdropping ends at a skip. Initiative at a time skip now runs only at night, for someone out partying, with a plan for tonight or a serious worry (Eric, 3:27 PM). 775 offline tests pass; none of this has run live yet. Details in BUILD_LOG.md, "Dec 8, later: perception at home, eavesdropping, /skip and night-only initiative".*
-
-*Before that, Dec 8 evening: memory has three layers, episodic, semantic and emotional (Eric's design; schema 9). Time skips place people plausibly instead of unplacing them (task 15, `time_skip.py`). Initiative also runs on a user turn when a character's own reason bears on the scene, and at a night skip someone with something to do may stay up and get a Meanwhile cut-away. Cards can carry a `routine` line, and the Pitch Rivals cards do. 754 offline tests pass. A dry run of the new live check found four bugs, all fixed with tests. Not run live yet: see [Tests to run](#tests-to-run), item 6. Details in BUILD_LOG.md, "Dec 8 evening: memory layers, time skips, initiative in the scene".*
-
-*Reorganized Dec 8: open work first, done work at the bottom. Nothing was dropped; done parts of half-finished tasks (1, 8d, 10, 14) are split off under [Completed tasks](#completed-tasks).*
+*Last updated Dec 9, 4 PM: cleaned up (Eric's ask). The open tasks and the live tests come first; the earlier update notes moved to [Completed tasks](#completed-tasks).*
 
 ## Contents
 1. [Status at a glance](#status-at-a-glance)
-2. [Urgent open tasks](#urgent-open-tasks): do these next
-3. [Tests to run](#tests-to-run): written but not yet tested, or not yet seen live
+2. [Open tasks](#open-tasks): what to do next, in order, and the optional work
+3. [Tests to run](#tests-to-run): the offline suite and the live tests not yet passed
 4. [Open errors and problems](#open-errors-and-problems)
-5. [Saved for later](#saved-for-later): waiting on Eric, planned features, optional work and the later phases
+5. [Task details](#task-details): places (11), the supporting cast (12), the router shortcut (18), later phases
 6. [Completed tasks](#completed-tasks)
 7. [Fixed errors](#fixed-errors)
 8. [Hardware and context size](#hardware-and-context-size)
@@ -37,16 +27,16 @@ Each task says what "done" looks like. Task and error numbers are kept as they w
 | 0 | Groundwork: tests, `.gitignore`, requirements | ✅ Built |
 | 1 | SQLite persistence, `/undo`, `/retry`, `/fork`, an engine separate from the terminal front end | ✅ Built |
 | 2 | Story packs, motives, style examples, the narrator, momentum, reply length | ✅ Built |
-| — | Pitch Rivals: the rivalry and the relationships first, the ankle in the background (task 8d) | Plot revised again Dec 8, 4 PM. Dec 8, night: Coach's setups are taken as Coach's in the long play (the armband, the pair grading). Left: competition events are still a minority (5 of 24), with the rivals' teasing the rest; Eric to decide whether that bar fits |
-| 3 | Character agency and persuasion, echo guard, reply clean-up, private fixed facts | ✅ Built, with a live agency check (`tools/live/live_agency.py`) |
+| — | Pitch Rivals: the rivalry and the relationships first, the ankle in the background (task 8d) | ✅ Done Dec 9: 25 of 31 long-play relationship events are rivalry ones (80%), Eric's bar. Plot revised Dec 8, 4 PM; Coach's setups taken as Coach's (Dec 8, night); contests shown in the narration and read from the characters' own (Dec 9) |
+| 3 | Character agency and persuasion, echo guard, reply clean-up, private fixed facts | ✅ Built, with a live agency check (`tools/live/live_agency.py`). A bare push uses up one of the two attempts (Eric, Dec 9). All four persuasion outcomes seen live ("pressured" Dec 9) |
 | 4.1 | Context budget, now at 32k | ✅ Built |
 | 4.2 | Relationship state, including persuasion → trust | ✅ Built |
 | 4.3 | Memory | ✅ Built. Three layers (episodic, semantic, emotional) built Dec 8, run live Dec 8, night, with two fixes (news under close keys now retires the old fact; a claim doesn't replace what was seen) |
 | 4.4 | Card edits, `/evolve`, `/bake` | ✅ Built |
-| 4.4 | Character state (mood, intention), initiative, the automatic evolving system | ✅ Built Dec 8, tested offline. Initiative at a time skip runs only at night, for a night out, a plan for tonight or a serious worry (Dec 8, later). Run live Dec 8, night: moods follow the events and settle after a change of place, with fixes to whose mood a cue is. Three parts left (task 10) |
+| 4.4 | Character state (mood, intention), initiative, the automatic evolving system | ✅ Built Dec 8, tested offline. Initiative at a time skip runs only at night, for a night out, a plan for tonight or a serious worry (Dec 8, later). Run live Dec 8, night: moods follow the events and settle after a change of place, with fixes to whose mood a cue is. The three parts left built Dec 9 (task 10: the ankle drifts, arc changes retire a hard line, characters propose plans to each other), with details on demand (task 9); run live Dec 9 (dec9e): details and the ankle work, no plans between characters came up. Dec 9, 4 PM: initiative from a feeling, plans for "us" and feelings fixes, not run live |
 | 4.5 | World lore: places | ✅ Built Dec 8: Pitch Rivals' `places.json` (Eric's apartment and the Pike house room by room) and place details in every turn prompt (`setting.py`), tested offline. Run live Dec 8, night: every move lands in the file's place after the fixes. Left: a calendar and clock (task 11) |
-| 4.6 | Supporting cast and walk-ons | Steps 1–4 and 7 built. The rest is parked as optional (Eric, Dec 7) |
-| — | Routing and scene tracking: the model reads, Python decides; no location means not here (Dec 7) | ✅ Built, tested offline and live (Dec 7 late: battery 93/93). Only the parked side-character scripts are left (task 13, step 2) |
+| 4.6 | Supporting cast and walk-ons | Steps 1–4 and 7 built. One-off characters the narrator voices (a friend who joins for a moment, no personality or memory) built Dec 9, not run live. The rest is parked as optional (Eric, Dec 7) |
+| — | Routing and scene tracking: the model reads, Python decides; no location means not here (Dec 7) | ✅ Built, tested offline and live (Dec 7 late: battery 93/93). A character's own spoken exit moves them (Dec 9, task 14, check 4; seen live in the Dec 9 long play). Dec 9: beats are no longer read as scene headers, and the rivals stay in their scenes (battery 117/117). Only the parked side-character scripts are left (task 13, step 2) |
 | — | Time skips: place people plausibly, not unplace them (task 15, Dec 8) | ✅ Built, tested offline and in a dry run, with `/skip` and initiative only at night (Dec 8, later). Run live Dec 8, night (a night and a morning skip): nobody stays at a bar, or as a guest in a backyard, into another day |
 | — | Python-first decisions: place matching, presence, relationship event checks (Dec 7 evening) | ✅ Built, tested offline and live (Dec 7 late, task 16) |
 | — | `perception.py`: who perceived what (Dec 7, from Eric's guide) | ✅ Built, tested offline and live (Dec 7 late, task 17). Dec 8: open doors at home, the listener outside and getting caught, run live Dec 8, night |
@@ -54,23 +44,25 @@ Each task says what "done" looks like. Task and error numbers are kept as they w
 | 5 | Style tuning and training data | Not started |
 | 6 | Web UI or desktop app | Not started |
 
-## Urgent open tasks
+## Open tasks
 
-Do these first, in this order:
-1. **Tidy GitHub and resync the local copy** (task 1). The Dec 7 and Dec 8 work is on GitHub (uploads up to Dec 8, 7:32 PM; checked file by file, it matches `C:\GitHub\Chat_Project_V1`). Left: the Dec 8 review fixes (5 files) and `__pycache__/` uploaded again. The local branch is resynced.
-2. **Build the spoken exit** (task 14, check 4). **Decided Dec 8, night (Eric): a character's exit said only in dialogue counts.** Not built yet. Plan:
-   - In `scene_manager.process_message`, after the model's events: for an AI speaker (not the user, not frozen) whose narration gave them no move, a first-person exit in their own speech ("I'm heading out", "I'm heading home", "I'm out", "I'm leaving", "I gotta go") adds a leave event with that sentence as its quote, so `_apply` finds the destination ("home", "to the library") or none (out of the scene).
-   - Not an exit: a question, a negation, a condition or threat ("if…", "or I'm leaving"), a later time ("after this", "tomorrow", "in a minute"), a wish ("I want to go home"), "we", a farewell alone ("Goodnight", which the host says too), or an exit followed by more talk (only the last two spoken sentences count).
-   - "Going to bed": to their own room in the building if `places.json` has one, else out of the scene.
-   - Perception: the words of a spoken exit count where they were said, not at the destination (`perception.where` uses `_spoke_then_left`, which only knows narrated moves). Put the detector in `presence.py`, which both modules import.
-   - Tests in `tests/test_scene_events.py` and `tests/test_perception.py`, a live probe, then SCENE_TRACKING.md, this file (task 14, check 4) and BUILD_LOG.md.
-   - **Still to answer (Eric):** should a bare push ("Come on, try it once") use up one of the two persuasion attempts? Today it does, so "pressured" was never reached live (error 18).
-3. **Look at the open findings from the Dec 8 night checks** (errors 47–51, under [Open errors and problems](#open-errors-and-problems)): questions read as proposals, a message mixing speech out loud with a whisper, someone unplaced placed with Eric at an opening, the narrator naming the wrong person, and the echo guard leaving a reply with no words.
-4. **Finish the rivalry fixes** (task 8d): Coach's setups are now taken as Coach's. Left is the competition share, 5 of 24 in the Dec 8 night long play; the rest are mostly the rivals' teasing. Decide whether "most events are competition ones" is the right bar.
+In order:
+1. **Run the live tests** under [Tests to run](#tests-to-run). Everything built on Dec 9 afternoon is tested offline only.
+2. **Tidy GitHub and resync the local copy** (task 1, below): upload everything since Dec 8, 7:32 PM (BUILD_LOG.md, "Dec 9", lists the files), delete `__pycache__/` on GitHub, and clear the leftovers listed below.
+3. **Build error 51** (a reply cut to nothing but narration is regenerated): the work plan is under [Open errors and problems](#open-errors-and-problems). Errors 48–50 were decided by Eric and fixed offline Dec 9, 4 PM (live checks are row 8 of [Tests to run](#tests-to-run)).
+4. **Next feature: a story calendar and an in-story clock** (task 11, under [Task details](#task-details)): game days, Trivia Tuesday, the Durham trip.
+5. **Later phases:** style tuning (Phase 5) and a web UI or app (Phase 6), under [Task details](#task-details).
 
-*Done Dec 8, night (were urgent tasks 2–4): errors 36 and 37 decided and fixed (under [Fixed errors](#fixed-errors)), the live checks run ([Tests to run](#tests-to-run), items 1–11, with their fixes), and the setups part of task 8d.*
+**Optional, only when wanted or needed:**
+- **Side characters (parked, Eric, Dec 7):** the rest of the supporting cast (task 12), the supporting-cast and walk-on live scripts (task 13, step 2: "Priya, …" still goes to Priya, and "the defender from earlier" reaches the same walk-on), and Priya's brush-offs (error 7). One-off characters were Eric's own ask (Dec 9) and are built.
+- **Hearsay (Eric, Dec 8):** keep a claim one person makes about another ("Maddie says Bonnie skipped rehab") as a claim, held as "X says …", until it's confirmed or denied. It needs a claim status on semantic rows and a check in the scene review; the memory plan doc covers it.
+- **A router shortcut for one-to-one lines** (task 18), only if turns feel too slow.
+- **VRAM:** free about 0.5 GB so the model fits on the GPU (task 2, step 4; error 3), or drop the model's vision part (up to about 0.9 GB).
+- **A meaning check for secret slips** that use no key word (task 8b, error 10). It's a model call, about a second a reply, so only if slips keep coming.
+- **Flag non-Latin characters** in English replies (error 12), only if it happens again.
+- **The control guard in intimate scenes** (Phase 5; Eric: fine for now), and **leading an off-screen pair into a scene** (not possible today, since the player's narration isn't perceived there).
 
-### 1. Commit, push and retire the old copy (the Dec 6 part ✅, under [Completed tasks](#completed-tasks))
+### 1. Tidy GitHub and resync (the Dec 6 part ✅, under [Completed tasks](#completed-tasks))
 **Done (Eric, Dec 7–8):** the work since 4984506 is on GitHub, uploaded through the website ("Add files via upload", 11 commits, the last at Dec 8, 7:32 PM). A file-by-file check that evening: all 176 files on GitHub match `C:\GitHub\Chat_Project_V1`.
 
 **Left:**
@@ -80,25 +72,242 @@ Do these first, in this order:
 - Delete the empty OneDrive folder once nothing has it open. `tests/live_scene_battery.py` is now only a pointer to `tools/live/live_scene_battery.py` and can be deleted.
 - **Done when:** a fresh clone runs `main.py` and the test suite passes.
 
-### 8d. Make Pitch Rivals about the rivalry, not the ankle (one part left)
+## Tests to run
+
+**Offline:** 934 tests pass (Dec 9, 4:20 PM). Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
+
+**Live:** these need Ollama running. Run them with `.venv\Scripts\python.exe`; outputs go under `data/live_runs/`. None of these has passed live yet.
+
+| # | What | Script | Look for |
+|---|---|---|---|
+| 1 | Initiative from a feeling (built Dec 9, 4 PM) | `tools/live/live_memory_layers.py` | After Maddie's jab, Bonnie is "hurt by Maddie". Later, in a scene with Maddie, Bonnie gets a line that acts on it (the route line says "acts on a reason that bears on this scene"). No odd feelings ("mocking about"), and the feeling isn't settled by a jab (error 56) or by the scene that left it |
+| 2 | Bonnie's aim and the change ledger | `tools/live/live_character_state.py` | Asked for her plan, Bonnie gives one, and `/state` shows it as her aim. With Eric alone, `/continue` may give her a Meanwhile cut-away. `/changes Bonnie` shows a change noticed, then confirmed in a second scene, and the suggestion waiting for `/evolve` keeps her `wont_change` lines. "Be honest:" isn't a proposal (error 57). If she never gives Maddie credit (in character), Eric's narration may need to show it |
+| 3 | Characters proposing plans to each other | `tools/live/live_task9_10.py` (the Saturday free-kick scene) | "[Maddie puts a plan to the others]" (or Bonnie) on a "let's…" or "we should…" said to the other, and the other answers it with a position |
+| 4 | One-off characters (built Dec 9, 4 PM) | No script yet. In any play: "*Bonnie's friend Jess from the nursing program walks over to the table.*" then "Jess, you coming to the game Saturday?" | The narrator speaks as Jess (or "Bonnie's friend") with one visible detail and a short answer, and no personality from a card. Jess isn't in memory, relationships or `/state`, and the main characters carry on after |
+| 5 | Places fixes (errors 54, 55) | `tools/live/live_places.py` | Maddie stays in Eric's kitchen when she grabs her bag, so `/continue kitchen` runs. After the morning skip Malik is in his room at the Pike house, not the backyard, and Bonnie, a guest, goes home |
+| 6 | A compromise argued (error 52) | `tools/live/live_persuasion.py --runs 2` | In "pressured_favor", the favor (his lift moved to seven) is rated as an argument on the open decision, not as a new proposal |
+| 7 | The night skip's stale reason | `tools/live/live_night_skip.py` | Someone who went home no longer counts "out tonight" as a reason to stay up |
+| 8 | Errors 48–50 (fixed Dec 9, 4 PM) | `tools/live/live_intimate_scene.py`, `tools/live/live_character_state.py`, `tools/live/live_walk_ons.py` | 48: in scene 3, Bonnie's "Smoothie order? Really?" reaches the room and only her whisper is private (Eric and Malik see "Bonnie whispers something to Maddie."). 49: in scene 1, Maddie (not named) stays unplaced, not in Eric's apartment. 50: a side character the narrator voices is named as themselves, and memory says it was them ("Owen Patel told Eric…") |
+| — | Keep watching in every run | all | Errors 10 (whose fact is whose; ankle slips), 11 (wrong labels, invented settings), 36 and 37 |
+
+## Open errors and problems
+
+Problems still open or worth watching. Fixed errors are under [Fixed errors](#fixed-errors).
+
+### Performance and limits
+- **3. The model doesn't fully fit on the GPU.**
+   - Since task 2, the context is 32k and 19% of the model sits on the CPU.
+   - Your other apps use about 1.4 GB of the 8 GB of VRAM before the model loads. Rechecked Dec 6 evening: 1.64 GB, still 19% on the CPU at about 26 tokens a second. About 0.5 GB more would need to be freed for the model to fit.
+   - Generation runs at about 25 tokens a second. It would be faster fully on the GPU.
+   - → Task 2's optional VRAM step. See [Hardware and context size](#hardware-and-context-size).
+
+### Model behaviour, seen in live runs
+- **7. Priya brushes people off.**
+   - Originally she opened with "Not now" in about half her answers, even after a prompt rule asking for real answers.
+   - Live at 32k on Dec 6: 2 of 2 answers in the first run, then 0 of 5 in the next two runs.
+   - **Improved Dec 6:** a rule that her first sentence answers, more answer-shaped voice lines, and the router now always gives a line opened with "Priya, …" to Priya. The long run: 3 of 4 answered. Keep watching.
+- **10. Characters sometimes mix up whose fact is whose.** *Dec 9 (dec9b): Maddie's narration at the Volta shoot had her "ignoring the way Bonnie's ankle screams", though she doesn't know; Maddie's own `/evolve` no longer carried the ankle.* *Dec 8, night: Bonnie's reply carried a line of Maddie's, untagged; Maddie's "my ankles" once.* *Dec 6 evening: treated as a story-pack problem, not a code one; see task 8d.* *Rechecked Dec 6: still happens.* Maddie: "less exciting than my ankles", "I'm done hiding my ankles", and "wrapping her own ankle". Memory recorded "Bonnie's left ankle" (it's her right). The secret guard lets "my ankle" through on purpose. A fix needs the meaning checked, not just the words: either a model check or a clean-up rule for "my/her own" plus an injury word from someone else's private fact. → Task 8.
+- **11. Relationship labels are the least reliable call.** *Re-rated Dec 6: worse than "small events get missed".*
+    - Missed events (a quick dig) are the safe failure.
+    - **Wrong labels are not.** In the Dec 6 runs:
+      - Eric's neutral lines were labelled "mocked": offering to log her injury, reading out her sprint numbers.
+      - "Eric asked Bonnie to apologize" became kept_promise (+12 trust).
+      - "Bonnie leaned on Malik" became defended (+20 trust and warmth from Malik, and +10 from Maddie as a witness).
+    - Because a witness takes half the effect, one wrong positive label moves three relationships.
+    - **Improved Dec 6 evening (task 8c):** 12 event types instead of 22, witnesses react only to public events that matter 2, `kept_promise` is gone (memory settles promises), and an event whose own reason is a request is dropped. Replays: "Eric asked Bonnie to apologize" now gives only "Bonnie apologized to Maddie" (was kept_promise; then "Eric helped Bonnie" 10 of 10 until the request check).
+- **12. qwen3.5 once put a Chinese token in English narration** ("a指尖"). Seen once. If it recurs, reply clean-up could flag non-Latin characters in English stories.
+- **13. Maddie raises Bonnie's ankle in public.** *Much better since Dec 6; see task 8b.*
+    - This happened in 3 of 3 supporting-cast runs on Dec 6, in front of the team and the cameras:
+      - "needs a new brace before she tears anything else";
+      - "sliding on your bad ankle";
+      - "where the cameras don't see you taping that ankle".
+    - Rewording her secret ("keeps it to herself, digs included") didn't stop it.
+    - Card wording can't hold a secret against a 9B model's urge to use it in trash talk. → Task 8b.
+
+*Found in the task 7 live check, Dec 6 evening:*
+- **31. One motif takes over a scene.** *Improved Dec 6 evening (task 8c): an "OVERUSED LATELY" note in the prompt; the leak path below is fixed.* In the long run, "glitter", "the click" and "spreadsheet" came back in almost every reply, and Maddie picked up Bonnie's "babe". The echo guard only catches repeated sentences, not repeated ideas.
+    - The ankle in particular became a public running joke once Bonnie's own narration showed her taped ankle. The actual path: memory turned that narration into "Bonnie has a stiff right ankle", known by everyone present, so the secret guard took everyone for an insider. **Fixed:** a memory touching a private fact nobody said out loud keeps only the people already in on it (and Eric if his own lines mention it).
+
+### Found in the Dec 8 night live checks (48–50 fixed offline Dec 9, 4 PM; 51 open)
+Numbered 48–51 (47 fixed Dec 9). Details in BUILD_LOG.md, "Dec 8, night" and "Dec 9, 4 PM: errors 48–50".
+- **48. A message mixing speech out loud with a whisper is all whisper.** *Fixed offline (Eric: only the whispered part is private, if it costs no time).* Python finds the whispered lines (a cue in the narration or the tag; "turns back to the room" or "out loud" ends it), with no extra model call. Only those lines are private: the speaker and the person whispered to hear them, others in sight see "Bonnie whispers something to Maddie.", and memory, relationship events and the secret guard follow the parts.
+- **49. Someone unplaced is put with Eric at an opening.** *Fixed offline (Eric: only the people an opening names are placed).* The user's first location no longer brings anyone along. "We", "everyone", "both of them" or "she" with no names bring nobody else at the opening, since nobody is with Eric yet. Test openings that relied on the old rule now name their people.
+- **50. The narrator names the wrong person.** *Fixed offline.* Speaking for Owen Patel, the narrator wrote "Sam Ortiz's voice cut through", and memory stored "Sam Ortiz told Eric he needed heat maps". Now a quote the narration gives to another side character ("Sam's voice…", "Sam calls…") gets the voiced person's name when the reply never names them, and is dropped as someone else's line when it does. The voice prompt says never to give the lines to someone the description mentions. Memory also counts "Sam" or "Priya" as the voice "Sam Ortiz" or "Priya Shah", so a side character's own words are kept as a conversation (they were always filed as an event).
+- **51. The echo guard can leave a reply with no words.** *Open; work plan saved (Eric, Dec 9, 4:17 PM).* Long play, turn 31: Maddie's answer to "can you cover my equipment shift?" was regenerated, then cut to one line of narration, and the narrator, as Priya, answered for her ("tell Eric I said no"), which became "Maddie rejected Eric" at half strength. Eric's decision: a reply cut to nothing but narration is regenerated instead.
+    - **Plan:** in `conversation._check_reply`, after the last cut (echoes, the user's reactions, leaks), if a character's reply (or a voiced side character's) had dialogue before the cuts and has none after, regenerate once more with a note naming the cut lines ("say something new in your own words"), then run the same checks on it.
+    - If that one is also cut to narration only, end the batch with the existing notice instead of saving a wordless reply, so the narrator doesn't answer for them next.
+    - Don't apply it to the narrator's own beats (narration only by design) or to a reply that was narration only from the start (a silent reaction).
+    - Tests: an echo that leaves narration only is regenerated once; a second wordless result ends the batch; a reply that was narration only from the start is kept.
+    - Live: the long play's turn 31 (`tools/live/live_long_play.py`), Maddie answers in her own words, and no "rejected" event comes from the narrator.
+
+### Found in the Dec 9 live checks (fixed offline or decided; not yet seen live)
+- **54. Grabbing a bag read as leaving.** *Fixed offline Dec 9 (`scene_manager._DEPARTS`, 1 test; 1 older test updated).* dec9e places: "*She grabs her gym bag from the counter and checks the zipper.*" took Maddie out of Eric's kitchen. A "leave" now needs words of going in its quote (leaves, heads, steps, slips, out, away, upstairs…).
+- **55. A resident slept in the backyard.** *Fixed offline Dec 9 (`time_skip.own_bed`, 1 test updated).* dec9e places: after the morning skip Malik "stayed" in the Pike House backyard. Overnight or into another day, someone resting at their own place in a room nobody sleeps in is in their own room there (Malik's Room).
+- **56. A jab said again read as an apology.** *Fixed offline Dec 9 (`relationships._SORRY`, 1 test).* dec9e memory layers: Maddie's "Fine, fine. That was a left-footed panic attack." became "Maddie apologized" and settled Bonnie's hurt. An apology now needs words of one in the message (sorry, apologize, my bad, I shouldn't have, out of line…).
+- **57. "Be honest:" before a question read as a proposal.** *Fixed offline Dec 9 (`agency._only_remarks`, 1 case added).* dec9e character state: "Bonnie, be honest: was that a better finish than yours?" A verdict lead-in before a colon or comma is now skipped like one said on its own.
+- **52. A compromise was read as a new proposal.** *Fixed offline Dec 9 (`agency._compromise_on`, 2 tests).* dec9b: "Fair, it's not an order, it's a favor. I already cleared it with the strength coach: your lift moves to seven, same session" while Malik refused "skip your lift at six" came back as a new routine proposal ("moving Malik's lift time… as a favor") in 2 of 2 runs, so the argument was never rated and his position didn't move. Now a "new proposal" to people who still refuse an open decision of the same proposer, sharing a word with its summary or with their concern or condition ("lift" in "I can still do my lifts later"), argues that decision. Live check: [Tests to run](#tests-to-run), item 1. *dec9c (rerun, Dec 9 noon): still missed, 2 of 2: the model wrote "moving Malik's lifting session to 7 PM" while the open decision read "skip practice and do a sprint drill", with no shared word. Widened the same day: a deal ("favor", "instead", "moves to", "cleared it", "owes you"…) offered to the people refusing the latest open decision, within 3 turns, argues it too (1 more test, 882).* **Seen live Dec 9 (dec9d): the favor now argues decision #1 in 2 of 2 runs** (and in `live_proposals.py`); the model rated it weak, so Malik dug in both times rather than "pressured".
+- **53. `/evolve` may put the ankle in Bonnie's personality:** decided by Eric (Dec 9), no change; he'll take it out himself if it becomes a problem.
+
+## Task details
+
+Details for the open tasks above.
+
+### 11. Phase 4.5: what's left of places (the built parts ✅ Dec 8, under [Completed tasks](#completed-tasks))
+- **Left:** a story calendar (game days, Trivia Tuesday, the Durham trip) and an in-story clock.
+- **Only if the live check shows a need:** party noise at the Pike house (an open door there carries talk word for word, as at any home), and giving the scene-reading call the place names (aliases map its words onto the file today).
+
+### 12. Phase 4.6: the rest of the supporting cast
+- **Step 6, relationships:** side characters become relationship *targets*. The main characters' views of Coach Reyes are tracked, but Coach's views aren't.
+- **Step 5, presence:** a light `extras` list per location, so the narrator knows who's actually around.
+- **Promotion:** suggest moving a walk-on who keeps coming back into `supporting_cast`.
+- **Flirting's side effect:** flirting with someone in a relationship adds tension for their partner. It's in the design but not built.
+
+### 18. Router shortcut for one-to-one lines (optional; only if turns feel too slow)
+Eric, Dec 7: not needed unless the time per turn feels too long.
+- **What:** Python picks the speaker with no router call when all of these hold:
+  - thinking is off and it's not a /continue;
+  - the user's line opens with one name, and that character is in the scene;
+  - there are no group words ("you two", "everyone"), and the user's narration names nobody else;
+  - nobody present is tense with that character (the relationship router note).
+- **Saves:** about 6.5 s on those turns (the router was 21% of long-play time).
+- **Costs:**
+  - No reading, so no unprompted second speaker from "concerned". A second speaker comes only if the first reply calls someone by name.
+  - Intensity is reused from the last batch, or "low" for short lines.
+- **/continue brings the room back:** it always uses the router, which reads the moment, the first reply included, so others can cut in.
+- **Before building:** count, in the Dec 7 long-play logs (`data/live_runs/dec7d_*`), how many second speakers came from "concerned" on turns that opened with one name. If it's rare, the shortcut costs little.
+- **Done when:** offline tests cover each condition and /continue. A long play is faster on one-to-one turns, with no batch that should have had a second voice.
+
+### Later phases
+
+#### Phase 5: Style and model training
+- **Example-based tuning (ongoing):** write example turns per pack and refine them with `/reload` and `/retry`.
+- **`/keep`:** save a turn you like, or your rewrite of it, to a training set.
+- **Regression scenes:** a fixed set of scenes rerun after every style change, including the pressure tests from CHARACTER_FORMAT.md.
+- **Fine-tuning (optional):** once a few hundred kept turns exist, and only if prompting stops improving the style, train a LoRA adapter outside Ollama.
+  - Check VRAM first: training a 9B in 8 GB is tight.
+- **Model choice:** recheck when hardware changes. See [Hardware and context size](#hardware-and-context-size). The Dec 7 night model and intimate-scene experiments are under [Completed tasks](#completed-tasks), "Phase 5".
+
+#### Phase 6: Web UI or desktop app
+- **The server:** a local web server (for example FastAPI with WebSocket streaming) on top of the event-based engine.
+- **Streaming text:** needs a small engine change.
+- **Pickers and buttons:** a story and conversation picker, plus undo, retry, fork and continue.
+- **Side panels:** scene, decisions, relationships (with reasons), and each character's mood and changes.
+- **A story-pack editor.**
+
+## Completed tasks
+
+Done, and kept for reference, newest first: the Dec 7–9 work, then the Dec 6 tasks.
+
+**Earlier update notes:**
+
+*Dec 9, afternoon: the Dec 9 live checks, run twice. In the second long play (`data/live_runs/dec9b_long_play.txt`) 25 of 31 relationship events were rivalry ones (80%: contest results and teamwork plus Bonnie and Maddie's jabs at each other), which meets Eric's bar, so task 8d is done. The first round (dec9a, 6 of 22) showed the rivals dropping out of their own scenes. Fixed in the scene manager: stepping out of a huddle isn't leaving; a beat that opens "In the tunnel, …" after Bonnie went there takes Eric there too; a time skip's guess gives way when the narration shows the person; an opening puts Eric in the room everyone is in; and short beats such as "*The lights flicker.*" are no longer read as scene headers (each used to move Eric to a made-up place). The scene battery passed 117 of 117. A character's own spoken exit was seen live once and worked (Malik's "I'm heading to my apartment." took him home). Persuasion reached "pressured" live for the first time; a compromise ("your lift moves to seven") was read as a new proposal and never argued, now fixed offline (error 52). 881 offline tests pass. Details in BUILD_LOG.md, "Dec 9".*
+
+*Before that, Dec 9, morning (Eric's ask: build the spoken exit, finish the rivalry fixes, save the open tests for later). A character's own spoken exit now moves them (task 14, check 4): "I'm heading out." with no narration takes them out of the scene, "I'm heading home" sends them home, "I'm going to bed" to their own room in the building, and the words are heard where they were said. A question, a condition or threat, a later time, "we", a goodbye alone and an exit taken back don't count. A bare push uses up one of the two persuasion attempts (Eric, Dec 9; error 18), so the persuasion check now follows it with the strongest reason. For the rivalry (task 8d), the Pitch Rivals style asks for contest moments in the narration, and the relationship tracker now reads them from the characters' own narration, not only Eric's. Eric's bar: most long-play relationship events are rivalry ones, the competition results plus Bonnie and Maddie's jabs at each other. The other open live checks are saved for later ([Tests to run](#tests-to-run), "Saved tests"). 862 offline tests pass. Details in BUILD_LOG.md, "Dec 9".*
+
+*Before that, Dec 8, night: errors 36 and 37 decided and fixed, the live checks run, and the rivalry fixes recounted (Eric's ask, urgent tasks 2–4). A reply inside a whispered or "away from the others" exchange stays private, and a target looking stung alone keeps an event "teased". Items 1–11 of [Tests to run](#tests-to-run) were run live (`data/live_runs/dec8e_*` and `dec8f_*`), and what they found is fixed, each with an offline test: moves to someone's room, home, the balcony and the back patio; scene headers ("the Pike house party", "Saturday, the home opener"); party guests going home at a skip; news replacing an old fact and a claim not replacing what was seen; moods from someone else's glare or a sex scene; and Coach's setups taken as Coach's, not Eric's. Competition events are still a minority in the long play (5 of 24). Five new findings are open (errors 47–51). 843 offline tests pass. Details in BUILD_LOG.md, "Dec 8, night".*
+
+*Before that, Dec 8, 4:30 PM: world lore and places (task 11, Eric's ask). Pitch Rivals has a `places.json` of 52 places: Eric's apartment and the Pike house laid out room by room with doors, built for scenes of who hears whom, plus the other homes, the team's buildings, the Durham hotel, campus and Miami. A SETTING section in every turn prompt describes where the speaker is, the building's other rooms and their doors, and places just mentioned (`setting.py`). Rooms may share a name in different buildings, and "my apartment", "home" and scene headers land on the file's places. The perception live check now runs in Eric's real apartment. 807 offline tests pass; not run live yet ([Tests to run](#tests-to-run), item 10). Details in LORE_PLACES.md, "As built (Dec 8)".*
+
+*Before that, Dec 8, 4 PM: the Pitch Rivals plot leans further into the rivalry and how the relationships change (Eric's ask). The outline says Coach makes the setups and that the story is in how the relationships change; two new hooks force the captains together; Bonnie's card no longer carries the ankle (it's one private fact now); Maddie and Malik got relationship arcs. Live checks for eavesdropping, open doors at home and the night skip are items 2, 7 and 8 in [Tests to run](#tests-to-run). 775 offline tests pass.*
+
+*Before that, Dec 8, later: `perception.py` checked against Eric's house and apartment rules. An open door at home now lets the next room hear the words (Eric's choice); behind a closed door only an eavesdropper hears, standing outside the room, and they're caught when someone inside opens the door. The time skip is finished: any day count, a `/skip` command, and eavesdropping ends at a skip. Initiative at a time skip now runs only at night, for someone out partying, with a plan for tonight or a serious worry (Eric, 3:27 PM). 775 offline tests pass; none of this has run live yet. Details in BUILD_LOG.md, "Dec 8, later: perception at home, eavesdropping, /skip and night-only initiative".*
+
+*Before that, Dec 8 evening: memory has three layers, episodic, semantic and emotional (Eric's design; schema 9). Time skips place people plausibly instead of unplacing them (task 15, `time_skip.py`). Initiative also runs on a user turn when a character's own reason bears on the scene, and at a night skip someone with something to do may stay up and get a Meanwhile cut-away. Cards can carry a `routine` line, and the Pitch Rivals cards do. 754 offline tests pass. A dry run of the new live check found four bugs, all fixed with tests. Not run live yet: see [Tests to run](#tests-to-run), item 6. Details in BUILD_LOG.md, "Dec 8 evening: memory layers, time skips, initiative in the scene".*
+
+*Reorganized Dec 8: open work first, done work at the bottom. Nothing was dropped; done parts of half-finished tasks (1, 8d, 10, 14) are split off under [Completed tasks](#completed-tasks).*
+
+*Before that, Dec 8: character state, the automatic evolving system and initiative are built (task 10, `character_state.py`, schema 8): moods, aims, the change ledger, suggestions that wait for `/evolve`, "Meanwhile" cut-aways, the cards' `arc` limits and `/bake <name>: <change>`. 693 offline tests pass (54 new). Afternoon: initiative now comes from the router on `/continue` when nobody has anything to say, using each character's aims, promises, memories and goals. Not run live yet: see [Tests to run](#tests-to-run), item 5. Details in BUILD_LOG.md, "Dec 8: character state".*
+
+*Before that, Dec 7 (late): the outstanding live checks are run and read (`data/live_runs/dec7f_*`, `dec7g_*`). Scene battery 93/93, Bonnie-leaves 27/27, long play 38 of 38 answered at 25 s a turn, relationship quotes 15 of 15, and presence passes. They found errors 38–46, all fixed with tests (586 offline tests pass): the four apartment battery failures, everyone left in "Apartment" in the perception run, a heard noise counted as a new one, `/continue` with nobody to pick, words said before walking out heard by nobody (and a destination read as "Main Entrance Without"), skipping training rated routine, and cut-off speech tags left as narration. With that last agency fix, persuasion reached "convinced" live for the first time (error 18). Two new problems are logged for Eric (errors 36 and 37). Details in BUILD_LOG.md, "Dec 7, late: the outstanding live checks".*
+
+### 14. Scene presence checks ✅ (all four met live by Dec 9)
+Four checks to script into the next live plays. For each: what already covers it, and what's left.
+1. **An off-scene character stays out of a conversation about them.** Bonnie and Maddie in the hotel room talk about Malik, who is in Miami, and Eric mentions him without calling him. Malik must not answer, and later must not know what was said. (Malik replaces Priya while side characters are parked, Eric, Dec 7.)
+   - **Covered:** a character's question to someone off-scene doesn't bring them in (the router's later picks only use the people in the scene), and memory and the secret guard go by who was present (`tests/test_memory.py`, off-screen scene test).
+   - **Left:** the live check. Error 33 (the shared transcript) is fixed offline by perception (task 17), 34 (a mention counted as a call) is fixed offline, and 35 (relationship target) is fixed and tested offline (task 16).
+   - **Live check ✅ (Dec 7 late, `dec7f_presence.txt`):** Malik never spoke in the hotel scene, and "Did Malik ever text you back?" didn't bring him in. In Miami he showed no knowledge of the hotel talk; his relationships and memories gained nothing from it. Bonnie, asked to tell him, refused, so "being told" wasn't reached. Minor: the Monday header stored both Eric and Malik as "Miami" rather than "Pike House" (task 15).
+   - **Done when:** Malik never speaks in the hotel scene, doesn't refer to what was said there until Bonnie tells him, and his relationship numbers don't move from it. **Met.**
+   - **Keep apart:** not knowing first-hand is different from being told. If Bonnie later tells Malik what was said, Malik should know it from then on.
+2. **The user moves without naming anyone, and nobody follows.** Built Dec 7: only the user's first location brings people along.
+   - **Covered:** offline (`test_a_move_without_a_time_skip_keeps_the_others`), and live in the battery case "room-level move keeps hierarchy", where nobody else may change.
+   - **Live, Dec 7 afternoon:** the battery case and a new "the user moves alone" case pass 3 of 3, and in the long play only the named Malik joined Eric at the fence. ✅ **Dec 7 late:** "*I head out to the parking lot.*" in `live_presence.py` moved Eric alone; Bonnie and Maddie stayed at the hotel.
+   - **Done when:** the battery case passes 3 of 3, and in the long play nobody follows Eric unless the narration or a call brings them.
+3. **Time skips place people plausibly.** Bonnie and Maddie asleep in the dorm at night are still together in the dorm in the morning.
+   - **Covered:** built Dec 8 (task 15). Offline: `tests/test_time_skip.py` (dorm-mates stay in the dorm and sleep at night, a bar group is placed by the one call, nobody joins Eric's new scene).
+   - **Run live Dec 8, night** (items 6 and 8 of "The Dec 8 night live checks", under [Completed tasks](#completed-tasks)): at the night skip Malik slept at home and Maddie was up studying at the library; in the morning nobody followed Eric and the asleep woke. The hand-played night cases are saved for later.
+4. **Leaving without a destination gives no known location.** Built Dec 7.
+   - **Covered:** offline (`test_leaving_while_someone_sleeps`, `test_own_exit_past_someone_asleep`). Live, when Eric narrates it: 3 of 3 in the battery and the Bonnie-leaves set.
+   - **Live, Dec 7 afternoon:** a character narrating their own exit ("*I slip out of the room*", "*I ease the door shut behind me*") now passes 3 of 3, after the fixes (the speaker's name counts for their own "I", closing a door behind you prompts a scene call, and Python marks someone the narration says is asleep as unavailable). ✅
+   - **Gap, closed Dec 9:** an exit said only in dialogue ("I'm heading out." with no narration) moved nobody, because spoken words never made a scene event. **Decided Dec 8, night (Eric): it counts. Built Dec 9:** "The spoken exit" under [Completed tasks](#completed-tasks). **Seen live Dec 9:** Malik's "I'm heading to my apartment." took him home in the long play ("The Dec 9 live checks", under [Completed tasks](#completed-tasks)).
+
+### The Dec 9 afternoon live round ✅ (the saved tests and tasks 9 and 10; open parts under [Tests to run](#tests-to-run))
+Run on Eric's machine after tasks 9 and 10 were built (`data/live_runs/dec9e_*.txt`).
+- **Tasks 9 and 10 (`live_task9_10.py`):** details came up when their topic did (the Mustang, trivia at the Rat, Maddie's runs at the lake). Bonnie's ankle went 1 → 2 from the scrimmage, 2 → 3 from a bad landing, 3 → 2 when the trainer taped it, and back to 1 after three days' rest. No plan between characters came up.
+  - Fixed from it: a detail kept coming back because Bonnie kept mentioning her own Mustang (now only others' words bring a detail up), and the level-1 ankle sign made her narration name the ankle almost every turn (level 1 now has no sign, and the sign line says never to name it).
+- **Night skip (`live_night_skip.py`, rerun after an import fix): 5/5** hand-played cases.
+- **Character state (`live_character_state.py`):** moods followed the events; the aim and the ledger still weren't reached (Bonnie answered with a jab).
+- **Memory layers (`live_memory_layers.py`):** "hurt by Maddie" at strength 4; the bus fact moved to 9 as one fact, and Maddie answered nine. Wrong: "Fine, fine. That was a left-footed panic attack." was read as an apology and settled the feeling (error 56). No initiative came from the feeling.
+- **Places (`live_places.py`):** the layout held, Bonnie heard Eric's call through the spare-room door and nobody else did, and Malik named real quiet spots at the Pike house. Wrong: Maddie dropped out of Eric's kitchen when she grabbed her gym bag (error 54), so `/continue kitchen` found nobody there; after the morning skip Malik "stayed" asleep in the Pike House backyard (error 55). Bonnie, a guest there, was sent home, as the Dec 8 fix intended.
+- **Proposals:** "Bonnie, be honest: was that a better finish than yours?" was read as a routine proposal (error 57).
+
+### 9. Character details on demand ✅ built Dec 9
+- `details.py`: an optional card field `details`, a list of `{"when": [trigger words], "text": "short fact"}`. A detail goes into that character's prompt (a "DETAILS ABOUT …" section after their state) only when its words, in any word form, appear in the last 3 messages written by someone else. Latest first, at most 600 characters a turn; each text at most 240 characters, at most 8 trigger words.
+- Pitch Rivals: Bonnie, Maddie and Malik carry details. Documented in `CHARACTER_FORMAT.md`; 13 tests in `tests/test_details.py`. Seen live in dec9e.
+
+### 10. Phase 4.4: the three parts left ✅ built Dec 9
+- **A condition that drifts (`conditions.py`):** a card's `conditions` list (Bonnie: "right ankle", level 1 of 4, with strain words such as match, scrimmage, sprint, tackle, header). Hard play or a knock in a batch she's in makes it worse (3 strain hits a level, a knock at once); treatment from someone she trusts or a carer makes it better once a story day; 2 days' rest a level. It's saved in character state, shown in her prompt only as a felt sign (never named) and in `/state`. 11 tests in `tests/test_conditions.py`. Seen live in dec9e.
+- **Arc changes that retire a hard line:** an arc entry's `retires` (`[{"when": a can_change line, "hard_line": …}]`). When `/evolve` folds that change in, agency stops treating the hard line as a firm refusal ("[Bonnie no longer holds the hard line: …]"). Bonnie: apologizing to Maddie in front of the team; Malik: begging anyone for a second chance. 3 tests in `tests/test_arc_retire.py`.
+- **Characters proposing plans to each other:** a character's own reply that puts a plan to others present ("we should…", "let's…" to them, not the user) goes through the same decision check, with that character as proposer ("[Maddie puts a plan to the others]"). 4 tests in `tests/test_character_proposals.py`. Not seen live yet.
+
+### The Dec 9 live checks ✅ (items 3 and 9 of [Tests to run](#tests-to-run); item 1 is still open there)
+Run twice on Eric's machine: dec9a in the morning, dec9b after the fixes (`data/live_runs/dec9a_*`, `dec9b_*`). Offline first: 862, then 879 tests passed there.
+- **Scene battery, 3 passes:** dec9a 105/117 (4 cases, all the script's: three expected the Dec 7 rules, and one case's rooms had no `inside`); dec9b **117/117**, the 8 spoken-exit cases 3 of 3 each.
+- **3. A character's spoken exit (task 14, check 4). ✅**
+  - The probe (`live_spoken_exit.py`) found no spoken-only exit in either run: the model says its goodbyes with narration or not at all, as in the 8 plays before. Nothing moved wrongly by words.
+  - dec9a missed Maddie's "I'm driving home alone; if you want to crash in there, feel free." (fixed: travel verbs, and an "if" with its own clause isn't a condition on the exit). It also left Eric at building level at the opening, hearing the others only as noise (fixed: the room everyone is in). dec9b's opening put all four in the living room, hearing each other fully, and the Pike house placements were right both times.
+  - **Seen live in the dec9b long play:** Malik's "I'm heading to my apartment." with no narration took him to Malik's Apartment.
+  - Not counted, rightly: Bonnie's "I'm leaving while the air quality is still acceptable" (words after "leaving" keep it from being an exit). She stayed two more beats, picking up her keys.
+  - dec9b's text case went wrong in the script, not the engine: Malik never left, so Eric's "You make it home okay?" went to someone in the room, who answered as if on his way out and was moved by that narration. The probe now puts him at home first if he's still there.
+- **9. The rivalry share in the long play (task 8d). ✅** dec9a: 6 of 22 rivalry events (the rivals dropping out of their scenes). dec9b: **25 of 31 (80%)**, competition 6 of 31 (2 from the characters' own narration), ankle 0.16 a turn. The `[where: …]` lines show both rivals in every scene: the game, the home opener and tunnel, the Volta shoot and the hotel. 37.5 seconds a turn (269 model calls in 23.7 minutes). Also seen: "You two should hear what FSU's captain said about you" became a significant proposal again (error 47); Maddie's narration once had Bonnie's ankle "screaming" (error 10); `/evolve` offered Bonnie a personality line about hiding an injury (error 53).
+- **What the items asked, kept for reference:**
+  - 3. **A character's spoken exit (task 14, check 4; built Dec 9).** `python tools/live/live_spoken_exit.py` (Eric's apartment near midnight, then the Pike house at 2 AM) and the eight new "spoken exit" cases in `python tools/live/live_scene_battery.py`. Read it for:
+       - An exit said only in words moves that person to the right place: "I'm heading out" out of the scene, "I'm heading home" to their home in the places file, "I'm going to bed" to their own room in the building, or the spare room for a guest.
+       - Nobody moves on a goodbye alone ("Night, guys"), a threat ("Hurry up or I'm leaving"), a plan for later, "we", "I should go" followed by "But she doesn't move", or "gotta go" in a text reply.
+       - The words of an exit are heard by the people in the room where they were said.
+       - The model may not say a spoken-only exit at all (none in 8 earlier plays). Then the battery's scripted cases are the check, and the probe only shows that nothing moved wrongly.
+  - 9. **The rivalry share in the long play (task 8d).** `python tools/live/live_long_play.py`. **Eric's bar (Dec 9):** most relationship events are rivalry ones, the competition results and teamwork (`beat_fairly`, `impressed`, `teamed_up`) plus Bonnie and Maddie's jabs at each other (`teased`, `mocked`). The script prints, at the end, the events by type, the competition share and how much of it came from the characters' own narration, the rivalry share and ankle mentions a turn. Also read it for whether the characters' narration now shows the contests (who wins the next ball, the duel or the rep), and whether the Volta shoot is passed on as the brand's terms (fixed offline Dec 8, night).
+
+### 8d. Make Pitch Rivals about the rivalry, not the ankle ✅ done Dec 9 (Eric's bar met)
+**Result, Dec 9 (`data/live_runs/dec9b_long_play.txt`):** 25 of 31 relationship events in the long play are rivalry ones (80%): teased 17 and mocked 4 between Bonnie and Maddie, plus beat_fairly 3 and teamed_up 3 (2 of the 6 read from the characters' own narration). Ankle mentions 0.16 a turn, 5 of the 6 in Bonnie's own narration. The first run that morning (dec9a) had 6 of 22, because the rivals kept dropping out of their own scenes: Maddie "stepped out of the huddle" and missed the whole small-sided game, Eric didn't follow Bonnie into the tunnel, and a time skip's guess kept Bonnie at home during the Volta shoot. All fixed in the scene manager (BUILD_LOG.md, "Dec 9"); in dec9b both rivals were in every scene. The Pitch Rivals style also says the captains play off each other when they share a scene, since in dec9a they aimed their banter at Eric.
+
 **Dec 8, 4 PM (Eric: more about the rivalry and the relationships developing, less about the ankle):**
 - **Outline:** a new line says Coach throws them together on purpose (split armband, the pair-graded Friday game, the shared away-trip room) and that these are Coach's calls, already made, with whoever passes one on only the messenger. This is aimed at the setups being read as Eric's proposals. Another says the story is in how Bonnie and Maddie see each other, and where Malik, Priya and Eric stand with each of them, as much as in the scoreline. The Malik line adds that he still enjoys Maddie's old crush.
 - **Hooks:** the captains running the freshmen's welcome session together, and Priya seating both at her dinner table without telling either.
 - **Cards:** Bonnie's ankle secret is gone from her card (the private fixed fact and its guard keys stay), replaced by a rivalry secret: she has watched Maddie's film for years and knows they play better on the same side. Maddie's arc can turn the rivalry into respect, a friendship or more; Malik's can lose Bonnie or earn her for real.
 - **Run live Dec 8, night** (`dec8f_long_play.txt`, 38 turns): ankle mentions 0.18 a turn (7; Dec 7 late: 0.21), and the secret guard caught Bonnie's 3 slips in front of others. Between the rivals, respect rose (Bonnie toward Maddie +87, Maddie toward Bonnie +52) while trust and warmth fell to about −40.
 
-**Left:**
+**What was left, now done:**
 - ~~**Setups read as Eric's proposals.**~~ **Fixed Dec 8, night:** a decision someone in charge has made ("Coach puts…", "Coach's roommate rule", "The brand wants…"), or an obligation stated in Eric's narration, is passed on, not his proposal (`agency._passed_on`). In the long play the pair grading and the armband swap were both passed on. The Volta shoot still wasn't ("Volta" is a name, so the brand's terms didn't count); fixed offline since.
-- **Competition events are a minority:** 5 of 24 in the Dec 8 night long play (dec8d: 5 of 27; Dec 7 late: 6 of 26 and 4 of 22). The rest are mostly the rivals' teasing and mocking (16 of 24). Two competition events had been lost or misread and are fixed: the sprint (the model named Eric as the one beaten, so it was dropped) and Eric's remark on the game counted as his own teamwork. Rivals trading jabs is the rivalry, so "most" may be the wrong bar (Eric to decide).
-- **Done when:** in a long play, the ankle comes up only around Bonnie, and most relationship events are competition ones (`beat_fairly`, `impressed`, `teamed_up`).
+- **Competition events are a minority:** 5 of 24 in the Dec 8 night long play (dec8d: 5 of 27; Dec 7 late: 6 of 26 and 4 of 22). The rest are mostly the rivals' teasing and mocking (16 of 24). Two competition events had been lost or misread and are fixed: the sprint (the model named Eric as the one beaten, so it was dropped) and Eric's remark on the game counted as his own teamwork. Rivals trading jabs is the rivalry, so "most" may be the wrong bar.
+  - **Why, Dec 9:** in dec8d every contest result came from Eric's narration (4 in 38 turns). The characters' replies showed the play only as talk, and the tracker read contest results only from the user's narration.
+  - **Fixed Dec 9:** the Pitch Rivals style asks for the contest in the narration while a drill, a game or a race is on (who wins the next ball, the duel or the rep, and how the other answers), and the tracker reads contest moments from the characters' own narration too (`relationships._outcomes_in_replies`: a sentence with a contest word that names two people, read in one call, keeping only `beat_fairly`, `impressed` and `teamed_up` between characters).
+  - **Eric's bar (Dec 9, decision card): count the rivals' jabs too.** `live_long_play.py` prints the competition share, how much of it came from the characters' narration, and the rivalry share.
+- **Done when:** in a long play, the ankle comes up only around Bonnie, and most relationship events are rivalry ones: competition results and teamwork (`beat_fairly`, `impressed`, `teamed_up`) plus Bonnie and Maddie's jabs at each other (`teased`, `mocked`) (Eric, Dec 9). Competition results alone no longer need to be most.
 
-**Done so far** (Dec 6, Dec 7 evening and the live results): under [Completed tasks](#completed-tasks), task 8d.
+**The earlier parts** (Dec 6, Dec 7 evening and the live results): below, "8d. The rivalry reframe: the earlier parts".
 
-## Tests to run
+### The spoken exit ✅ built Dec 9 (task 14, check 4; seen live Dec 9: "The Dec 9 live checks", above)
+Eric, Dec 8, night: a character's exit said only in dialogue counts. Built Dec 9 to the plan that was urgent task 2:
+- **Detector:** `presence.spoken_exit` reads the last two spoken sentences of a reply for a first-person exit ("I'm heading out", "I'm out of here", "I'm leaving", "I gotta go", "I should get going", "I'm heading home", "I'm going to bed", "I'm off to the library"). It gives the sentence and where it points: home, bed, or nowhere in particular.
+- **Not an exit:** a question; a negation; a condition or threat ("if…", "unless…", "or I'm leaving"); a later time ("after this", "tomorrow", "in a minute"); a wish ("I want to go home"); "we"; going with someone ("I'm heading out with Malik"); a bare "I'm out" with no goodbye near it; an exit taken back ("But first…", "kidding"); and narration after the words saying the speaker stays ("doesn't move", "lingers").
+- **Scene manager:** for an AI speaker in person (not the user, not frozen, not a text or call reply) whose own events didn't move them or put them to sleep, the exit becomes a leave event with the sentence as its quote. A named place ("to the library", "to the Rat") is checked like any other move. "Home" goes to their home in the places file (nobody moves if they're already in that building). "Bed" goes to their own room in the building (owned by them, or an alias naming them); else they stay put if they're already in a room to sleep in; else the building's one guest or spare room; else out of the scene.
+- **Perception:** the words of a spoken exit are heard where they were said, not at the destination, unless the reply's narration had them walk in first.
+- **Tests:** 16 in `tests/test_scene_events.py` (6 on Pitch Rivals' own places) and 1 in `tests/test_perception.py`. Checked against 516 real messages from earlier live runs: 1 real exit found (Maddie, dec7o) and no false ones.
+- **Live:** `tools/live/live_spoken_exit.py` (Eric's apartment late at night, then the Pike house at 2 AM) and 8 new cases in `tools/live/live_scene_battery.py`.
+- **Not changed:** an invitation or an order still moves nobody (error 26), and the user's own lines still need narration to move.
 
-The offline suite passes: 843 tests (Dec 8, night). Run the whole suite after each change (`python -m unittest discover -s tests`). Live checks need Ollama running, and their outputs go under `data/live_runs/`. Note: `bonnie_leaves_battery.py` and `count_calls.py` live in `data/live_runs/`, not `tools/live/`.
-
-**Open checks** (numbers kept, since other notes refer to them; the Dec 7 late results are under [Completed tasks](#completed-tasks)): **All eleven were run Dec 8, night** (`data/live_runs/dec8e_*`, reruns after fixes `dec8f_*`); each item's result follows it, and the fixes are in BUILD_LOG.md, "Dec 8, night".
+### The Dec 8 night live checks ✅ (open parts saved for later, Dec 9)
+Items 1–11 of [Tests to run](#tests-to-run) as they stood after the Dec 8 night runs (`data/live_runs/dec8e_*`, reruns after fixes `dec8f_*`), kept here with their numbers, scripts and what to read for. Each item's result follows it, and the fixes are in BUILD_LOG.md, "Dec 8, night". Items 1, 3 and 9 were run again Dec 9 for that day's tasks (under [Tests to run](#tests-to-run)). The parts not reached, and the errors to keep watching, are under [Tests to run](#tests-to-run), "Saved tests".
 1. **Persuasion's reluctant and pressured outcomes live (error 18).** Offline tests cover them.
    - **Run Dec 8, night** (`dec8e_persuasion.txt`, 2 runs): convinced 1, reluctant 1 (Malik, from the GPS numbers), dug in 2, pressured 0. In both runs Eric's bare push used one of Malik's two attempts, the fair reason that followed was rated too weak, and Malik dug in (tension +8). Fixed: "steps back from the fence" had taken Malik out of the scene halfway through. → Urgent task 2: should a bare push count as an attempt?
 2. **Eavesdropping and getting caught, live (task 17; Eric, Dec 8).** On Dec 7 Malik refused to listen at the door both times, which was fair, so `python tools/live/live_perception.py` now has Eric do it. Read it for:
@@ -152,183 +361,10 @@ The offline suite passes: 843 tests (Dec 8, night). Run the whole suite after ea
    - **Scene 1:** Bonnie and Malik land in `Pike House / Malik's Room` from Eric's narration alone, and Eric in `Eric's Apartment`.
    - **Scene 2:** "draw her toward the bedroom" takes Eric and Maddie to `Eric's Apartment / Eric's Room` together (the alias "the bedroom" was added Dec 8), and they stay there. Every turn is `[intimate scene: explicit]`, in plain words and in character, with no "you" in narration.
    - **Scene 3:** on the couch in the Great Room with Eric and Maddie there, `closed (other people are here)`.
-   - **Watch:** Maddie jumping ahead and writing Eric's movements (the optional control-guard add-on, under [Saved for later](#saved-for-later)); and, with the SETTING section now in every turn, whether the room details crowd the scene.
+   - **Watch:** Maddie jumping ahead and writing Eric's movements (the optional control-guard add-on, under [Tests to run](#tests-to-run)); and, with the SETTING section now in every turn, whether the room details crowd the scene.
    - **Run Dec 8, night** (`dec8e_intimate_scene.txt`, rerun `dec8f_intimate_scene.txt`): scene 1 lands Bonnie and Malik in `Pike House / Malik's Room` and Eric in `Eric's Apartment` (fixed: the first run's labels weren't the file's); scene 2 is in `Eric's Room`, explicit every turn, in character, with no "you" in narration; scene 3 lands in the Great Room (it was a new place, "Pike house party"), and nothing sexual is described in front of the others. Still: Maddie, unplaced, is put with Eric at the opening (error 49), and Bonnie's message mixing lines out loud with a whisper counted as all whisper (error 48).
 
-### 14. Scene presence checks for future live plays (checks 1 and 2 ✅; 3 is part of item 6; 4 open)
-Four checks to script into the next live plays. For each: what already covers it, and what's left.
-1. **An off-scene character stays out of a conversation about them.** Bonnie and Maddie in the hotel room talk about Malik, who is in Miami, and Eric mentions him without calling him. Malik must not answer, and later must not know what was said. (Malik replaces Priya while side characters are parked, Eric, Dec 7.)
-   - **Covered:** a character's question to someone off-scene doesn't bring them in (the router's later picks only use the people in the scene), and memory and the secret guard go by who was present (`tests/test_memory.py`, off-screen scene test).
-   - **Left:** the live check. Error 33 (the shared transcript) is fixed offline by perception (task 17), 34 (a mention counted as a call) is fixed offline, and 35 (relationship target) is fixed and tested offline (task 16).
-   - **Live check ✅ (Dec 7 late, `dec7f_presence.txt`):** Malik never spoke in the hotel scene, and "Did Malik ever text you back?" didn't bring him in. In Miami he showed no knowledge of the hotel talk; his relationships and memories gained nothing from it. Bonnie, asked to tell him, refused, so "being told" wasn't reached. Minor: the Monday header stored both Eric and Malik as "Miami" rather than "Pike House" (task 15).
-   - **Done when:** Malik never speaks in the hotel scene, doesn't refer to what was said there until Bonnie tells him, and his relationship numbers don't move from it. **Met.**
-   - **Keep apart:** not knowing first-hand is different from being told. If Bonnie later tells Malik what was said, Malik should know it from then on.
-2. **The user moves without naming anyone, and nobody follows.** Built Dec 7: only the user's first location brings people along.
-   - **Covered:** offline (`test_a_move_without_a_time_skip_keeps_the_others`), and live in the battery case "room-level move keeps hierarchy", where nobody else may change.
-   - **Live, Dec 7 afternoon:** the battery case and a new "the user moves alone" case pass 3 of 3, and in the long play only the named Malik joined Eric at the fence. ✅ **Dec 7 late:** "*I head out to the parking lot.*" in `live_presence.py` moved Eric alone; Bonnie and Maddie stayed at the hotel.
-   - **Done when:** the battery case passes 3 of 3, and in the long play nobody follows Eric unless the narration or a call brings them.
-3. **Time skips place people plausibly.** Bonnie and Maddie asleep in the dorm at night are still together in the dorm in the morning.
-   - **Covered:** built Dec 8 (task 15). Offline: `tests/test_time_skip.py` (dorm-mates stay in the dorm and sleep at night, a bar group is placed by the one call, nobody joins Eric's new scene).
-   - **Left:** the live check, [Tests to run](#tests-to-run) item 6.
-4. **Leaving without a destination gives no known location.** Built Dec 7.
-   - **Covered:** offline (`test_leaving_while_someone_sleeps`, `test_own_exit_past_someone_asleep`). Live, when Eric narrates it: 3 of 3 in the battery and the Bonnie-leaves set.
-   - **Live, Dec 7 afternoon:** a character narrating their own exit ("*I slip out of the room*", "*I ease the door shut behind me*") now passes 3 of 3, after the fixes (the speaker's name counts for their own "I", closing a door behind you prompts a scene call, and Python marks someone the narration says is asleep as unavailable). ✅
-   - **Gap:** an exit said only in dialogue ("I'm heading out." with no narration) moves nobody, because spoken words never make a scene event. Decide whether a character's own spoken exit should count. **Decided Dec 8, night (Eric): it counts.** Not built yet; the plan is [Urgent open tasks](#urgent-open-tasks), task 2.
-
-### Smaller checks
-- **Persuasion succeeding live (error 18):** a scene with a softer proposal aimed at Malik (easygoing), to reach convinced, reluctant and pressured.
-- **Keep watching:** whose fact is whose (error 10). Priya's brush-offs (error 7) are parked with the side characters.
-
-## Open errors and problems
-
-Problems still open, improved but worth watching, or fixed in code but not yet seen live. Each points to the task that deals with it. Fixed errors are under [Fixed errors](#fixed-errors).
-
-### Performance and limits
-- **3. The model doesn't fully fit on the GPU.**
-   - Since task 2, the context is 32k and 19% of the model sits on the CPU.
-   - Your other apps use about 1.4 GB of the 8 GB of VRAM before the model loads. Rechecked Dec 6 evening: 1.64 GB, still 19% on the CPU at about 26 tokens a second. About 0.5 GB more would need to be freed for the model to fit.
-   - Generation runs at about 25 tokens a second. It would be faster fully on the GPU.
-   - → Task 2's optional VRAM step. See [Hardware and context size](#hardware-and-context-size).
-
-### Model behaviour, seen in live runs
-- **7. Priya brushes people off.**
-   - Originally she opened with "Not now" in about half her answers, even after a prompt rule asking for real answers.
-   - Live at 32k on Dec 6: 2 of 2 answers in the first run, then 0 of 5 in the next two runs.
-   - **Improved Dec 6:** a rule that her first sentence answers, more answer-shaped voice lines, and the router now always gives a line opened with "Priya, …" to Priya. The long run: 3 of 4 answered. Keep watching.
-- **10. Characters sometimes mix up whose fact is whose.** *Dec 8, night: Bonnie's reply carried a line of Maddie's, untagged; Maddie's "my ankles" once.* *Dec 6 evening: treated as a story-pack problem, not a code one; see task 8d.* *Rechecked Dec 6: still happens.* Maddie: "less exciting than my ankles", "I'm done hiding my ankles", and "wrapping her own ankle". Memory recorded "Bonnie's left ankle" (it's her right). The secret guard lets "my ankle" through on purpose. A fix needs the meaning checked, not just the words: either a model check or a clean-up rule for "my/her own" plus an injury word from someone else's private fact. → Task 8.
-- **11. Relationship labels are the least reliable call.** *Re-rated Dec 6: worse than "small events get missed".*
-    - Missed events (a quick dig) are the safe failure.
-    - **Wrong labels are not.** In the Dec 6 runs:
-      - Eric's neutral lines were labelled "mocked": offering to log her injury, reading out her sprint numbers.
-      - "Eric asked Bonnie to apologize" became kept_promise (+12 trust).
-      - "Bonnie leaned on Malik" became defended (+20 trust and warmth from Malik, and +10 from Maddie as a witness).
-    - Because a witness takes half the effect, one wrong positive label moves three relationships.
-    - **Improved Dec 6 evening (task 8c):** 12 event types instead of 22, witnesses react only to public events that matter 2, `kept_promise` is gone (memory settles promises), and an event whose own reason is a request is dropped. Replays: "Eric asked Bonnie to apologize" now gives only "Bonnie apologized to Maddie" (was kept_promise; then "Eric helped Bonnie" 10 of 10 until the request check).
-- **12. qwen3.5 once put a Chinese token in English narration** ("a指尖"). Seen once. If it recurs, reply clean-up could flag non-Latin characters in English stories.
-- **13. Maddie raises Bonnie's ankle in public.** *Much better since Dec 6; see task 8b.*
-    - This happened in 3 of 3 supporting-cast runs on Dec 6, in front of the team and the cameras:
-      - "needs a new brace before she tears anything else";
-      - "sliding on your bad ankle";
-      - "where the cameras don't see you taping that ankle".
-    - Rewording her secret ("keeps it to herself, digs included") didn't stop it.
-    - Card wording can't hold a secret against a 9B model's urge to use it in trash talk. → Task 8b.
-
-*Found in the task 7 live check, Dec 6 evening:*
-- **31. One motif takes over a scene.** *Improved Dec 6 evening (task 8c): an "OVERUSED LATELY" note in the prompt; the leak path below is fixed.* In the long run, "glitter", "the click" and "spreadsheet" came back in almost every reply, and Maddie picked up Bonnie's "babe". The echo guard only catches repeated sentences, not repeated ideas.
-    - The ankle in particular became a public running joke once Bonnie's own narration showed her taped ankle. The actual path: memory turned that narration into "Bonnie has a stiff right ankle", known by everyone present, so the secret guard took everyone for an insider. **Fixed:** a memory touching a private fact nobody said out loud keeps only the people already in on it (and Eric if his own lines mention it).
-
-### Found in the Dec 8 night live checks (open)
-Numbered 47–51. Details in BUILD_LOG.md, "Dec 8, night".
-- **47. Questions and remarks read as proposals.** "Malik, settle it…" and "maybe you owe Bonnie an apology?" were taken as significant proposals, and Bonnie refused them (memory run); "Bonnie, fair's fair?" opened a routine decision (character state run). In the long play "You two should hear what FSU's captain said about you" was a significant proposal, twice. Not fixed: telling a question that asks someone to act from one that asks for an opinion needs the meaning, so the agency prompt is the place for it.
-- **48. A message mixing speech out loud with a whisper is all whisper.** Delivery is decided per message. In the intimate run's scene 3, Bonnie's "Smoothie order? Really?" to the room and her closing whisper to Maddie all counted as a whisper, so Eric and Malik only saw her. A fix would give each part of a message its own delivery (the perception record and each transcript per segment).
-- **49. Someone unplaced is put with Eric at an opening.** In the intimate run's scene 1, Maddie, not named, was placed in Eric's apartment with him (the Dec 7 rule: before the user's place is known, the unplaced are in the user's scene). Harmless there, but it gives Eric company the narration didn't. To decide: whether an opening header should place only the people it names.
-- **50. The narrator names the wrong person.** In the character state run the narrator spoke as Owen Patel but wrote "Sam Ortiz's voice cut through", and memory stored "Sam Ortiz told Eric he needed heat maps". Seen once; the rerun named Owen right.
-- **51. The echo guard can leave a reply with no words.** Long play, turn 31: Maddie's answer to "can you cover my equipment shift?" was regenerated, then cut to one line of narration, and the narrator, as Priya, answered for her ("tell Eric I said no"), which became "Maddie rejected Eric" at half strength. A reply cut to nothing but narration could be regenerated once more instead.
-
-### Not yet seen live
-- **18. Persuasion outcomes haven't been seen live.** *Dec 8, night: "reluctant" seen once (`dec8e_persuasion.txt`); "pressured" never, since Eric's bare push uses up one of Malik's two attempts → urgent task 2.* *Mostly seen Dec 7 late (`dec7h_persuasion.txt`): "convinced" 2 of 2 (the GPS numbers, Malik's own reason) and "dug in" 2 of 2. First, the agency call had to be fixed: it rated "skip your football lift" routine in 12 of 12 runs, so no decision opened; a proposal whose summary skips a duty or breaks a rule is now at least "significant" in Python (`agency._DUTY_SKIPPED`, error 46). Still unseen live: reluctant and pressured. Note for Eric: meeting someone's own condition counts as "convinced" for trust, while from a medium refusal the character is still told to "reluctantly go along" (agency.py, by design since Dec 6); the /debug line then shows "convinced" beside "reluctantly accept".* Original note: `/evolve` with memories and private facts were played in the Dec 6 long run (see task 7). In `live_agency.py`, the significant proposal was refused and "dug in" worked, but no argument won anyone over, so convinced, reluctant and pressured are covered only by offline tests. A scene built around a softer proposal, aimed at Malik (easygoing), would show them.
-
-## Saved for later
-
-Not urgent. First what's waiting on Eric, then planned features in order, then optional work to do only if it turns out to be needed. The tasks' details and the later phases follow.
-
-**Waiting on Eric:**
-- **Whether a character's own spoken exit moves them** (task 14, check 4). "I'm heading out." with no narration moves nobody today.
-
-**Planned features, in order:**
-1. **Character details on demand** (task 9).
-2. **What's left of character state** (task 10): Bonnie's ankle as a condition that drifts, arc changes that retire a hard line, and characters proposing plans to each other through the decision check.
-3. **Places: a calendar and an in-story clock** (task 11; the places file and the SETTING section are built).
-4. Then [Later phases](#later-phases): style tuning (5) and a web UI or app (6).
-
-**Optional: side characters, parked (Eric, Dec 7).** Don't work on the supporting cast or walk-ons yet:
-- **The rest of the supporting cast** (task 12).
-- **The supporting-cast and walk-on live scripts** (task 13, step 2): "Priya, …" still goes to Priya, and "the defender from earlier" reaches the same walk-on.
-- **Priya's brush-offs** (error 7): keep watching when side characters come back.
-
-**Optional: future work (Eric, Dec 8):**
-- **Hearsay.** Today, what someone says becomes a "conversation" memory ("Malik said Bonnie is the better captain"), and a fact the model writes down is held as true by everyone who heard it. Hearsay would keep a claim one person makes about another ("Maddie says Bonnie skipped rehab") as a claim, held by its hearers as "X says …", until it's confirmed (seen, or admitted by the person it's about) or denied. Then it becomes a fact or is dropped. It would need a claim status on semantic rows and a check in the scene review. Not built; the memory plan doc covers how it would affect conversations.
-
-**Optional, only if needed:**
-- **A router shortcut for one-to-one lines** (task 18), only if turns feel too slow.
-- **Free about 0.5 GB of VRAM** so the model fits on the GPU (task 2, step 4; error 3).
-- **Drop the model's vision part,** which might free up to about 0.9 GB, if VRAM stays tight (see [Hardware and context size](#hardware-and-context-size)).
-- **A meaning check for secret slips** that use no key word, or where someone treats Bonnie's ankle as their own (task 8b, error 10). It's a model call costing about a second a reply, so only if those slips keep coming.
-- **Flag non-Latin characters** in English replies (error 12), only if it happens again.
-- **Extend the control guard to intimate scenes** (Phase 5; Eric: fine for now), so a character can't write the user character's own movements.
-- **Leading an off-screen pair into a scene** (Phase 5): not possible today, since the player's narration isn't perceived there.
-
-### 9. Character details on demand (new)
-The way to give characters much more description without overloading a 9B model.
-- **What it is:** an optional card field of short facts, each with trigger words:
-  ```json
-  "details": [{"when": ["ballet", "dance"], "text": "Did ballet until 14; still stretches like a dancer."}]
-  ```
-- **How it works:** a detail goes into the character's prompt only when its trigger words appear in the recent messages, the way task 11's places work (`setting.py`). So a card can hold pages of background, but each turn carries only what the scene touches.
-- **Size cap:** about 600 characters of details per turn.
-- **Done when:** offline tests cover matching and the cap, and a live check shows a detail coming up when its topic does.
-
-### 10. Phase 4.4: what's left of character state (the built parts ✅ Dec 8, under [Completed tasks](#completed-tasks))
-Built Dec 8 in `character_state.py`, with the differences from the design under "As built" in [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md). Everything is saved with each message (schema 8), so `/undo`, `/retry` and `/fork` restore it. 54 offline tests in `tests/test_character_state.py`.
-- **Left:**
-  - **A physical condition that drifts,** such as Bonnie's ankle (Dec 7, task 8d): better with rest and treatment, worse with matches and playing through it. It would be shown through signs in her prompt, not named. Until then, narration, memory and `/evolve` carry it.
-  - **Arc changes that retire a hard line** ("can now apologize to Maddie in front of the team"), so agency stops treating that line as a firm refusal.
-  - **Characters proposing plans to each other** through the same decision check, so initiative isn't only aims and Meanwhile beats.
-- **Done when:** the live check in [Tests to run](#tests-to-run) (item 5) passes, and each part left has offline tests.
-
-### 11. Phase 4.5: what's left of places (the built parts ✅ Dec 8, under [Completed tasks](#completed-tasks))
-- **Left:** a story calendar (game days, Trivia Tuesday, the Durham trip) and an in-story clock.
-- **Only if the live check shows a need:** party noise at the Pike house (an open door there carries talk word for word, as at any home), and giving the scene-reading call the place names (aliases map its words onto the file today).
-
-### 12. Phase 4.6: the rest of the supporting cast
-- **Step 6, relationships:** side characters become relationship *targets*. The main characters' views of Coach Reyes are tracked, but Coach's views aren't.
-- **Step 5, presence:** a light `extras` list per location, so the narrator knows who's actually around.
-- **Promotion:** suggest moving a walk-on who keeps coming back into `supporting_cast`.
-- **Flirting's side effect:** flirting with someone in a relationship adds tension for their partner. It's in the design but not built.
-
-### 18. Router shortcut for one-to-one lines (optional; only if turns feel too slow)
-Eric, Dec 7: not needed unless the time per turn feels too long.
-- **What:** Python picks the speaker with no router call when all of these hold:
-  - thinking is off and it's not a /continue;
-  - the user's line opens with one name, and that character is in the scene;
-  - there are no group words ("you two", "everyone"), and the user's narration names nobody else;
-  - nobody present is tense with that character (the relationship router note).
-- **Saves:** about 6.5 s on those turns (the router was 21% of long-play time).
-- **Costs:**
-  - No reading, so no unprompted second speaker from "concerned". A second speaker comes only if the first reply calls someone by name.
-  - Intensity is reused from the last batch, or "low" for short lines.
-- **/continue brings the room back:** it always uses the router, which reads the moment, the first reply included, so others can cut in.
-- **Before building:** count, in the Dec 7 long-play logs (`data/live_runs/dec7d_*`), how many second speakers came from "concerned" on turns that opened with one name. If it's rare, the shortcut costs little.
-- **Done when:** offline tests cover each condition and /continue. A long play is faster on one-to-one turns, with no batch that should have had a second voice.
-
-### Later phases
-
-#### Phase 5: Style and model training
-- **Example-based tuning (ongoing):** write example turns per pack and refine them with `/reload` and `/retry`.
-- **`/keep`:** save a turn you like, or your rewrite of it, to a training set.
-- **Regression scenes:** a fixed set of scenes rerun after every style change, including the pressure tests from CHARACTER_FORMAT.md.
-- **Fine-tuning (optional):** once a few hundred kept turns exist, and only if prompting stops improving the style, train a LoRA adapter outside Ollama.
-  - Check VRAM first: training a 9B in 8 GB is tight.
-- **Model choice:** recheck when hardware changes. See [Hardware and context size](#hardware-and-context-size). The Dec 7 night model and intimate-scene experiments are under [Completed tasks](#completed-tasks), "Phase 5".
-
-#### Phase 6: Web UI or desktop app
-- **The server:** a local web server (for example FastAPI with WebSocket streaming) on top of the event-based engine.
-- **Streaming text:** needs a small engine change.
-- **Pickers and buttons:** a story and conversation picker, plus undo, retry, fork and continue.
-- **Side panels:** scene, decisions, relationships (with reasons), and each character's mood and changes.
-- **A story-pack editor.**
-
-## Completed tasks
-
-Done, and kept for reference, newest first: the Dec 7–8 work, then the Dec 6 tasks.
-
-**Earlier update notes:**
-
-*Before that, Dec 8: character state, the automatic evolving system and initiative are built (task 10, `character_state.py`, schema 8): moods, aims, the change ledger, suggestions that wait for `/evolve`, "Meanwhile" cut-aways, the cards' `arc` limits and `/bake <name>: <change>`. 693 offline tests pass (54 new). Afternoon: initiative now comes from the router on `/continue` when nobody has anything to say, using each character's aims, promises, memories and goals. Not run live yet: see [Tests to run](#tests-to-run), item 5. Details in BUILD_LOG.md, "Dec 8: character state".*
-
-*Before that, Dec 7 (late): the outstanding live checks are run and read (`data/live_runs/dec7f_*`, `dec7g_*`). Scene battery 93/93, Bonnie-leaves 27/27, long play 38 of 38 answered at 25 s a turn, relationship quotes 15 of 15, and presence passes. They found errors 38–46, all fixed with tests (586 offline tests pass): the four apartment battery failures, everyone left in "Apartment" in the perception run, a heard noise counted as a new one, `/continue` with nobody to pick, words said before walking out heard by nobody (and a destination read as "Main Entrance Without"), skipping training rated routine, and cut-off speech tags left as narration. With that last agency fix, persuasion reached "convinced" live for the first time (error 18). Two new problems are logged for Eric (errors 36 and 37). Details in BUILD_LOG.md, "Dec 7, late: the outstanding live checks".*
-
-### 11. Phase 4.5: places ✅ built Dec 8 (live check: [Tests to run](#tests-to-run), item 10)
+### 11. Phase 4.5: places ✅ built Dec 8 (run live Dec 8, night: item 10 of "The Dec 8 night live checks", above)
 Eric's ask (Dec 8, 4:03 PM): his apartment and the Pike frat house laid out clearly enough for detailed scenes between the characters; everything else designed for the story. How it's built, and what changed from the brainstorm, is in [LORE_PLACES.md](LORE_PLACES.md), "As built (Dec 8)".
 - **`stories/pitch_rivals/places.json`, 52 places.** Eric's apartment (hallway, living room, open kitchen, his room, the spare room, one bathroom, balcony) and the Pike house (porch, great room, kitchen, backyard, the brothers-only chapter room, the upstairs hallway, Malik's lockable room, the upstairs bathroom), each room with a door default. Also Malik's and Bonnie's apartments, Maddie's dorm room, the training room and locker room, the Durham team hotel, campus and Miami places.
 - **`setting.py`:** a SETTING section in every character's and the narrator's prompt: where they are, the building's other rooms and their doors now, places named in the last two messages, and the other places' names. Up to 1,800 characters; never who is where, never the author notes.
@@ -336,7 +372,7 @@ Eric's ask (Dec 8, 4:03 PM): his apartment and the Pike frat house laid out clea
 - **The perception live check** (`live_perception.py`) now plays in Eric's real apartment.
 - **Offline:** 32 tests in `tests/test_world_places.py`; the full suite passes (807).
 
-### 15. Place people plausibly after a time skip ✅ built Dec 8 (live check: [Tests to run](#tests-to-run), item 6)
+### 15. Place people plausibly after a time skip ✅ built Dec 8 (run live Dec 8, night: items 6 and 8 of "The Dec 8 night live checks", above)
 Built in `time_skip.py`, called from `conversation._after_time_skip`. It replaces the Dec 7 rule that a time skip unplaces everyone, and its two tests. How it works is in [SCENE_TRACKING.md](SCENE_TRACKING.md), "Time skips". 28 offline tests in `tests/test_time_skip.py` (Dec 8, later), plus updated ones in `tests/test_scene_events.py`.
 - **As planned:** Python first (the message wins; resting places kept, asleep at night away from Eric; someone unplaced stays so; nobody joins Eric at a new place unless narrated). One model call only for the people Python can't settle, checked by Python (a known place, their home or routine, never a spot in a room or Eric's new place, never words of a private fact, "story" once a skip). Inferred places are shown as "probably …" until a message places the person.
 - **Different from the plan:**
@@ -348,9 +384,9 @@ Built in `time_skip.py`, called from `conversation._after_time_skip`. It replace
   - **Initiative at night only (Eric, Dec 8; narrowed at 3:27 PM):** not on every skip. Only a night skip offers it, and only to someone away from Eric with a plan for tonight, a serious concern (an open feeling at strength 4 or 5 that isn't warm) or a night out (a bar, a pub, a club or a party, or still out partying where they were); a plain aim, an ordinary promise or a milder feeling lets them sleep (`time_skip.night_reasons`). Before this, any night or new-day skip offered it to anyone away with an aim, a promise or a feeling of 3. The call can place them with the basis "initiative", and they get a Meanwhile cut-away after Eric's turn. What they're doing is kept ("Doing right now: …").
   - **`routine`** is a card field now (`story_pack.py` loads it, CHARACTER_FORMAT.md). The Pitch Rivals cards carry one from their notes' "Off-screen life".
 - ✅ **`/skip <when>[, <place>]`** (Dec 8, later) writes the header for you (`/skip night`, `/skip next morning`, `/skip 3 days at the Rat`). Any count of days is detected now (`a couple of days later`, `4 days later`), and a skip ends eavesdropping.
-- **Done when (live):** [Tests to run](#tests-to-run), item 6: a night skip and a morning skip with people placed plausibly, nobody in Eric's new scene who wasn't narrated there, nobody up at night without a reason to stay up, and the asleep woken in the morning.
+- **Done when (live):** item 6 of "The Dec 8 night live checks" (run Dec 8, night; the hand-played night cases are saved for later): a night skip and a morning skip with people placed plausibly, nobody in Eric's new scene who wasn't narrated there, nobody up at night without a reason to stay up, and the asleep woken in the morning.
 
-### 10. Phase 4.4: character state and initiative ✅ built Dec 8 (three parts left, under [Saved for later](#saved-for-later))
+### 10. Phase 4.4: character state and initiative ✅ built Dec 8 (the three parts left built Dec 9, above)
 Built Dec 8 in `character_state.py`, with the differences from the design under "As built" in [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md). Everything is saved with each message (schema 8), so `/undo`, `/retry` and `/fork` restore it. 54 offline tests in `tests/test_character_state.py`.
 - ✅ **Mood:** set by Python from the checked relationship events and from reactions the narration shows, with no model call. It fades every 10 messages and with a change of place, and a new story day clears it. It shows in the character's own prompt.
 - ✅ **Current intention (aim):** read from what the character says by one scene review per finished scene. It shows in their prompt and the router's goals, and it lasts up to 4 story days.
@@ -488,12 +524,12 @@ Built from Eric's "perception.py development guide" (Dec 7). How it works, and w
 - Trimming a low-tier reply to one narration beat can cut its delivery word ("whispers"), and then the line counts as normal talk.
 - The word lists are English only.
 
-**Decided and built (Eric, Dec 8):** an open door at home lets the next room hear normal talk word for word (`perception.OPEN_DOOR = "words"`; "muffled" and "nothing" are kept as settings). Same day, from Eric's house and apartment check: an eavesdropper stands outside the room (a hallway on file, or the building), is caught when someone inside opens the door, and doesn't answer what they overhear unless called by name. Tested offline (`tests/test_perception.py`, 89); live check: [Tests to run](#tests-to-run), item 2. Details in [PERCEPTION.md](PERCEPTION.md).
+**Decided and built (Eric, Dec 8):** an open door at home lets the next room hear normal talk word for word (`perception.OPEN_DOOR = "words"`; "muffled" and "nothing" are kept as settings). Same day, from Eric's house and apartment check: an eavesdropper stands outside the room (a hallway on file, or the building), is caught when someone inside opens the door, and doesn't answer what they overhear unless called by name. Tested offline (`tests/test_perception.py`, 89); run live Dec 8, night (item 2 of "The Dec 8 night live checks"). Details in [PERCEPTION.md](PERCEPTION.md).
 
 - **Done when:** the apartment cases pass 3 of 3, the old battery cases and the long play keep their Dec 7 rates, and no character answers or remembers something they couldn't have perceived.
 
 ### 13. Live check of the Dec 7 router and scene changes (steps 1 and 3 ✅; step 2 parked)
-Steps 1 and 3 passed Dec 7 (results at the end). Step 2, the supporting-cast and walk-on scripts, is parked with the other side-character work (Eric, Dec 7; see [Saved for later](#saved-for-later)).
+Steps 1 and 3 passed Dec 7 (results at the end). Step 2, the supporting-cast and walk-on scripts, is parked with the other side-character work (Eric, Dec 7; see [Tests to run](#tests-to-run)).
 
 What changed is in BUILD_LOG.md, "Dec 7: the model reads, Python decides". Run with Ollama up:
 1. `python tools/live/live_scene_battery.py 3`: all 22 cases, including the six new ones (time skip with "the two of them", leaving without a destination, leaving while someone sleeps, a character narrating their own exit, someone unplaced shown in the scene, a pronoun after a name).
@@ -503,7 +539,7 @@ What changed is in BUILD_LOG.md, "Dec 7: the model reads, Python decides". Run w
 - **Done when:** the battery passes at least as well as before, every long-play turn is answered, and router calls drop to about one per batch.
 - **Dec 7 results:** three live passes (`data/live_runs/dec7_*`, `dec7b_*`, `dec7c_*`). After the afternoon fixes: battery 72/72 (24 cases), Bonnie-leaves set 27/27, about 29 s a long-play turn, and the scenes stay apart. Five long-play turns went unanswered (20, 22, 24, 28, 29): Bonnie and Maddie, frozen by a refused proposal, weren't brought to the home opener or the Volta shoot, and "Armband swap. Bonnie, your half" didn't count as calling her. Both were fixed, and the final rerun (`dec7d`) answered all 38 turns. One misread is left: Maddie "treating the hallway like a personal runway" read as leaving the hotel room (see BUILD_LOG.md). Left: step 2 (supporting cast and walk-ons).
 
-### 8d. The rivalry reframe: the done parts ✅ (one part left, under [Urgent open tasks](#urgent-open-tasks))
+### 8d. The rivalry reframe: the earlier parts ✅ (the rest done Dec 9, above)
 
 **Done Dec 7 evening (Eric: frame the story around the rivalry; the ankle a well-kept secret that can get better or worse):**
 - **Bonnie's card:**
@@ -772,7 +808,7 @@ Kept for reference, with their original numbers.
 
 **Found in the task 7 live check, Dec 6 evening** (details in BUILD_LOG.md, "Task 7: long live check"):
 
-- **26.** ~~**Spoken invitations moved people.**~~ **Fixed Dec 6.** "Come with me to the bonfire at Crandon Park", with no narration, sent Bonnie and Maddie there while Eric stayed. Only narration can place anyone now, enforced in code. A message with no narration skips the scene call, and a new place must be named in the narration.
+- **26.** ~~**Spoken invitations moved people.**~~ **Fixed Dec 6.** "Come with me to the bonfire at Crandon Park", with no narration, sent Bonnie and Maddie there while Eric stayed. Only narration can place anyone now, enforced in code. A message with no narration skips the scene call, and a new place must be named in the narration. *Dec 9: one exception, by Eric's decision (Dec 8, night): a character's own spoken exit ("I'm heading out") moves that character (task 14, check 4). An invitation still moves nobody.*
 - **27.** ~~**Scene headers left Eric behind.**~~ **Fixed Dec 6.** This was the biggest problem found: about 20 of 36 turns in the first long run got no reply. "*That evening at The Rat… Bonnie and Malik arrive*" moved them, not Eric, so everyone he spoke to was "elsewhere". Now a message that opens with a scene header puts Eric there. The second run: every turn answered.
 - **28.** ~~**Decisions swallowed new requests and pushed everyone.**~~ **Fixed Dec 6.**
     - While one decision was open, every message counted as a push on it, for every character in it: +8 tension per message.
@@ -807,6 +843,7 @@ Numbered 38–46 so the open errors above keep their numbers. Details in BUILD_L
 - **37.** ~~**"Teased" turned into "mocked" by the target's reaction alone.**~~ **Decided and fixed Dec 8, night (Eric: a sting alone keeps it teased):** "teased" becomes "mocked" only with a sore spot, or a cutting delivery the target is stung by. No relabel in the Dec 8 night long play. Original: Eric's "That's the move. You two just split the whole back line." (praise) was read by the model as "teased", and Python's Dec 7 evening rule ("teased that makes the target flinch is mocked") relabelled it "mocked (with an edge)" because Bonnie's reply looked stung (dec7f long play). **To decide:** whether a sting should need a sign in the speaker's own words too (an edge word, a sore-spot key) before praise or banter becomes "mocked".
 
 ### Found by tests and live checks
+- **47. Questions and remarks read as proposals.** Fixed Dec 9 (Eric: questions, remarks and compromises aren't proposals; `agency._only_remarks`, `_decides_for_others`), seen live in dec9d (`live_proposals.py` 18/18).
 - **19.** ~~**Decisions have no tests for scene freezing, `/retry` or `/fork`.**~~ **Fixed Dec 6** (`tests/test_agency.py`, DecisionEngineTests).
 - **20.** ~~**The live agency check is missing.**~~ **Fixed Dec 6:** `tools/live/live_agency.py`.
 

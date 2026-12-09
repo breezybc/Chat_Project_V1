@@ -236,7 +236,17 @@ def build_character_system_prompt(profile, user, story):
 def _voice_mode_section(person, user_name, cast, hook=None):
     """The narrator speaking for one supporting character or walk-on this turn."""
     name = person["name"]
-    if person.get("new"):
+    if person.get("one_off"):
+        first = (f"This is their first appearance: in the narration, show {name} with one visible "
+                 f"detail." if person.get("new") else f"{name} joined the scene a moment ago.")
+        lines = [
+            f"THIS TURN YOU ALSO SPEAK FOR {name.upper()} ({person['role']}), a one-off person who is "
+            f"here only for this moment. {first} {name} has no history in this story and no plans or "
+            f"secrets of their own: they know only what they see and hear here, now. Keep {name} "
+            f"light and natural: answer what was said, react, and join in the moment, then let the "
+            f"main characters carry the scene."
+        ]
+    elif person.get("new"):
         lines = [
             f"THIS TURN YOU ALSO SPEAK FOR {name.upper()}, a {person['role']} nobody has "
             f"named yet, because someone spoke to them. This is their first appearance: "
@@ -267,7 +277,8 @@ def _voice_mode_section(person, user_name, cast, hook=None):
   or a change of subject is not an answer; use it only if brushing it off is
   exactly what {name} would do, and then say why.
 - Only {name} speaks. Never write dialogue for {main}, or for any other
-  supporting character.
+  supporting character, and never give {name}'s lines or voice to anyone
+  else, such as someone {name}'s description mentions.
 - {name} answers in their own role. They can ask, order, refuse or comment,
   but the characters decide how they respond, and {name} never decides what
   {user_name} does, says or feels.
@@ -368,6 +379,7 @@ def build_turn_prompt(
     initiative=None,
     initiative_mode="lead",
     setting=None,
+    details=None,
 ):
     """`state` is the speaker's mood, aim and changes in progress
     (character_state.block); `initiative` the reason to act (an aim, a
@@ -388,7 +400,8 @@ def build_turn_prompt(
     `hearing` who can and can't hear the speaker and how the latest message
     reached them (perception.hearing_note). `scene_state` is the scene as
     the speaker sees it (scene_manager.describe_for), and `setting` the
-    places around them from the pack's places file (setting.block)."""
+    places around them from the pack's places file (setting.block). `details`
+    is the card background the recent messages touched (details.block)."""
     sections = [memories] if memories else []
     sections += [
         f"THE STORY SO FAR:\n{transcript.strip() or '(The story is just beginning.)'}",
@@ -402,6 +415,8 @@ def build_turn_prompt(
         sections.append(feelings)
     if state:
         sections.append(state)
+    if details:
+        sections.append(details)   # card background the scene touched (details.py)
     if offscreen_location:
         sections.append(
             f"OFF-SCREEN SCENE: This scene takes place at {offscreen_location}. "

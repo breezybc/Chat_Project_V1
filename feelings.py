@@ -39,7 +39,12 @@ PREPOSITIONS = {"by", "to", "of", "with", "about", "toward", "towards", "for", "
                 "around", "against", "in"}
 FILLER = {"feels", "feeling", "felt", "is", "was", "very", "really", "so", "quite", "still", "a", "bit",
           "little", "deeply", "strongly", "somewhat", "kind", "sort"}
-NOT_FEELINGS = {"fine", "okay", "ok", "neutral", "normal", "nothing", "none", "calm", "indifferent"}
+NOT_FEELINGS = {"fine", "okay", "ok", "neutral", "normal", "nothing", "none", "calm", "indifferent",
+                # Acts toward someone, not feelings (dec9e: "Bonnie mocking about
+                # Maddie" came back from the scene review as a feeling).
+                "mocking", "mocked", "teasing", "teased", "joking", "laughing", "flirting", "arguing",
+                "talking", "competing", "ignoring", "rejecting", "rejected", "praising", "praised",
+                "insulting", "taunting", "needling", "challenging", "teaching", "helping", "telling"}
 PHRASE_WORDS = 4
 PHRASE_LIMIT = 32
 

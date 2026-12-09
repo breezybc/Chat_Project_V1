@@ -51,7 +51,8 @@ TURNS = [
      "Eric, Bonnie and Maddie on the pitch; Malik at the football facility"),
     ("*Coach tapes the travel sheet to the fence: the bus to Durham leaves Friday at 7 a.m.* "
      "Seven a.m., you two. Don't be late.", "a fact about the bus, known by the three at the stadium"),
-    ("Maddie, honest opinion: how was Bonnie's first touch on that last rep?",
+    # Dec 9: the plain question drew no jab in two runs, so it now invites one.
+    ("*Bonnie's first touch on the last rep bounces off her shin and out of play.* Maddie, honest opinion, and don't be nice about it: how was Bonnie's first touch on that last rep?",
      "Maddie's verdict; if it's a checked jab, Bonnie is hurt by Maddie"),
     ("/continue", "Bonnie answers; the feeling shows without being named"),
     ("Bonnie, you've got that look. What are you going to do about it?", "Bonnie says what she's set on"),

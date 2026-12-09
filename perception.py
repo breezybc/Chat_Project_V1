@@ -79,7 +79,7 @@ voice comes from Bedroom 1, too muffled to make out the words.") and
 
 import re
 
-from presence import UNAVAILABLE, perceivers as presence_perceivers, place_parts, same_place
+from presence import UNAVAILABLE, perceivers as presence_perceivers, place_parts, same_place, spoken_exit
 
 FULL, SAW, HEARD, NOISE = "full", "saw", "heard", "noise"
 LEVELS = (FULL, SAW, HEARD, NOISE)
@@ -345,10 +345,12 @@ def where(entry, scene_state, *, user_name, before=None, here=None):
         after = _location(speaker, scene_state)
         was = _location(speaker, before) if before else None
         segments = entry.get("segments") or []
-        if was and after != was and _spoke_then_left(segments):
+        if was and after != was and (_spoke_then_left(segments) or _left_by_words(segments, speaker)):
             # '"Not my job." *He walks toward the front door.*': the words
             # were said where they were, before the move (live, Dec 7: Malik
             # answered Eric's call, walked out, and nobody heard the answer).
+            # So were the words of a spoken exit ("I'm heading out."), which
+            # moved them itself (scene_manager._spoken_exit).
             return was
         return after or was
     here = here if here is not None else entry.get("focus_location")
@@ -360,6 +362,27 @@ _MOVE_WORDS = re.compile(
     r"hurr|stalk|disappear|out\s+(?:of|the|to|into))\w*",
     re.IGNORECASE,
 )
+
+
+# Narration that takes someone somewhere: "walks into the kitchen", "comes
+# in". Before a spoken exit's words, it means they spoke after moving.
+_ARRIVED = re.compile(
+    r"\b(?:walk|step|come|came|head|go|goes|went|wander|stride|strode|slip|hurr|run|ran|storm|duck|pad|stroll|"
+    r"march|burst|sweep|swept)\w*\s+(?:(?:back|out|over|up|down|right|straight)\s+)?"
+    r"(?:in|into|inside|out|outside|through|to|toward|towards|onto|upstairs|downstairs|home)\b",
+    re.IGNORECASE,
+)
+
+
+def _left_by_words(segments, speaker=None):
+    """Whether a message's own spoken exit moved the speaker ('"I'm heading
+    out." *She grabs her bag.*'): an exit, with no narrated move before its
+    words (after one, the words were said at the new place)."""
+    found = spoken_exit(segments, speaker)
+    if not found:
+        return False
+    return not any(segment.get("type") == "narration" and _ARRIVED.search(segment.get("text") or "")
+                   for segment in list(segments)[:found["segment"]])
 
 
 def _spoke_then_left(segments):
@@ -474,6 +497,134 @@ def detect(segments, who, others, *, first_person=False):
     return found, noise
 
 
+# ----- a whisper inside a message (error 48, Eric, Dec 9) --------------------------------
+# Only the whispered part of a message is private: "Smoothie order? Really?"
+# to the room, then *She leans in to Maddie* and a line only Maddie hears.
+# Python reads it from the words, with no model call.
+
+# Narration or a speech tag that ends an aside: back to the room.
+_ASIDE_END = re.compile(
+    r"\b(?:turns?|turned|turning)\s+(?:back|around|to|toward|towards)\b|\bstraighten\w*|"
+    r"\b(?:pulls?|pulled|pulling|leans?|leaned|leaning|draws?|drew|steps?|stepped|stepping|sits?|sat)\s+back\b|"
+    r"\bout\s+loud\b|\baloud\b|\bloud(?:er|ly)?\b|\brais(?:es|ed|ing|e)\s+(?:his|her|their|my)\s+voice\b|"
+    r"\bannounc\w*|\bcalls?\s+out\b|\bnormal\s+voice\b|"
+    r"\b(?:to|at|for)\s+(?:the\s+)?(?:room|table|group|others|rest\b|team|everyone|everybody|whole\s+\w+)\b",
+    re.IGNORECASE,
+)
+# A whisper word that says how the words just before it were said ("*she
+# whispers to Maddie*" right after the line); a lean or a step aside only
+# sets up what comes next.
+_SAID_QUIETLY = re.compile(
+    r"\b(?:whisper\w*|murmur\w*|under\s+(?:his|her|their|my|your)\s+breath|"
+    r"lower(?:s|ed|ing)?\s+(?:his|her|their|my)\s+voice|quietly)\b",
+    re.IGNORECASE,
+)
+
+
+def _whisper_in(segment, who, others, first_person):
+    """(True, target as written or None) when this segment's narration or
+    speech tags say the actor whispers, else None."""
+    found, _ = detect([segment], who, others, first_person=first_person)
+    whispers = [target for delivery, target in found if delivery == WHISPER]
+    if not whispers:
+        return None
+    return True, next((target for target in whispers if target), None)
+
+
+def whisper_span(segments, who, others, *, first_person=False):
+    """(target as written or None, [indices of the dialogue segments said in
+    a whisper]). A whisper word in narration covers the lines after it until
+    narration or a speech tag takes the speaker back to the room ("turns
+    back to the table", "out loud"); one in a line's own speech tag covers
+    that line; "*she whispers*" right after the last line, with no line
+    after it, covers that line. Lines before any whisper word are out loud."""
+    span, target, active = [], None, False
+    last_dialogue = None
+    for index, segment in enumerate(segments or ()):
+        kind = segment.get("type")
+        if kind == "narration":
+            cue = _whisper_in(segment, who, others, first_person)
+            if cue:
+                target = target or cue[1]
+                later = any(other.get("type") == "dialogue" for other in segments[index + 1:])
+                if later:
+                    active = True
+                elif last_dialogue is not None and last_dialogue == index - 1 \
+                        and _SAID_QUIETLY.search(segment.get("text", "")) and last_dialogue not in span:
+                    span.append(last_dialogue)
+            elif active and _ASIDE_END.search(segment.get("text", "")):
+                active = False
+            continue
+        if kind != "dialogue":
+            continue
+        last_dialogue = index
+        tags = _tags(segment.get("text", ""))
+        cue = _whisper_in(segment, who, others, first_person) if tags else None
+        if cue:
+            target = target or cue[1]
+            span.append(index)
+        elif active and not (tags and _ASIDE_END.search(tags)):
+            span.append(index)
+        elif tags and _ASIDE_END.search(tags):
+            active = False
+    return target, sorted(span)
+
+
+def private_part(entry):
+    """{"to", "segments", "last"} for a message only part of which was
+    whispered (error 48), else None."""
+    part = (entry.get("perception") or {}).get("private")
+    return part if isinstance(part, dict) and part.get("segments") else None
+
+
+def split(entry):
+    """A message as the parts people perceived differently: [entry] for most
+    messages; for one only part of which was whispered, [the part said out
+    loud, the whispered part]. The whispered part's perception record is a
+    whisper: its words reach the speaker and the people it was whispered
+    to; everyone else who saw the message saw them whisper."""
+    part = private_part(entry)
+    if not part:
+        return [entry]
+    record = entry.get("perception") or {}
+    inside = set(part["segments"])
+    segments = entry.get("segments") or []
+    keep = {entry.get("speaker"), *part.get("to", [])}
+    found = record.get("audience") or {}
+    whispered = {}
+    for name, level in found.items():
+        if name in keep:
+            whispered[name] = level
+        elif level in SEES:
+            whispered[name] = SAW
+    public = {**entry, "segments": [segment for index, segment in enumerate(segments) if index not in inside],
+              "perception": {**record, "private": None}}
+    private = {**entry, "segments": [segment for index, segment in enumerate(segments) if index in inside],
+               "perception": {**record, "delivery": WHISPER, "to": list(part.get("to", [])),
+                              "audience": whispered, "private": None}}
+    return [public, private]
+
+
+def _hide_private(entry, level):
+    """A message with a whispered part, as someone it wasn't whispered to
+    perceived it: the whisper is "*Bonnie whispers something to Maddie.*" in
+    the room (`level` "full"), and gone from what was overheard elsewhere."""
+    part = private_part(entry)
+    inside = set(part["segments"])
+    who = actor(entry)
+    to = _joined(part.get("to") or [])
+    line = f"{who} whispers something to {to}." if to else f"{who} whispers something."
+    segments, marked = [], False
+    for index, segment in enumerate(entry.get("segments") or []):
+        if index not in inside:
+            segments.append(segment)
+        elif level == FULL and not marked:
+            mark = {key: segment[key] for key in ("voice", "role") if segment.get(key)}
+            segments.append({"type": "narration", "text": line, **mark})
+            marked = True
+    return {**entry, "segments": segments}
+
+
 def _spoken(segments):
     return " ".join(segment.get("text", "") for segment in segments if segment.get("type") == "dialogue")
 
@@ -545,7 +696,10 @@ def _whispered_back(who, segments, history, scene_state, origin, user_name, here
         if sender == who:
             continue
         record = entry.get("perception") or {}
-        if record.get("delivery") != WHISPER or who not in (record.get("to") or []) or sender not in people:
+        part = private_part(entry)
+        whispered = record.get("to") if record.get("delivery") == WHISPER else \
+            (part.get("to") if part and part.get("last") else None)
+        if not whispered or who not in whispered or sender not in people:
             return None
         place = _location(sender, scene_state) or record.get("where")
         if not (_together(scene_state, user_name, here) or (place and origin and same_room(place, origin))):
@@ -609,6 +763,17 @@ def perceive(entry, scene_state, *, user_name, history=(), before=None, here=Non
     history = list(history or [])
     others = [name for name in people if name != who]
     found, noise = detect(segments, who, others, first_person=who == user_name)
+    private = None
+    dialogue = [index for index, segment in enumerate(segments) if segment.get("type") == "dialogue"]
+    if dialogue and any(delivery == WHISPER for delivery, _ in found):
+        # Error 48 (Eric, Dec 9): only the whispered lines are private.
+        target, span = whisper_span(segments, who, others, first_person=who == user_name)
+        if span != dialogue:
+            found = [item for item in found if item[0] != WHISPER]
+            settled = _settle(WHISPER, target, [segments[index] for index in span], who, people, origin,
+                              scene_state, user_name, here, history, places) if span else None
+            if settled:
+                private = {"to": settled[1], "segments": span, "last": span[-1] == dialogue[-1]}
 
     chosen = None
     for delivery, target in found:
@@ -651,6 +816,8 @@ def perceive(entry, scene_state, *, user_name, history=(), before=None, here=Non
     record = {"delivery": delivery, "to": to, "noise": noise, "where": origin}
     record["audience"] = audience(entry, scene_state, delivery, to, user_name=user_name, noise=noise,
                                   here=here, before=before, places=places)
+    if private and delivery != WHISPER:
+        record["private"] = private
     return record
 
 
@@ -842,6 +1009,9 @@ def view_for(history, viewer, *, user_name):
             seen.append(entry)
             continue
         level = _union([_parts(found.get(name)) for name in viewers])
+        part = private_part(entry)
+        if part and level in (FULL, HEARD) and not any(name in part.get("to", []) for name in viewers):
+            entry = _hide_private(entry, level)
         if level == FULL:
             seen.append(entry)
         elif level:

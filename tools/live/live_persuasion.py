@@ -11,14 +11,26 @@ fence after practice with the same request (pace the freshmen's sprint
 drill at 6 a.m.), then argues differently:
 - convinced: numbers, which Malik's card says persuade him;
 - reluctant: a fair reason that isn't one of his;
-- pressured: a bare push first (it fails), then a fair reason.
+- pressured: a bare push first (it fails, and uses one of his two attempts:
+  Eric, Dec 9), then the numbers argument that won him over in 3 of 3
+  earlier runs. Won exactly, after the failed push, it's "pressured"; won
+  with room to spare or by meeting his condition, it's "convinced";
+- pressured_favor: the same push, then a strong reason that isn't numbers
+  (his lift is moved, and it's a favor, not an order). Live, Dec 9
+  (dec9a): the numbers met his condition in 2 of 2 runs, so "pressured"
+  came out "convinced"; this one should win at full strength without
+  meeting it.
 /debug shows each position, and the script prints each outcome
-("persuasion: ..."). Outcomes depend on the model's rating of each
-argument, so a run can miss one.
+("persuasion: ...") and, after every turn, each position with its
+attempts and the condition the model gave it ("position: ..."), so a
+"convinced" in place of "pressured" shows whether the condition was met.
+Outcomes depend on the model's rating of each argument, so a run can miss
+one.
 """
 
 from live_setup import fresh_story, option
 
+from agency import MAX_ATTEMPTS, stance  # noqa: E402
 from conversation import Conversation  # noqa: E402
 from main import Renderer  # noqa: E402
 
@@ -42,14 +54,43 @@ SEQUENCES = {
         ("The freshmen look up to you. It would mean a lot to them, and to me.",
          "a fair reason that isn't one of his: reluctant, if it moves him"),
     ],
+    # Dec 8, night (dec8e): the fair reason used here before ("Coach is short
+    # on staff this week...") was rated too weak in 2 of 2 runs after the
+    # bare push, and Malik dug in. Eric, Dec 9: a bare push does use one of
+    # the two attempts, so the second argument has to be strong: his own.
     "pressured": [
         (OPEN, "a softer proposal"),
-        ("Come on, man. Just say yes.", "a bare push: nobody moves"),
-        ("Okay, real reason: Coach is short on staff this week, and you're the only one fast enough to pull "
-         "them under twelve seconds.",
-         "a fair reason after a failed push: pressured, if it moves him"),
+        ("Come on, man. Just say yes.", "a bare push: nobody moves, one of his two attempts used"),
+        ("Okay, real reason. Last time a football guy paced them, their thirty-metre splits dropped two "
+         "tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.",
+         "his own kind of argument after a failed push: pressured if it wins exactly, convinced with room "
+         "to spare"),
+    ],
+    # Dec 9 (dec9a): the numbers met his condition both times, so the run
+    # above came out "convinced". A strong reason that answers his concern
+    # (his lift and film routine; "feels like an order") without being his
+    # condition should wear him down instead.
+    "pressured_favor": [
+        (OPEN, "a softer proposal"),
+        ("Come on, man. Just say yes.", "a bare push: nobody moves, one of his two attempts used"),
+        ("Fair, it's not an order, it's a favor. I already cleared it with the strength coach: your lift "
+         "moves to seven, same session, and Coach Reyes owes you one.",
+         "a strong reason that isn't his condition, after a failed push: pressured"),
     ],
 }
+
+
+def positions(agency):
+    """Every position on record after a turn: stance, level, attempts and
+    the condition the model gave it (it differs run to run)."""
+    lines = []
+    for decision in agency.state["decisions"]:
+        for name, position in decision["positions"].items():
+            lock = ", locked" if position["locked"] else ""
+            lines.append(f"[position: {name} on #{decision['id']} ({decision['status']}): {stance(position)}, "
+                         f"level {position['level']}, {position['attempts']}/{MAX_ATTEMPTS} attempts{lock}; "
+                         f"condition: {position.get('condition') or '(none)'}]")
+    return "\n".join(lines) or "[position: none open]"
 
 
 def main():
@@ -77,6 +118,7 @@ def main():
             for text, expect in turns:
                 print(f"\n>>> {text}\n    (expect: {expect})")
                 conversation.user_message(text)
+                print(positions(conversation.agency))
             print("\n[open decisions]")
             print(conversation.agency.describe() or "(none)")
             outcomes.append((run + 1, name, list(collected)))

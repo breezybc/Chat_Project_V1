@@ -54,6 +54,7 @@ import copy
 import json
 import re
 
+import conditions as condition_rules
 import evidence
 from text_utils import key_words, render_messages
 
@@ -236,6 +237,7 @@ def empty_state():
         "meanwhile": {"day": -1, "count": 0, "turn": 0},
         "doing": {},        # name -> {"text", "where", "day"}: what a time skip found them doing
         "initiative": {},   # name -> the user turn they last took the lead on their own reasons
+        "conditions": {},   # name -> {condition name -> record} (conditions.py)
     }
 
 
@@ -507,6 +509,44 @@ class CharacterState:
             return
         self.state["moods"] = {}
         self.expire_aims(day)
+        self.rest_conditions(day)
+
+    # ----- physical conditions (conditions.py) -----------------------------------
+
+    def _conditions(self, name, day=0):
+        records = self.state.setdefault("conditions", {}).setdefault(name, {})
+        for condition in self.profiles.get(name, {}).get("conditions") or ():
+            records.setdefault(condition["name"], condition_rules.new_record(condition, day))
+        return records
+
+    def update_conditions(self, messages, present, trusted, day):
+        """One batch's strain, knocks and treatment. `present` lists who was in
+        the batch's scene, `trusted(name)` the people `name` trusts. Returns
+        [(name, condition, before, after)]."""
+        changes = []
+        for name, profile in self.profiles.items():
+            for condition in profile.get("conditions") or ():
+                record = self._conditions(name, day)[condition["name"]]
+                reading = condition_rules.read_batch(condition, name, messages, name in present,
+                                                     trusted(name), list(self.profiles))
+                moved = condition_rules.apply(record, reading, day)
+                if moved:
+                    changes.append((name, condition["name"], *moved))
+        return changes
+
+    def rest_conditions(self, day):
+        for name, profile in self.profiles.items():
+            for condition in profile.get("conditions") or ():
+                condition_rules.rest(self._conditions(name, day)[condition["name"]], day)
+
+    def condition_signs(self, name):
+        signs = []
+        for condition in self.profiles.get(name, {}).get("conditions") or ():
+            record = self._conditions(name)[condition["name"]]
+            text = condition["signs"][record["level"]]
+            if text:
+                signs.append(text)
+        return signs
 
     # ----- aims ------------------------------------------------------------------
 
@@ -948,6 +988,9 @@ class CharacterState:
         doing = self.doing(name)
         if doing:
             lines.append(f"- Doing right now: {doing}.")
+        for sign in self.condition_signs(name):
+            lines.append(f"- Body: {sign} (felt; let it show only when it changes what {name} does, "
+                         "and never name it)")
         changing = [entry["text"] for entry in self.ledger(name, ("confirmed", "proposed"))
                     if entry["kind"] != "relation"]
         if changing:
@@ -972,6 +1015,10 @@ class CharacterState:
             changing = self.ledger(who, ("confirmed", "proposed"))
             if changing:
                 parts.append("  changing lately: " + "; ".join(entry["text"] for entry in changing))
+            for condition in self.profiles.get(who, {}).get("conditions") or ():
+                record = self._conditions(who)[condition["name"]]
+                parts.append(f"  {condition['name']}: level {record['level']} of {condition_rules.MAX_LEVEL}"
+                             + (f" ({record['log'][-1]})" if record["log"] else ""))
             waiting = self.proposals(who)
             if waiting:
                 parts.append(f"  waiting for /evolve: {_count(len(waiting), 'suggested change')}")

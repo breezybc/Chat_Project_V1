@@ -198,6 +198,113 @@ def _same_subject(a, b):
     return bool(_subject_stems(a) & _subject_stems(b))
 
 
+# Words that say what kind of request a summary or a condition is, or fill
+# it out, rather than what it's about.
+COMPROMISE_TURNS = 3
+# A character's words that may put a plan to the others (task 10).
+_PLAN_CUE = re.compile(
+    r"\b(?:let's|lets|we should|we could|you should|you two should|wanna|want to|how about|what about|"
+    r"why don't|come with|join me|help me|can you|could you|will you|would you|you in\b|are you in|"
+    r"bet you|i dare you|race you|swap|trade|deal\?|meet me)\b", re.IGNORECASE)
+_GROUP = re.compile(r"\b(?:you two|you guys|both of you|y'all|everyone|everybody|guys)\b", re.IGNORECASE)
+
+
+# A plan for "us" (live, dec9b: Maddie to Bonnie, "let's go find a spot where
+# the cameras can't see us argue about stats", with no name in it).
+_WE_PLAN = re.compile(
+    r"\b(?:let's|lets|we should|we could|we can|we gotta|we've got to|we need to|shall we|why don't we|"
+    r"how about we|what if we)\b", re.IGNORECASE)
+
+
+def proposes_to_others(segments, others, user=None):
+    """Python's pre-check for process_character_message: a proposal cue in
+    the speaker's words, and a name of another character present (or the
+    group) in the same words; or a plan for "us" in a sentence that doesn't
+    name the user (`user`), with another character there. The decision
+    check then reads who it is for."""
+    spoken = " ".join(s.get("text", "") for s in segments if s.get("type") == "dialogue")
+    if user and others:
+        first = re.escape(user.split()[0])
+        for sentence in re.split(r"(?<=[.!?])\s+", spoken):
+            if _WE_PLAN.search(sentence) and not re.search(rf"(?<!\w){first}(?!\w)", sentence, re.IGNORECASE):
+                return True
+    if not _PLAN_CUE.search(spoken):
+        return False
+    if _GROUP.search(spoken) and others:
+        return True
+    return any(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", spoken) for name in others)
+
+# A question that asks someone to do something, not what they think.
+_REQUEST_START = re.compile(
+    r"^(?:can|could|will|would|wanna|want to|do you want|should we|shall we|how about|what about|"
+    r"why don't|why not|let's|please|you in|are you in|who's in|up for|"
+    r"(?:do )?(?:you two |you guys |you )?(?:need|want))\b", re.IGNORECASE)
+# Openings of a question about facts or opinions.
+_OPINION_START = re.compile(
+    r"^(?:is|isn't|are|aren't|was|wasn't|were|do|does|did|don't|doesn't|have|has|had|what|who|"
+    r"whose|when|where|which|why|how|right|really|seriously|maybe|fair|you think|think|"
+    r"don't you think|isn't it|ever|any)\b", re.IGNORECASE)
+# A remark about something worth hearing or knowing, not a request.
+_REMARK = re.compile(
+    r"\b(?:should|gotta|got to|need to|have to|must) (?:hear|know|see|have seen|have heard)\b"
+    r"(?! (?:it|this) through)", re.IGNORECASE)
+
+
+def _decides_for_others(narration, names):
+    """Narration that has an AI character (or "we", "everyone") agree, go
+    along or move ("*Alex agrees to come*", "*we all leave*")."""
+    who = r"\b(?:we|everyone|they|" + "|".join(re.escape(n) for n in names if n) + r")\b"
+    return bool(re.search(who + r"[^.!?]*\b(?:agree|follow|come|go|goes|went|leave|join|decide|nod|accept|"
+                          r"say yes|says yes|head|walk|drive|skip)", narration or "", re.IGNORECASE))
+
+
+def _only_remarks(spoken, names):
+    """True when every sentence spoken is a remark ("you two should hear
+    what…") or a question asking for information or an opinion, with no
+    request among them."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", spoken or "") if s.strip()]
+    if not sentences:
+        return False
+    lead = re.compile(r"^(?:(?:hey|so|and|but|ok(?:ay)?|look|well|come on|man|guys|you two|"
+                      + "|".join(re.escape(n) for n in names if n) + r")\b[,\s]*)+", re.IGNORECASE)
+    for sentence in sentences:
+        body = lead.sub("", sentence).strip(" ,")
+        # "Bonnie, be honest: was that better than yours?" (live, dec9e)
+        body = re.sub(r"^(?:settle (?:it|this)|be honest|honestly|tell (?:me|us)|admit it|real talk)\s*[:,—–-]\s*",
+                      "", body, flags=re.IGNORECASE) or body
+        if re.fullmatch(r"(?:settle (?:it|this)|be honest|tell (?:me|us)|admit it|real talk)[.!]?", body, re.IGNORECASE):
+            continue          # asks for a verdict, said before the question
+        if _REQUEST_START.match(body):
+            return False
+        if sentence.endswith("?"):
+            if _OPINION_START.match(body) or len(body.split()) <= 3:
+                continue
+            return False
+        if _REMARK.search(body) and not re.search(r"\b(?:let's|we should|come|go|skip|meet)\b", body, re.IGNORECASE):
+            continue
+        if re.match(r"(?:the|a|an|he|she|it|it's|they|that|that's|this|there|i|i'm|i've|my|his|her|their|"
+                    + "|".join(re.escape(n) for n in names if n) + r")\b", body, re.IGNORECASE) \
+                and not re.search(r"\b(?:you|let's|we)\b", body, re.IGNORECASE):
+            continue          # a plain statement about the world
+        return False
+    return True
+
+# Words that offer a deal or a softer version rather than a new request.
+_COMPROMISE_CUE = re.compile(
+    r"\b(?:favou?r|instead|how about|what if|compromise|deal|meet (?:you|me) halfway|"
+    r"moves? to|moved to|push(?:ed)? (?:it|that|your \w+) to|cleared it|in exchange|"
+    r"i'?ll (?:cover|owe|make it up)|owes? you)\b", re.IGNORECASE)
+
+_FILLER_WORDS = {
+    "proposes", "propose", "proposed", "suggests", "suggest", "suggested", "asks", "asked", "asking",
+    "wants", "wanted", "offers", "offer", "offered", "tells", "told", "invites", "invite", "instead",
+    "favor", "favour", "could", "should", "still", "later", "even", "also", "really", "much", "very",
+    "need", "needs", "make", "makes", "does", "doing", "done", "take", "takes", "give", "gives", "able",
+    "your", "yours", "someone", "something", "everyone", "anyone", "anything", "everything", "time",
+    "times", "unless", "long", "before", "feel", "feels", "like", "yourself", "myself", "himself", "herself",
+}
+
+
 _OPENERS = r"(?:(?:hey|look|listen|okay|ok|so|and)\b[,\s]*)?"
 
 
@@ -293,6 +400,9 @@ class Agency:
         # (name, other) -> band. Without them, trust comes from the card.
         self.trust_lookup = None
         self.respect_lookup = None
+        # Who the message being checked is from (task 10: characters propose
+        # to each other through the same check, process_character_message).
+        self.author_role = "the user's character"
 
     # ----- state ------------------------------------------------------------
 
@@ -337,6 +447,27 @@ class Agency:
             decision["status"] = "resolved"
 
     # ----- the decision check ------------------------------------------------
+
+    def process_character_message(self, speaker, segments, recent_messages, *, turn, index, present):
+        """Task 10: an AI character's reply that proposes a plan to other AI
+        characters with them goes through the same decision check, with the
+        speaker as proposer and the others as the ones who choose. Python
+        runs it only when the speaker's words carry a proposal cue and name
+        another character present, or speak to the group
+        (`proposes_to_others`), so most replies cost no call. Returns the
+        report of process_user_message, or None when not run."""
+        others = [name for name in present if name != speaker and name in self.profiles]
+        if speaker not in self.profiles or not others \
+                or not proposes_to_others(segments, others, user=self.user["name"]):
+            return None
+        saved = self.user, self.profiles, self.author_role
+        self.user = {"name": speaker}
+        self.profiles = {name: profile for name, profile in saved[1].items() if name != speaker}
+        self.author_role = "an AI character, speaking to the other characters"
+        try:
+            return self.process_user_message(segments, recent_messages, turn=turn, index=index, present=others)
+        finally:
+            self.user, self.profiles, self.author_role = saved
 
     def process_user_message(self, segments, recent_messages, *, turn, index, present):
         """Check one user message (its parsed segments) for proposals and
@@ -414,6 +545,23 @@ class Agency:
         # proposal about something else ("apologize to Maddie" while "go to
         # the bonfire" is open) is new, and the revisit is the mistake.
         proposal = self._parse_proposal(detected.get("proposal"), present)
+        spoken = " ".join(s.get("text", "") for s in segments if s.get("type") == "dialogue")
+        narration = " ".join(s.get("text", "") for s in segments if s.get("type") != "dialogue")
+        if proposal and not _decides_for_others(narration, [*self.profiles]) \
+                and not _COMPROMISE_CUE.search(spoken) and _only_remarks(spoken, [*self.profiles, user_name]):
+            # Error 47 (live Dec 7-9): "You two should hear what FSU's captain
+            # said about you", "Bonnie, fair's fair?" and "maybe you owe
+            # Bonnie an apology?" opened decisions. Remarks and questions that
+            # ask for an opinion aren't proposals (Eric, Dec 9).
+            proposal = None
+        compromise = self._compromise_on(proposal, user_name, spoken, turn) if proposal else None
+        if compromise is not None:
+            # A compromise offered to the people refusing an open decision
+            # argues that decision (live, Dec 9, dec9b: "your lift moves to
+            # seven, same session" while Malik refused "skip your lift at
+            # six" was read as a new routine proposal, so nothing was argued).
+            proposal = None
+            revisits = revisits + [compromise] if compromise not in revisits else revisits
         if proposal and revisits:
             if any(_same_subject(proposal["summary"], d["summary"]) for d in revisits):
                 proposal = None
@@ -547,7 +695,7 @@ class Agency:
 
     def _create_decision(self, proposal, ratings, turn, index):
         ratings = ratings if isinstance(ratings, dict) else {}
-        proposer = self.user["name"]
+        proposer = self.user["name"]       # the author: the user, or a character (task 10)
         positions = {}
         for name in proposal["affected"]:
             rating = ratings.get(name)
@@ -581,6 +729,42 @@ class Agency:
         self.state["decisions"].append(decision)
         return decision
 
+    def _compromise_on(self, proposal, proposer, spoken="", turn=None):
+        """The open decision a "new proposal" only adjusts, or None: one the
+        same person proposed, that everyone the new one affects still
+        refuses (open, not firm), sharing a word with its summary or with
+        their concern or condition ("lift" in "moving Malik's lift to
+        seven" and "I can still do my lifts later")."""
+        affected = set(proposal.get("affected") or ())
+        wanted = self._stems(proposal.get("summary"))
+        if not affected or not wanted:
+            return None
+        for decision in reversed(self.open_decisions()):
+            positions = decision["positions"]
+            if decision["proposer"] != proposer or not affected <= set(positions):
+                continue
+            if not all(positions[name]["level"] > 0 and not positions[name]["locked"] for name in affected):
+                continue
+            texts = [decision["summary"]] + [positions[name].get(key) or "" for name in affected
+                                             for key in ("concern", "condition")]
+            if any(wanted & self._stems(text) for text in texts):
+                return decision
+            # Live, dec9c: "your lift moves to seven" against "skip practice and
+            # do a sprint drill" shares no word. Offered as a deal on the latest
+            # open decision, within a few turns, it is still an argument on it.
+            recent = turn is None or turn - decision.get("updated_turn", decision["turn"]) <= COMPROMISE_TURNS
+            if recent and decision is self.open_decisions()[-1] and _COMPROMISE_CUE.search(spoken or ""):
+                return decision
+        return None
+
+    def _stems(self, text):
+        """Meaningful words cut to four letters, so "lift", "lifts" and
+        "lifting" meet, without the cast's names or filler words."""
+        names = {name.casefold() for name in [*self.profiles, self.user["name"]]}
+        words = [word for word in re.findall(r"[A-Za-z0-9'’-]+", text or "")
+                 if word.casefold().removesuffix("'s").removesuffix("’s") not in names]
+        return {word[:4] for word in key_words(" ".join(words)) if word not in _FILLER_WORDS}
+
     # ----- prompts for the decision calls ------------------------------------
 
     def _user_prompt(self, transcript, latest):
@@ -612,7 +796,7 @@ LATEST MESSAGE:
             for name, profile in self.profiles.items()
         )
         return f"""You are the DECISION CHECK for a collaborative story app. You analyse the
-latest message from {user}, the user's character. Do not write story content.
+latest message from {user}, {self.author_role}. Do not write story content.
 
 In this story every AI character makes their own choices. {user}'s speech and
 *narration* can suggest what the others do, but never decides it for them.
@@ -631,7 +815,10 @@ TASKS:
    come*", "*we all leave for the station*").
    NOT proposals: {user}'s own actions ("*{user} opens the box*"), events in
    the world ("*the lights go out*"), questions that only ask for information
-   or an opinion, and ordinary conversation. Also not: what someone else in
+   or an opinion ("fair's fair?", "you think she meant it?"), remarks
+   ("you two should hear what the captain said"), and ordinary conversation.
+   A compromise or new offer on an OPEN DECISION ("fine, your lift moves to
+   seven instead") argues that decision: put it in "revisits". Also not: what someone else in
    charge has already decided or set up (a coach's line-up, drill or rule, a
    referee's call, a sponsor's terms), a match or drill already under way,
    and {user} passing that on ("*Coach puts them on one team*", "Coach wants
@@ -744,7 +931,7 @@ doesn't fully settle it.
             ]
         return f"""You are the DECISION EVALUATION for a collaborative story app. You judge
 how each AI character honestly feels, from that character's own point of view.
-Do not write story content. {user} is the user's character; never rate {user}.
+Do not write story content. {user} is {self.author_role}; never rate {user}.
 
 CHARACTERS:
 {characters}

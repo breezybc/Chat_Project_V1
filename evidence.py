@@ -85,7 +85,7 @@ def candidates(entries):
     in `entries`)."""
     found = []
     for index, entry in enumerate(entries):
-        for segment in entry.get("segments") or []:
+        for position, segment in enumerate(entry.get("segments") or []):
             text = " ".join(str(segment.get("text") or "").split())
             if not text:
                 continue
@@ -93,10 +93,10 @@ def candidates(entries):
             parts = [part.strip() for part in _SENTENCE_END.split(text) if part and part.strip()]
             for part in parts:
                 found.append({"text": part, "speaker": entry.get("speaker"), "narrated": narrated,
-                              "index": index})
+                              "index": index, "segment": position})
             if len(parts) > 1:
                 found.append({"text": text, "speaker": entry.get("speaker"), "narrated": narrated,
-                              "index": index})
+                              "index": index, "segment": position})
     return found
 
 

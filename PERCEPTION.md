@@ -43,6 +43,7 @@ The speaker is always `full`. In the code, `HEARS` is full or heard, `SEES` is f
 - **Someone asleep** (unavailable) gets nothing.
 - **Before the user is placed,** everyone is together (presence.py), so everyone gets everything.
 - **Someone with no known location** (once the user's is known) gets only a call by name, a text or a phone call meant for them. Called by name, they answer and join the scene (the Dec 7 rule). Texted or phoned, they answer from where they are and stay there.
+- **Words said on the way out** are heard where they were said, not where the speaker went: words before a closing move ("*She walks out.*", error 45, Dec 7 late), and since Dec 9 a character's own spoken exit ("I'm heading out. Night, guys."), which moves them by the words alone (SCENE_TRACKING.md, "Spoken exits"). If narration before the words had the speaker walk in somewhere, they spoke after arriving, so the new place counts.
 - **Someone whose room is unknown** (recorded only as `Apartment`) might be behind any door, so they get calls and noises but don't overhear normal talk, and nobody overhears them.
 
 ## How the delivery is found
@@ -143,7 +144,7 @@ Eric chose "Eric's view, with cut-aways in full" (Dec 7):
 
 ## Tests
 
-`tests/test_perception.py` has 89 offline tests: every test in the guide (doors, same room, knowledge, state), plus the word lists, the places file, the scene manager's door rules, engine tests (each character's transcript, the player's view, calls and texts answered in kind, unplaced characters answering), and since Dec 8 the open-door rules at home, where a listener stands, getting caught, and a secret listener not answering. The full offline suite passes: 807 tests (Dec 8, 4:30 PM, after the places work; `tests/test_world_places.py` covers perception in Eric's real apartment and at the Pike house).
+`tests/test_perception.py` has 94 offline tests: every test in the guide (doors, same room, knowledge, state), plus the word lists, the places file, the scene manager's door rules, engine tests (each character's transcript, the player's view, calls and texts answered in kind, unplaced characters answering), and since Dec 8 the open-door rules at home, where a listener stands, getting caught, and a secret listener not answering. The full offline suite passes: 807 tests (Dec 8, 4:30 PM, after the places work; `tests/test_world_places.py` covers perception in Eric's real apartment and at the Pike house).
 
 Live (Dec 8): `tools/live/live_perception.py` gained two scenes: Eric listening at Bonnie's door and getting caught when she opens it, and an open door at home that Eric then shuts.
 

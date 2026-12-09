@@ -50,6 +50,16 @@ def cued_roles(settings, text):
     return found
 
 
+def one_off_role(label):
+    """A one-off person the scene brings in who fits none of the story's
+    roles ("Bonnie's friend", Eric, Dec 9): no description, way of speaking
+    or lines, so no personality, and nothing about them is remembered. The
+    narrator speaks for them only to answer and join the moment."""
+    label = " ".join(str(label or "").split())[:40] or "passer-by"
+    return {"role": label, "description": "", "speech_style": "", "voice_lines": [], "names": [],
+            "one_off": True}
+
+
 def person_for(role, name):
     """A voice entry (like a supporting cast entry) for a named walk-on."""
     first = name.split()[0]
@@ -61,6 +71,7 @@ def person_for(role, name):
         "speech_style": role["speech_style"],
         "voice_lines": role["voice_lines"],
         "role": role["role"],
+        "one_off": bool(role.get("one_off")),
     }
 
 
@@ -73,9 +84,7 @@ def appeared(history, settings):
             if not name or not role_label or name in seen:
                 continue
             seen.add(name)
-            role = find_role(settings, role_label) or {
-                "role": role_label, "description": "", "speech_style": "", "voice_lines": [],
-            }
+            role = find_role(settings, role_label) or one_off_role(role_label)
             people.append(person_for(role, name))
     return people
 
@@ -97,6 +106,13 @@ def new_walk_on(role, taken, name=None):
     name = clean_name(name)
     if name and name.casefold() not in taken:
         return person_for(role, name)
+    if role.get("one_off"):
+        # Unnamed: called by who they are ("Bonnie's friend").
+        label = role["role"][:1].upper() + role["role"][1:]
+        for candidate in [label] + [f"{label} {n}" for n in range(2, 6)]:
+            if candidate.casefold() not in taken:
+                return person_for(role, candidate)
+        return None
     for candidate in role["names"]:
         if candidate.casefold() not in taken:
             return person_for(role, candidate)

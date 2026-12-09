@@ -12,6 +12,10 @@ case-insensitive substring.
 Since Dec 7 the model only lists events and Python decides who they concern
 (scene_manager.py), so this checks both together.
 
+The "spoken exit" cases (Dec 9, ROADMAP task 14 check 4) check that a
+character's own words move them when the narration doesn't, and that a
+goodbye, a threat, or "I should go" with no move moves nobody.
+
 APARTMENT_CASES (perception.py, Eric's guide) run in the guide's apartment,
 with its places file and doors: rooms named by alias or owner, a room the
 apartment doesn't have, doors, and listening at a door. There a location
@@ -111,11 +115,13 @@ CASES = [
      [say("Alex, what do you want to order?")],
      {}),
     # Dec 7: events resolved by Python, and "no location" meaning "not here".
-    ("time skip: 'the two of them' come along, the rest are unplaced",
+    # Since Dec 8 (task 15) a time skip no longer unplaces the others: the
+    # scene manager leaves them where they were, and time_skip.py (not run
+    # here) places them plausibly. So Taylor, unnamed, must not change.
+    ("time skip: 'the two of them' come along, the rest stay where they were",
      state(Alex="The Rat", Jordan="The Rat", Taylor="Home", Eric="The Rat"), USER,
      [narr("Next morning, the film room. The two of them are already stretching when I get there.")],
-     {"Eric": {"location": "film"}, "Alex": {"location": "film"}, "Jordan": {"location": "film"},
-      "Taylor": {"location": False}}),
+     {"Eric": {"location": "film"}, "Alex": {"location": "film"}, "Jordan": {"location": "film"}}),
     ("leaving without a destination leaves the scene",
      state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), USER,
      [narr("Taylor grabs her bag and leaves without a word.")],
@@ -132,11 +138,13 @@ CASES = [
      state(Alex="Hotel / Room 214", Jordan="Hotel / Room 214", Taylor="Home", Eric="Hotel / Room 214"), "Alex",
      [narr("Alex grabs his key card and slips out of the room while Jordan sleeps.")],
      {"Alex": {"location": False}, "Jordan": {"participation": "unavailable"}}),
+    # A weekday header is a time skip too: Taylor, unnamed, stays where she
+    # was for the scene manager (time_skip.py places her, Dec 8).
     ("a weekday header places the user and the people it names",
      state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), USER,
      [narr("Saturday, the home opener. Alex wears the armband for the first half and hands it to Jordan at the break.")],
      {"Eric": {"location": "home opener"}, "Alex": {"location": "home opener"},
-      "Jordan": {"location": "home opener"}, "Taylor": {"location": False}}),
+      "Jordan": {"location": "home opener"}}),
     ("the user moves alone: nobody follows",
      state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), USER,
      [narr("After lunch, the library.")],
@@ -145,6 +153,37 @@ CASES = [
      state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), USER,
      [narr("Jordan sighs. She gets up and walks out to the street.")],
      {"Jordan": {"location": "street"}}),
+    # Dec 9: a character's own spoken exit (ROADMAP task 14, check 4). The
+    # words move them when the narration didn't (presence.spoken_exit).
+    ("spoken exit: words alone leave the scene",
+     state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), "Alex",
+     [say("\"Alright, I'm heading out. Later, guys.\"")],
+     {"Alex": {"location": False}}),
+    ("spoken exit: the words name where to",
+     state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), "Taylor",
+     [say("\"I'm off to the library.\""), narr("Taylor swings her bag onto her shoulder.")],
+     {"Taylor": {"location": "library"}}),
+    ("spoken exit: heading for the door and saying so is leaving",
+     state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), "Jordan",
+     [narr("Jordan grabs her jacket and heads for the door."), say("\"Night, guys. I'm out.\"")],
+     {"Jordan": {"location": False}}),
+    ("spoken exit: a narrated move before the words stands",
+     state(Alex="Flat / Living Room", Jordan="Flat / Living Room", Taylor="Flat / Living Room",
+           Eric="Flat / Living Room"), "Alex",
+     [narr("Alex walks into the kitchen."), say("\"Okay, I'm heading out.\"")],
+     {"Alex": {"location": "kitchen"}}),
+    ("spoken exit: a goodbye alone is not one",
+     state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), "Alex",
+     [say('"Night, guys."'), narr("Alex waves from the couch.")],
+     {}),
+    ("spoken exit: a threat is not one",
+     state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), "Jordan",
+     [say("\"Hurry up or I'm leaving.\"")],
+     {}),
+    ("spoken exit: 'I should go' and she doesn't move",
+     state(Alex="Cafe", Jordan="Cafe", Taylor="Cafe", Eric="Cafe"), "Jordan",
+     [say('"I should go."'), narr("But she doesn't move.")],
+     {}),
 ]
 
 PRONOUNS = {"Alex": "he/him", "Jordan": "she/her", "Taylor": "she/her", "Eric": "he/him"}
@@ -181,10 +220,14 @@ B1, B2 = "Apartment / Bedroom 1", "Apartment / Bedroom 2"
 KITCHEN, LIVING = "Apartment / Kitchen", "Apartment / Living Room"
 FLAT_PLACES = [
     {"name": "Apartment", "label": "Apartment", "aliases": ["the apartment"]},
-    {"name": "Bedroom 1", "label": B1, "aliases": ["Bonnie's room"], "owner": "Bonnie", "door": "open"},
-    {"name": "Bedroom 2", "label": B2, "aliases": ["Maddie's room"], "owner": "Maddie", "door": "open"},
-    {"name": "Kitchen", "label": KITCHEN, "aliases": []},
-    {"name": "Living Room", "label": LIVING, "aliases": []},
+    # "inside" marks a room (places.py, Dec 8): "her room" from its owner
+    # looks only at rooms, so without it Maddie's room wasn't found.
+    {"name": "Bedroom 1", "label": B1, "inside": "Apartment", "aliases": ["Bonnie's room"], "owner": "Bonnie",
+     "door": "open"},
+    {"name": "Bedroom 2", "label": B2, "inside": "Apartment", "aliases": ["Maddie's room"], "owner": "Maddie",
+     "door": "open"},
+    {"name": "Kitchen", "label": KITCHEN, "inside": "Apartment", "aliases": []},
+    {"name": "Living Room", "label": LIVING, "inside": "Apartment", "aliases": []},
 ]
 
 
@@ -215,14 +258,20 @@ APARTMENT_CASES = [
      flat(Eric=LIVING, Bonnie=B2, Maddie=B2, Malik=KITCHEN), "Maddie",
      [narr("Maddie shuts the door and drops onto the bed.")],
      {"rooms": {B2: "closed"}}),
+    # Since Dec 8 (Eric's house rules) the listener stands outside the room:
+    # in a hallway on file, else the building. This flat has no hallway.
     ("listening at a door",
      flat(doors={B1: "closed"}, Eric=LIVING, Bonnie=B1, Maddie=B1, Malik=KITCHEN), "Malik",
      [narr("Malik creeps down the hall and presses his ear to Bedroom 1's door.")],
-     {"Malik": {"listening": B1}}),
+     {"Malik": {"location": "=apartment", "listening": B1}}),
     ("someone whose room was unknown, shown here",
      flat(Eric=LIVING, Taylor="Apartment", Malik=KITCHEN), USER,
      [narr("Taylor is curled up on the couch, scrolling her phone.")],
      {"Taylor": {"location": "=apartment / living room"}}),
+    ("spoken exit: going to bed is her own room",
+     flat(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=KITCHEN), "Bonnie",
+     [narr("Bonnie stretches and yawns."), say("\"I'm going to bed. Night, guys.\"")],
+     {"Bonnie": {"location": "=apartment / bedroom 1"}}),
 ]
 
 

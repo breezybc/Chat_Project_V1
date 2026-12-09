@@ -171,7 +171,9 @@ def _match_role(value, roles):
     for role in roles:
         if label in role["role"].casefold() or role["role"].casefold() in label:
             return role["role"]
-    return None
+    # Someone who fits no role ("Bonnie's friend"): a one-off the narrator
+    # speaks for (walk_ons.one_off_role; Eric, Dec 9).
+    return " ".join(str(value).split())[:40]
 
 
 class TurnRouter:
@@ -605,8 +607,15 @@ recently; they are not AI characters, and the narrator speaks for them):
   character and not in any list above ("one of the freshmen", "*Eric asks a
   defender*", "hey, you with the camera"), set "walk_on" to the closest role
   above. If the message gives that person a name, put it in "walk_on_name".
-- Only when someone is actually spoken to and should answer; not for crowds
-  in the background, and never for anyone already listed.{hint_line}""")
+- A one-off person who fits none of these roles can answer too: someone the
+  scene just brought in for a moment, such as a character's friend who walks
+  up and joins the group, or a passer-by spoken to. Set "walk_on" to a few
+  words saying who they are ("Bonnie's friend", "the bartender") and
+  "walk_on_name" to their name if the messages give one. Pick them when they
+  were spoken to, or when the latest message just brought them over to the
+  group and they would naturally say something.
+- Only when someone is actually spoken to or just joined and should answer;
+  not for crowds in the background, and never for anyone already listed.{hint_line}""")
 
         if not user_present:
             sections.append(f"""OFF-SCREEN SCENE:

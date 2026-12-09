@@ -319,6 +319,10 @@ class Memory:
         to go by, the people who heard at least half the scene."""
         if not entries:
             return []
+        # A message only part of which was whispered counts as its two parts
+        # (perception.split, error 48): the whispered words reach only the
+        # people they were whispered to.
+        entries = [part for entry in entries for part in perception.split(entry)]
         names = {part.casefold() for name in self.people + self.supporting for part in name.split()}
         words = {word.split("'")[0][:5] for word in key_words(text) if word.split("'")[0] not in names}
         scored = []
@@ -576,8 +580,12 @@ class Memory:
         speaker = _first_named(text, self.people + self.supporting)
         if speaker is None:
             return False
+        # "Sam" or "Priya" is the voice "Sam Ortiz" or "Priya Shah" (error 50:
+        # a side character's own words were always filed as an event).
         return any(
-            segment["type"] == "dialogue" and (segment.get("voice") or entry["speaker"]) == speaker
+            segment["type"] == "dialogue" and (
+                (segment.get("voice") and speaker in (segment["voice"], *segment["voice"].split()))
+                or (not segment.get("voice") and entry["speaker"] == speaker))
             for entry in entries for segment in entry["segments"]
         )
 

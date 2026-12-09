@@ -2,7 +2,7 @@
 
     python tools/live/live_long_play.py [--work DIR]
 
-36 turns over six scenes built on the competition hooks (task 8d): the
+38 turns over six scenes built on the competition hooks (task 8d): the
 sprint leaderboard, Friday's pair-graded game, a short training-room
 moment, Malik at the fence, the home opener with the split armband and the
 FSU podcast jab, and the Volta joint video, then the away-trip hotel room.
@@ -19,12 +19,48 @@ decisions, relationships and memories. Read it for:
 - Priya (error 7): her first sentence answers the question;
 - persuasion: the trust changes after a proposal is won or refused;
 - /evolve: suggestions earned and in voice, cautions where they should be.
+
+At the end, a count of the relationship events (Dec 9, task 8d): by type,
+the competition share (beat_fairly, impressed, teamed_up), the rivalry
+share (those plus Bonnie and Maddie's teasing and mocking of each other),
+how many came from the characters' own narration, and ankle mentions a turn.
+
+After each turn that moves anyone, a "[where: ...]" line shows everyone's
+place (Dec 9: in dec9a the rivals dropped out of their own scenes, and
+only a careful read of perception lines showed when).
 """
+
+import re
 
 from live_setup import fresh_story
 
 from conversation import Conversation  # noqa: E402
 from main import Renderer, is_pinned, propose_evolution, show_change  # noqa: E402
+from relationships import BANTER, OUTCOMES  # noqa: E402
+
+RIVALS = {"Bonnie", "Maddie"}
+
+
+def event_counts(events, history, turns, user):
+    """The task 8d numbers for one run, as printed lines."""
+    kinds = {}
+    for event in events:
+        kinds[event["type"]] = kinds.get(event["type"], 0) + 1
+    competition = [event for event in events if event["type"] in OUTCOMES]
+    jabs = [event for event in events if event["type"] in BANTER and {event["actor"], event["target"]} == RIVALS]
+    from_replies = [event for event in competition if event.get("said_by") not in (None, "", user)]
+    ankle = sum(len(re.findall(r"\bankles?\b", segment["text"], re.IGNORECASE))
+                for entry in history if entry.get("message_type") == "character"
+                for segment in entry.get("segments") or [])
+    total = len(events) or 1
+    return [
+        f"events: {len(events)}, by type: {dict(sorted(kinds.items(), key=lambda item: -item[1]))}",
+        f"competition (beat_fairly, impressed, teamed_up): {len(competition)} of {len(events)}"
+        f" ({100 * len(competition) // total}%), {len(from_replies)} of them from the characters' own narration",
+        f"rivalry (competition plus Bonnie and Maddie's jabs at each other): {len(competition) + len(jabs)} of"
+        f" {len(events)} ({100 * (len(competition) + len(jabs)) // total}%)",
+        f"ankle mentions in the characters' messages: {ankle} ({ankle / max(1, turns):.2f} a turn)",
+    ]
 
 TURNS = [
     # 1. The sprint leaderboard, Cobb Stadium
@@ -89,17 +125,38 @@ TURNS = [
 ]
 
 
+def placements(conversation):
+    """Everyone's place, as one line ("Eric: Tunnel | Bonnie: Tunnel | ...")."""
+    scene = conversation.scene_manager
+    people = scene.state["characters"]
+    names = [scene.user_character_name] + list(scene.character_names)
+    return " | ".join(f"{name}: {people[name]['location'] or 'not placed'}"
+                      + (" (guessed)" if people[name].get("inferred") else "") for name in names)
+
+
 def main():
     renderer = Renderer()
     renderer.debug = True
     store, thread, pack, work = fresh_story(db="long_play.db")
-    conversation = Conversation(store, thread, on_event=renderer)
+    events = []
+
+    def on_event(event):
+        if event.get("type") == "relationships":
+            events.extend(event.get("events") or [])
+        renderer(event)
+
+    conversation = Conversation(store, thread, on_event=on_event)
+    where = None
     for number, text in enumerate(TURNS, 1):
         print(f"\n>>> [{number}] {text}")
         if text == "/continue":
             conversation.continue_conversation()
         else:
             conversation.user_message(text)
+        now = placements(conversation)
+        if now != where:
+            print(f"\n[where: {now}]")
+            where = now
 
     print("\n\n======== /decisions")
     print(conversation.agency.describe())
@@ -129,6 +186,9 @@ def main():
         for proposal in proposals:
             print("\n(skipped)" if proposal["problem"] else "")
             show_change(proposal)
+    print("\n======== relationship events (task 8d)")
+    for line in event_counts(events, conversation.history, len(TURNS), conversation.user_character["name"]):
+        print(line)
     store.close()
     print(f"\n[work folder: {work}]")
 
