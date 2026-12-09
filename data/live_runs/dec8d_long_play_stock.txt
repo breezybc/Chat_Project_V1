@@ -1,0 +1,1295 @@
+﻿.\.venv\Scripts\python.exe : character output hit a token limit (prompt=4443, output=150)
+At line:1 char:354
++ ... Y_MODEL=''; .\.venv\Scripts\python.exe data\live_runs\count_calls.py  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (character outpu...43, output=150):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+card output hit a token limit (prompt=4449, output=1200)
+
+>>> [1] *Late afternoon at Cobb Stadium. Eric tapes the GPS sprint leaderboard to the dugout wall: Bonnie and Maddie tied at the top, to the metre.* Leaderboard's up. You two are dead level on sprint distance.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie tilts her head, inspecting Eric with a critical glint that suggests she's already decided he isn't interesting enough to waste a compliment on.*
+"Eric, darling, you're reading the stats like they're love letters, which is adorable if it wasn't so obvious you haven't seen a match in five years."
+*She smooths her knee-high socks and ignores the leaderboard entirely, focusing instead on Malik standing nearby.*
+"Malik, babe, do you think I look like I'm about to sprint into the sun with those heels? Probably not, but it's definitely not bad for morale."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - The last reply asked Malik something.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the dugout railing, spinning a gold chain between his fingers so fast it blurs into a circle of light.*
+"Don't worry about the heels, princess. They're just decoration for your legs, and I know what those look like without them."
+*His eyes flick from Bonnie to Eric, unreadable but heavy with the weight of something unsaid.*
+"But if you two are so busy celebrating stats, maybe I should go tell Sam I'm done here."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric reveals the leaderboard shows Bonnie and Maddie tied, directly impacting their goal to win the camp invite.]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie taps the leaderboard with a red-painted fingernail, her grin sharp enough to cut glass as she ignores Malik's dramatic exit threat entirely.*
+"Malik, if you tell Sam you're done, I'll bet you can't complete a single drill before sunset,"
+"And Eric? You didn't mention the left-side drift in your love letters."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 3 AI responses for a medium scene.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric for treating stats like romance]
+[  evidence (Bonnie): "Eric, darling, you're reading the stats like they're love letters, which is adorable if it wasn't so obvious you haven't seen a match in five years."]
+[  ambiguous, half strength: nothing shows an edge]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie challenged Malik's ability to finish drills]
+[  evidence (Maddie): "Malik, if you tell Sam you're done, I'll bet you can't complete a single drill before sunset,"]
+[  Bonnie -> Eric: familiarity +2]
+[  Malik -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+>>> [2] Priya, how does Coach want the tie broken?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator as Priya Shah (low, dialogue) - Priya Shah was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+Narrator (as Priya Shah):
+*The sun dips below the stadium bleachers, casting long shadows across the practice field where Sam Ortiz has already flagged the session over for recovery.*
+"Coach wants you to decide this yourself, Eric," Priya says.
+[perception, Narrator: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks Priya for Coach's specific instructions on resolving the tie.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks the bottom of the GPS tablet, just enough to make it wobble.*
+"Coach Reyes doesn't want our opinions; she wants us to break each other until only one of us can stand."
+"So don't ask me how to fix a tie you didn't notice."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [3] *Coach Reyes lines them up for one 60-metre sprint. Maddie gets the better start and crosses half a stride ahead.* Maddie by a hair. Bonnie, that's still your best time this month.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie rolls her eyes and smooths the hem of her training kit, ignoring the leaderboard entirely.*
+"Oh my God, you're literally obsessed with numbers when the whole point is who looks better doing them."
+*She steps back, adjusting her captain's armband with a sharp flick of her wrist.*
+"And if Coach wants us to decide this ourselves, she clearly forgot that breaking ties involves strategy, not just showing up. Maybe I should go break Malik's chain for him; at least he wouldn't need stats to prove he's handsome."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Coach announces Maddie won the sprint, directly challenging Bonnie's standing.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans back on her heels, watching Eric's tablet with an expression that suggests she'd rather be anywhere else but listening to him read it.*
+"And if you're so obsessed with the numbers, why don't you check who dropped the ball during that drill? Just saying."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie beat_fairly Eric (public, matters 1) - Maddie beat Eric in the 60-metre sprint]
+[  evidence (Eric's narration): "Coach Reyes lines them up for one 60-metre sprint. Maddie gets the better start and crosses half a stride ahead."]
+
+[relationship event: Eric praised Bonnie (public, matters 1) - Eric complimented Bonnie on her sprint time]
+[  evidence (Eric): "Bonnie, that's still your best time this month."]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie joked that Eric cares too much about stats]
+[  evidence (Bonnie): "Oh my God, you're literally obsessed with numbers when the whole point is who looks better doing them."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Eric: familiarity +2]
+[  Bonnie -> Eric: warmth +6, respect +3, familiarity +2, familiarity +2]
+
+>>> [4] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie continue their banter about stats and the tie-breaker.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Oh my God, you're literally obsessed with numbers when the whole point is who looks better doing them."" (Bonnie); ""And if Coach wants us to decide this ourselves, she clearly forgot that breaking ties involves strategy, not just showing up."" (Bonnie); regenerating]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie adjusts her captain's armband, her heel clicking sharply against the turf as she steps closer to Malik.*
+"Babe, stop letting her read your mind; you look like you're waiting for a press conference instead of just standing there."
+"And don't think I'll help you find that dropped ball unless you promise to take me for dinner later."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie continue their banter about stats and the tie-breaker.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie crosses her ankles and leans against the equipment cart, pretending to inspect her own shoelace instead of looking at Eric's tablet.*
+"You think dropping a ball makes me look bad? That was Malik tripping over his own ego."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie teased Malik about looking like he was waiting for a press conference]
+[  evidence (Bonnie): "Babe, stop letting her read your mind; you look like you're waiting for a press conference instead of just standing there."]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie mocked Malik (public, matters 1) - Maddie mocked Malik for tripping and implied he has an ego]
+[  evidence (Maddie): "That was Malik tripping over his own ego."]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Malik -> Maddie: warmth -5, tension +8, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+[memory (fact, importance 2): Bonnie promised Malik she would take him for dinner if he helped her find the dropped ball. - known by Bonnie, Malik]
+
+[memory (fact, importance 2): Maddie accused Malik of tripping over his own ego during the drill. - known by Maddie, Malik, Bonnie, Eric]
+
+>>> [5] Bonnie, want a rematch tomorrow, same distance?
+
+[decision: "invite Bonnie to a rematch tomorrow" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie tucks her hair behind her ear with an exaggerated flourish, ignoring the way Malik's gaze lingers on her collarbone instead of the field.*
+"Malik, if you're going to stand there looking like a mannequin, at least make it worth my while and tell me which restaurant in Coral Gables can handle a queen before sundown," she says, turning her sharp teal eyes on Eric with a smirk that suggests she's already won the argument. "And don't think I'll be taking any of your GPS advice if you're still reading those love letters to the leaderboard."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - The last reply asked Malik something.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the dugout, letting his shoulders drop into an easy posture as he twirls a pen between two fingers instead of his keys.*
+"Dinner's on you if I find that dropped ball, princess. Consider it training fuel."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [6] *Friday, the small-sided game. Coach puts Bonnie and Maddie on one team against the starting back line and grades them as a pair.* Coach is grading you two together today. Same team, same score.
+
+[decision: "Coach assigns Bonnie and Maddie to the same team for a graded game" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 5 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie plants her foot firmly on the turf, wincing just slightly as the pressure shifts under her right ankle, but she keeps her face bright and unbothered for the cameras rolling nearby.*
+"Coach grading us? Please. It's not a test of who runs faster; it's a test of who looks like they're having more fun while doing it."
+*She glances at Maddie, offering a smile that doesn't quite reach her eyes before turning back to Eric with a sharp, polished tilt of her chin.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Coach announces a new team pairing that directly impacts the competition between Bonnie and Maddie.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Coach grading us?" (Bonnie); regenerating]
+
+Maddie:
+*Maddie plants her foot on a loose cone, spinning it with her toe to clear the space between them.*
+"If we're grading based on 'fun,' I'm calling that fun: who can hit the other's weak side without getting tackled first."
+*She eyes the small-sided setup, calculating the angles for the play instead of watching Eric's face.*
+"Let's see if your numbers catch a drift that happens when you're tired."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (promise, importance 3): Malik promised Bonnie he would take her for dinner in Coral Gables if he finds the dropped ball. - known by Bonnie, Maddie, Malik, Eric]
+
+>>> [7] Idea: Bonnie overlaps on the left and Maddie plays her in early. They won't expect you to combine.
+
+[decision: "Eric proposes a specific tactical play where Bonnie overlaps on the left and Maddie plays her in early" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric suggests a tactical play for the game against Bonnie and Maddie.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie shifts her weight, feeling the familiar ache flare in her taped right ankle but keeping her smile perfectly poised for the nearby cameras.*
+"Don't try to teach Maddie how to play if you haven't seen a pass that leaves the other girl guessing." "If Coach wants a show, let's make sure the final whistle comes with us still standing tall."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric suggests a tactical play for the game against Bonnie and Maddie.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""If Coach wants a show, let's make sure the final whistle comes with us still standing tall."" (Bonnie); ""Then don't try to teach Maddie how to play if you haven't seen a pass that leaves the other girl guessing," she counters, eyes locking onto Eric's tablet." (Bonnie); regenerating]
+
+Maddie:
+*Maddie pivots away from Eric's tablet, eyes locking onto Bonnie's taped ankle.*
+"My left side isn't drifting; it's just waiting for you to overextend so I can steal your space."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Eric teamed_up Bonnie (public, matters 1) - Eric proposed a play combining Bonnie and Maddie]
+[  evidence (Eric): "Idea: Bonnie overlaps on the left and Maddie plays her in early."]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie challenged Maddie's ability to make unpredictable passes]
+[  evidence (Bonnie): "Don't try to teach Maddie how to play if you haven't seen a pass that leaves the other girl guessing."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Eric: warmth +5, respect +4, familiarity +2]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+>>> [8] Come on, try it once. If it doesn't work, I'll stop suggesting plays.
+
+[decision: "Bonnie and Maddie try Eric's suggested play" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Come on, try it once; if the drift doesn't work, I'll make sure you're the one sprinting back to the locker room for a new pair of shoes."" (Eric); regenerating]
+
+Bonnie:
+*Bonnie tightens the tape on her ankle with a precise twist, her expression shifting from playful to clinical the moment she notices Eric watching.*
+"Don't get it twisted, intern; that drift isn't a bug, it's my signature move."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [9] *On the next attack Maddie slips the ball inside the full-back and Bonnie scores off the overlap.* That's the move. You two just split the whole back line.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie plants her foot, the tape on her right ankle holding firm against the ache, and watches the play develop with a smirk that doesn't reach her eyes.*
+"See? That was exactly what you'd expect if someone else tried to coach it, but I made it look effortless because I don't need anyone's help."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric praises their combined play, prompting a reaction from the rivals.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie drops to one knee, dragging her cleat across the turf to leave a scuff mark near Eric's shoe.*
+"Don't think you're saving face with that overlap; it looked like you were just handing me the ball on a silver platter."
+"Unless Roberts wants to try the drift again before I make you carry my bag for the rest of practice?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Maddie slipped the ball to Bonnie who scored]
+[  evidence (Eric's narration): "On the next attack Maddie slips the ball inside the full-back and Bonnie scores off the overlap."]
+
+[relationship event: Eric praised Bonnie (public, matters 1) - Eric praised Bonnie and Maddie for splitting the defense]
+[  evidence (Eric): "That's the move. You two just split the whole back line."]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie's ankle injury and reliance on coaching]
+[  evidence (Maddie): "Unless Roberts wants to try the drift again before I make you carry my bag for the rest of practice?"]
+[  Maddie -> Bonnie: warmth +5, respect +4, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: warmth +5, respect +4, familiarity +2, warmth -5, tension +8, familiarity +2]
+[  Bonnie -> Eric: warmth +6, respect +3, familiarity +2]
+
+>>> [10] /continue
+
+[router: Bonnie (low, mixed) - Bonnie and Maddie react to the successful play and Eric's commentary.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie rolls her neck with a crisp pop, pretending to check her reflection in Maddie's visor while ignoring the scuff mark on the turf.*
+"Oh please, don't threaten me with bag duty when you're the one who just dragged your cleat through my perfect kit."
+"And tell Sam to bring out the post-game smoothies before I change my mind about who gets them."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Bonnie and Maddie react to the successful play and Eric's commentary.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie wipes dirt off her shin and points to the scuff mark she left near Eric's shoe.*
+"That's a deposit on the smoothie debt, since you can't read between those lines."
+
+"Next time, maybe bring actual stats instead of trying to coach my feet like I'm made of glass."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie scuffing her kit]
+[  evidence (Bonnie): "Oh please, don't threaten me with bag duty when you're the one who just dragged your cleat through my perfect kit."]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie mocked Eric's coaching style]
+[  evidence (Maddie): "Next time, maybe bring actual stats instead of trying to coach my feet like I'm made of glass."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+[memory (event, importance 2): Eric suggested a play where Bonnie overlaps left and Maddie plays her in early. - known by Bonnie, Maddie, Eric]
+
+[memory (event, importance 3): Bonnie scored off the overlap while Maddie slipped the ball inside the full-back. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 2): Bonnie has a taped right ankle that aches during play. - known by Bonnie]
+
+[memory (event, importance 2): Maddie left a scuff mark on the turf near Eric's shoe as a deposit on a smoothie debt. - known by Bonnie, Maddie, Eric]
+
+>>> [11] Priya, what did Coach write on the sheet?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator as Priya Shah (low, dialogue) - Priya Shah was spoken to by name.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+Narrator (as Priya Shah):
+*Coach Reyes blows the whistle, signaling the end of the small-sided game; the streamer's camera zooms in on the scuff mark near Eric's shoe before cutting to black.*
+"Coach wrote 'combined efficiency score' on the sheet," Priya says, stepping over a stray cone. "Which means she wants you to stop guessing and start looking at what actually worked."
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks Priya directly about Coach's written instructions on the sheet.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[secret: Bonnie gave away a private fact in front of Eric: "Bonnie tucks her hair behind one ear, flashing a practiced smile that hides the ache in her taped ankle."; regenerating]
+
+Bonnie:
+"Stop looking at the sheet like it's your resume, Eric, and watch the real art."
+*Bonnie snaps her fingers near his ear, then spins on one heel to face Priya.*
+"Combined efficiency?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [12] /continue
+
+[router: Bonnie (low, dialogue) - Priya answers the question about the sheet while Bonnie reacts to the new metric.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+[secret: Bonnie gave away a private fact in front of Eric: "Bonnie grabs her water bottle, taking a sharp sip that hides the way her taped ankle twitches under the turf."; regenerating]
+
+Bonnie:
+*Bonnie checks her reflection in the water bottle, straightening her ponytail while keeping her expression perfectly composed.*
+"Combined efficiency? I prefer 'aerial dominance,' but whatever floats your boat, data nerd."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [13] *After practice, the training room. Bonnie is on the table, alone with Eric, untying her right boot slowly.* You were favoring your right side out there. Want me to take a look?
+
+[decision: "Eric offers to examine Bonnie's injured ankle" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie peels the tape from her right boot with practiced precision, wincing only a fraction of a second before snapping back into her usual bright facade.*
+"Oh, stop looking at it like you're diagnosing a cold; I'm just tired of playing on one leg while the other catches a break."
+"Besides, if Sam sees the bruising, he'll tell Coach I need rest instead of letting me prove I can still outrun Maddie."
+[perception, Bonnie: normal | Bonnie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [14] Okay. Then promise me you'll ice it tonight, at least.
+
+[decision: "Bonnie promises to ice her ankle" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 11 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Stop looking at it like you're diagnosing a cold; I'm just tired of playing on one leg while the other catches a break."" (Bonnie); regenerating]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+Bonnie twists her boot off the bench with a sharp
+*rip*
+of Velcro, wincing just enough to sell the pain before she can fix it.
+[perception, Bonnie: normal | Bonnie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [15] *Maddie walks in for a band and stops when she sees Bonnie on the table.* Hey, Maddie. Grab whatever you need, we're almost done.
+
+[decision: "Maddie is asked to grab supplies while Eric and Bonnie finish" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie peels herself off the bench and shoves her tablet into her hoodie pocket, eyes darting between Bonnie's ankles and Eric's clipboard.*
+"Let's go." "But if you're logging another set, tell Sam to run it with Malik so his chain can spin while you count cones."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [16] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to the invitation to grab equipment while Bonnie watches.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shoves her tablet into her hoodie pocket, the red string dangling from her mouth like a loose thread.*
+"Stop counting cones and ask Sam if he wants smoothies before we leave; I'm taking the deposit on that turf back."
+"Unless you're too busy reading numbers to notice who actually owns this bench?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie responds to the invitation to grab equipment while Bonnie watches.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie rolls her eyes so hard it looks like she's checking if they're still attached, then grabs an ice pack from the cart without breaking stride.*
+"Touch grass before you melt into one of those spreadsheets, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Eric (public, matters 1) - Maddie mocked Eric for being obsessed with cones and ignoring her]
+[  evidence (Maddie): "Unless you're too busy reading numbers to notice who actually owns this bench?"]
+[  ambiguous, half strength: nothing shows an edge]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie for being obsessed with spreadsheets]
+[  evidence (Bonnie): "Touch grass before you melt into one of those spreadsheets, babe."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Eric: familiarity +2]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+>>> [17] *Outside, by the parking lot fence. Malik is pocketing his phone as Eric comes out with the ice buckets.* Hey Malik. Long call?
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 13 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik slides the gold chain back into his hoodie pocket and checks his reflection in the darkening window, trying to hide the fact that he's been staring at Eric too long.*
+"Long call? Nah, just making sure my manager doesn't text me while I'm out here looking like a lost golden retriever."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Bonnie has a bruised right ankle and plans to hide it from Sam. - known by Bonnie, Eric]
+
+[memory (event, importance 2): Eric asked Bonnie to ice her ankle tonight. - known by Bonnie, Maddie, Eric]
+
+>>> [18] You watch their film. Are Bonnie and Maddie better together or apart?
+
+[decision: "ask for opinion on team pairing" is routine; everyone can go along]
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric asks Malik for his opinion on the team dynamic.]
+
+[Turn 14 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops spinning the pen and tosses it casually to Eric, catching his reflection in the darkening window like a mirror.*
+"You watching film all day and still missing the drift? Girl's got the heart of a lion but her hips don't know how to cut inside."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik teased Eric (public, matters 1) - Malik teased Eric about missing the drift between Bonnie and Maddie]
+[  evidence (Malik): "Girl's got the heart of a lion but her hips don't know how to cut inside."]
+[  ambiguous, half strength: the model was unsure]
+[  Malik -> Eric: familiarity +2]
+
+>>> [19] /continue
+
+[router: Malik (low, dialogue) - Malik responds to Eric's question about the girls' dynamic.]
+
+[Turn 14 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik catches the pen mid-air, letting it bounce twice on his knee before flicking it back toward the field where the girls are arguing.*
+"You got a head for stats but no feel for the game? Come find me when they actually drop a ball instead of guessing."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [20] *Saturday, the home opener. Bonnie wears the captain's armband for the first half; at the break Miami is up 1-0 and she has to hand it to Maddie in front of the Breakaway cameras.* Armband swap. Bonnie, your half, your lead.
+
+[decision #1: "Eric instructs Bonnie to hand over her captain's armband to Maddie at halftime" (significant) | Bonnie: firmly refuse (high) - Publicly yielding leadership proves she is second-best and weakens her standing with Coach.; Maddie: refuse (medium) - Accepting the armband feels like a concession to Bonnie's ego rather than a merit-based promotion.]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (high, mixed) - Bonnie was spoken to.]
+
+[Turn 15 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*The red light of the Breakaway camera hums softly, casting a sterile glow on Bonnie's face as she holds the captain's armband tight against her chest, her knuckles turning white beneath the fabric.*
+"Please don't make me do this in front of the lens, babe. It's not about who needs the lead more; it's about who looks like they own the room while holding it."
+*She glances at Eric, her expression softening just enough to be polite before hardening again, and then shoots a sharp, warning look toward the tunnel.*
+"If Coach wants me to hand this off, we'll see her face when the score drops below zero. But I'm not moving a muscle until she says it herself."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (high, mixed) - Eric commands the armband swap at halftime in front of cameras.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie doesn't wait for Bonnie's warning to finish; she steps into the tunnel ahead, keeping her shoulders squared so the Breakaway cameras catch the full width of her stance.*
+"Don't threaten her with your face, you idiot. The score isn't dropping because we're nervous; it's because Coach Reyes knows exactly who owns this room when the whistle blows."
+*She reaches up and tugs the captain's armband off Bonnie's arm, ignoring the way the metal clinks against her own sleeve.*
+"If you need to hold onto that bandage for your ego, fine. But we don't need a parade of queens marching down here while I'm trying to win a spot on the national team."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie rejected Bonnie (public, matters 2) - Maddie rejected Bonnie's attempt to keep the captaincy]
+[  evidence (Maddie): "Don't threaten her with your face, you idiot."]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie mocked Bonnie for holding onto the armband]
+[  evidence (Maddie): "But we don't need a parade of queens marching down here while I'm trying to win a spot on the national team."]
+[  Bonnie -> Maddie: warmth -12, tension +12, familiarity +2, warmth -10, tension +16, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, familiarity +2]
+
+>>> [21] /continue
+
+[router: Bonnie (high, mixed) - Bonnie and Maddie must react to the armband swap and the public confrontation.]
+
+[Turn 15 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*The red light of the Breakaway camera burns into Bonnie's face, making her skin glow under the sterile stadium lights, while she keeps her voice low enough to be heard only by Maddie and Eric.*
+"Don't look at me like I'm surrendering my crown, babe. You think handing me the armband now makes me look weak? It just means you're scared that if I lead, you'll have to try harder to keep up."
+*She steps off the bench, her heels clicking on the concrete as she leans against the tunnel wall, forcing Maddie to watch her move.*
+"And don't even try your little 'I own this room' act with Coach watching; she sees us exactly as we are: two rivals who can't stop trying to be the other." "Oh my God, stop looking at me like I'm made of glass. You want to take the armband?"
+*Bonnie runs a hand through her chestnut shag, smoothing down a strand of hair that has escaped its tie.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (high, mixed) - Bonnie and Maddie must react to the armband swap and the public confrontation.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+[echo: Maddie repeated "You want to take the armband?"" (Bonnie); ""And don't even try your little 'I own this room' act with Coach watching; she sees us exactly as we are: two rivals who can't stop trying to be the other."" (Bonnie); regenerating]
+
+Maddie:
+*Maddie doesn't flinch when Bonnie leans against the tunnel wall, keeping her eyes locked on the red light of the camera instead of looking for an escape.*
+"Your ego is heavy enough to sink a submarine, so drop it before you crush our feet."
+*She tugs her cleat free from the turf, dusting off the dirt with a sharp flick that sends a small cloud into the air.*
+"Coach wants us to lead together, not split hairs over who holds the bandage tighter."
+
+"Fine. You want the armband? Here it is."
+*Maddie shoves the captain's strip onto her own shoulder with a deliberate click of the plastic against her sleeve, ignoring the way the camera operator zooms in on her movement.*
+"But don't think this makes us friends; if you try to step over my head again during the second half, I'll leave a mark that won't wash out."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie teased Maddie about being scared of her (with an edge)]
+[  evidence (Bonnie): "You think handing me the armband now makes me look weak?"]
+[  the model said teased; signs: Maddie is stung]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie's ego as excessive]
+[  evidence (Maddie): "Your ego is heavy enough to sink a submarine, so drop it before you crush our feet."]
+[  Maddie -> Bonnie: warmth -2, tension +4, familiarity +1]
+[  Bonnie -> Maddie: familiarity +1, warmth -3, tension +8]
+
+>>> [22] *Second half. Maddie wins the ball back in midfield and puts Bonnie through for the second goal. Miami wins 2-0.* That's two halves, one assist each way. Who's doing the post-game interview?
+
+[decision: "Eric asks who will do the post-game interview" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks who will handle the post-game interview after the match ends.]
+
+[Turn 16 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie straightens her jersey and fixes her hair, refusing to let the post-game interview cameras see a flicker of anything but confidence.*
+"Don't read my silence as weakness, Eric; I'm just waiting for Malik to walk onto this field so we can show them who runs this team."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks who will handle the post-game interview after the match ends.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shrugs off the captain's armband with a sharp, rhythmic bounce of her shoulder, letting it drop onto the grass so it doesn't slide under Eric's shoe.*
+"Don't act like you need the belt to lead; I've been dragging this team since freshman year without one."
+"Go ahead and talk to Malik about dinner if that makes you feel less like a statistic, but don't expect me to wait around for a press conference."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teamed_up Bonnie (public, matters 1) - Maddie won the ball and put Bonnie through for a goal]
+[  evidence (Eric's narration): "Maddie wins the ball back in midfield and puts Bonnie through for the second goal."]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie dismissed Eric's concern about her silence]
+[  evidence (Bonnie): "Don't read my silence as weakness, Eric; I'm just waiting for Malik to walk onto this field so we can show them who runs this team."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Maddie: warmth +5, respect +4]
+[  Maddie -> Bonnie: warmth +5, respect +4]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [23] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie react to the game result and Eric's question about the interview.]
+
+[Turn 16 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Don't read my silence as weakness, Eric; I'm just waiting for Malik to walk onto this field so we can show them who runs this team."" (Bonnie); ""And don't even try your little 'I own this room' act with Coach watching; she sees us exactly as we are: two rivals who can't stop trying to be the other."" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie spins on one heel to face the camera crew, her reflection sharpening against the stadium floodlights while she smooths a stray strand of hair off her collarbone.*
+"Don't you dare think I'm hiding from the interviews, Eric; I just need exactly forty-five seconds for Malik to make his entrance before I decide who gets to talk about my eyeliner."
+
+"Besides, if we're splitting hairs over leadership, maybe Coach should check whose ego is actually causing the crowd noise instead of mine."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie react to the game result and Eric's question about the interview.]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie kicks a stray cleat across the grass, sending it skittering toward the press box where the cameras are rolling.*
+"Interviews can wait until I finish counting your steps in the tunnel, Eric."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [24] *In the tunnel, Dana Kim holds up her phone: FSU's captain on a podcast, saying Miami's midfield "eats itself" and naming them both.* You two should hear what FSU's captain said about you.
+
+[decision: "Eric suggests Bonnie and Maddie listen to a podcast where an opponent insults their team" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 17 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her jersey, hiding the faint bruise peeking through the hem of her right ankle behind the strap of her bag.*
+"And don't think I'm ignoring the FSU captain's words; obviously, I just need forty-five seconds for Malik to make his entrance before I decide who gets to talk about my eyeliner."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric shares damaging podcast news about the rivals to their faces.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Don't act like you need the belt to lead; I've been dragging this team since freshman year without one."" (Maddie); ""Go ahead and talk to Malik about dinner if that makes you feel less like a statistic, but don't expect me to wait around for a press conference."" (Maddie); regenerating]
+
+Maddie:
+*Maddie kicks a loose cleat, sending it skittering toward the press box where the cameras are rolling.*
+"Don't tell me Coach cares about what some FSU captain said on a podcast like that counts for something."
+*She shoves her water bottle into her hoodie pocket, the red drawstring dangling loose.*
+"And if Malik makes his entrance before you're ready to talk about my eyeliner, I'm going to be the one who needs forty-five seconds to find him."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Bonnie hid a bruised right ankle behind her jersey strap. - known by Bonnie]
+
+[memory (event, importance 3): Maddie took the captain's armband from Bonnie during halftime. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 2): Miami won the home opener 2-0 with one goal each in the halves. - known by Bonnie, Maddie, Eric]
+
+>>> [25] /continue
+
+[router: Bonnie (medium, dialogue) - Eric shares gossip about FSU's captain calling them out on a podcast.]
+
+[Turn 17 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Don't you dare think I'm ignoring the FSU captain's words; obviously, I just need forty-five seconds for Malik to make his entrance before I decide who gets to talk about my eyeliner."" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie taps the side of her head with a manicured nail, checking the reflection in a stray stadium light.*
+"He doesn't even know I'm here yet. If I wait for him to walk on stage, I'll be standing next to a mannequin."
+*She glances at Eric over her shoulder.*
+"You're the only one who knows he's taking a call, right?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric shares gossip about FSU's captain calling them out on a podcast.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie doesn't wait for Eric to finish his thought; she spins on her heel, the captain's armband catching a stray light that makes the plastic gleam like cheap jewelry.*
+"If you're listening for his voice, keep your ears open, but don't mistake silence for surrender."
+*She tucks her chin into her collar, refusing to look at either of them while she checks the reflection in the tunnel glass.*
+"And if he hasn't walked through that door by the time I finish my water, consider it a forfeit. No press conference can save you from missing the bus."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [26] Maddie, what do you want to say back to her? On the pitch, I mean.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 18 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie doesn't wait for Eric to finish asking; she grabs her water bottle and takes a long sip, letting the plastic crinkle loudly against the quiet tunnel.*
+"I'm not saying anything to that FSU captain. He thinks we eat each other because he's too blind to see we're just two different engines in the same chassis."
+*She kicks a stray piece of turf at the wall with her toe, watching it skid before settling back into place.*
+"If I open my mouth now, Coach sees me making a scene."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Eric asks Maddie how to respond to Bonnie's latest provocation about the pitch.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+Bonnie:
+*Bonnie doesn't even look at Dana Kim holding her phone, keeping her gaze fixed on the tunnel mouth where Malik should be arriving by now.*
+"I don't care what FSU thinks, babe; obviously, we're winning without needing any validation from strangers who clearly haven't seen the highlights."
+*She steps closer to Maddie, forcing the midfielder to shrink into herself just by occupying the same space.*
+"But since you seem so invested in keeping my mouth shut, maybe I should just go find Malik and tell him he can skip dinner if he wants to listen to your little speech."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie's speech and implied she was annoying (with an edge)]
+[  evidence (Bonnie): "But since you seem so invested in keeping my mouth shut, maybe I should just go find Malik and tell him he can skip dinner if he wants to listen to your little speech."]
+[  the model said teased; signs: it hits a sore spot]
+[  ambiguous, half strength: hits a sore spot; read as mocking]
+[  Maddie -> Bonnie: warmth -2, tension +4]
+
+>>> [27] Bonnie, same question.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 19 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie smooths the red plastic of her hair tie against the back of her neck, ignoring the way Malik's shadow stretches long across the tunnel floor.*
+"Don't you dare tell me to wait for someone who's clearly busy taking calls with his ego; if he wants to be a statue in my honor, let him stand there and look good."
+"And since Coach Reyes is probably watching every second of us from her luxury box, I'm going to assume the interview can wait until we've both proven we're still dangerous."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks Bonnie to respond to the same question he previously asked Maddie.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shoves her water bottle deep into her hoodie pocket, hiding the condensation from prying eyes.*
+"Coach Reyes isn't watching us; she's watching the scoreboard, and right now it says we just handed FSU our asses on a platter." "Fix your face before Dana clips you for 'drama' while we walk out."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [28] *Monday, the Volta shoot. The brand wants a joint skills video and will only use takes where both of them land the trick: a give-and-go into a crossbar hit.* Volta needs both of you to land it in the same take.
+
+[decision: "Eric proposes a joint skills video shoot requiring both Maddie and Bonnie to land a specific trick together" is routine; everyone can go along]
+
+[decision #1: Bonnie has softened with time]
+
+[decision #1: Maddie has softened with time]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 20 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie watches Malik stand alone at the far end of the gym, ignoring the brand's setup, and lets her eyes slide over to Eric with a look that promises she'll decide who gets credit for saving him from himself.*
+"Volta wants us to land the trick together? Please, as if you're not standing in my shadow while I make them look at your tablet."
+*She taps her own ankle, where the fresh bruise throbs beneath the tape, before flashing a smile so bright it nearly blinds the camera crew.*
+"Malik isn't going to find that dropped ball because he's too busy staring at me."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - A new Volta shoot requirement forces both rivals to coordinate a specific trick together.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a stray cone across the gym floor, sending it clattering toward the brand's equipment shed while she eyes Bonnie's stance.*
+"You think I'm standing in your shadow? Try landing the trick without me blocking your view of the camera again, and you'll be wearing my hoodie for the rest of the shoot."
+
+"Volta needs this to look like we're actually trying, not just dancing around each other."
+*She points a manicured nail at the far end of the gym where Malik stands alone, then flicks her wrist toward Eric.*
+[perception, Maddie: normal, a noise (clatter) | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [29] *Take seven. Bonnie's pass is perfect and Maddie hits the bar.* That's the one. Do it once more for safety?
+
+[decision: "repeat the trick take for safety" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks the rivals to repeat the successful Volta trick for safety.]
+
+[Turn 21 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+[echo: Bonnie repeated ""Malik isn't going to find that dropped ball because he's too busy staring at me, but if Volta thinks we need two people to land the trick, maybe I'll let you be the third wheel."" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie taps her bruised ankle with one manicured nail, wincing only enough to sell the pain before flashing a smile at the camera lens.*
+"Volta wants two people? Fine, but if you two are going to look like a choreographed dance routine, at least make sure the lighting hits my eyeliner."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks the rivals to repeat the successful Volta trick for safety.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Volta needs this to look like we're actually trying, not just dancing around each other."" (Maddie); regenerating]
+
+Maddie:
+*Maddie kicks the stray cone toward the equipment shed instead of watching the camera.*
+"If Volta wants a choreographed dance, let's hope you didn't forget to check your own reflection before we start." "And since Malik isn't here to save us from our own egos, I'm taking the deposit on that turf back again."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Bonnie passed to Maddie who hit the bar]
+[  evidence (Eric's narration): "Bonnie's pass is perfect and Maddie hits the bar."]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie's reflection and ego]
+[  evidence (Bonnie): "Fine, but if you two are going to look like a choreographed dance routine, at least make sure the lighting hits my eyeliner."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +5, respect +4, warmth +2]
+[  Bonnie -> Maddie: warmth +5, respect +4]
+
+>>> [30] /continue
+
+[router: Bonnie (low, dialogue) - Eric asks for a safety take, prompting Bonnie and Maddie to react to the request.]
+
+[Turn 21 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans over the glossy Volta backdrop, ignoring the camera's hum and the ache thumping in her right ankle.*
+"Touch grass before you melt into one of those spreadsheets, babe."
+"And don't think I'm letting you take my bag just because you dragged your cleat through my kit."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks for a safety take, prompting Bonnie and Maddie to react to the request.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a stray cone hard enough to rattle the gym floor, turning her body so she blocks Eric's view of the Volta backdrop.*
+"If you think I'm letting you watch my reflection while we dance for a brand deal, you haven't spent enough time in the locker room." "Don't look at the tablet; look at where I'm stepping."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [31] Maddie, can you cover my equipment shift on Saturday? I have a lab.
+
+[decision: "Maddie covers Eric's equipment shift" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 22 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie spins on her heel, kicking a stray cone toward the equipment shed just to make noise.*
+"Covering your shift? Cute."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie rejected Eric (public, matters 1) - Maddie dismissed Eric's request to cover his shift]
+[  evidence (Maddie): "Covering your shift? Cute."]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [32] Priya, is it always like this between those two, or is this new?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator as Priya Shah (low, dialogue) - Priya Shah was spoken to by name.]
+
+[Turn 23 | Scene: LOW (auto) | thinking off]
+
+Narrator (as Priya Shah):
+*The gym lights hum with a low electrical buzz, casting long shadows across the polished floor where Bonnie's bruised ankle and Maddie's scuffed sneaker are the only things touching ground.*
+"I've seen this dance since freshman year, Eric; it hasn't gotten easier, just louder for the cameras," Priya says.
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (event, importance 2): Eric asked Maddie to cover his equipment shift on Saturday. - known by Bonnie, Maddie, Eric]
+
+>>> [33] *That night, the team hotel in Durham. Coach's roommate rule puts Bonnie and Maddie in one room, and Eric drops off their recovery bands at the door.* Bands for tomorrow. You two all right in here?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 24 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie checks the reflection of Maddie's scuffed sneaker in the darkened window, then turns to face Eric with a practiced, unreadable smile.*
+"Bands? Cute."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks if they are okay in their shared room after dropping off recovery bands.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks the door closed with her heel, cutting off any noise from the hallway before she turns to Eric with a tight, unreadable smile.*
+"Don't worry about us; if they need recovery bands, I'll make sure Bonnie doesn't use mine unless she's bleeding on my turf."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [34] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's question about their room situation.]
+
+[Turn 24 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans her hips against the doorframe, watching Maddie's shadow stretch across the room before she forces a laugh that sounds too bright for the quiet hallway.*
+"Bleeding on your turf? That's just dramatic flair, babe; you're already staining my kit with your competition anxiety."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie respond to Eric's question about their room situation.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie crosses her arms over her chest, blocking the view of the recovery bands on the bed.*
+"Don't think that 'cute' answer lets you in; if Bonnie uses my band, I'm charging her a deposit in smoothies."
+"So, what's it going to be?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [35] Before Duke tomorrow: what's the one thing each of you needs from the other on the pitch?
+
+[decision: "Eric asks Bonnie and Maddie to state their specific needs from each other before the game" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 25 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans against the doorframe, watching Maddie cross her arms with a practiced, unreadable smile that doesn't quite hide the way she's checking for exits.*
+"Don't worry about us; if Bonnie uses your band, I'll make sure you're paying in smoothies. But tell Coach Reyes to stop putting us in the same room; it's not exactly a spa retreat when we have to breathe each other's competition."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Don't think that 'cute' answer lets you in; if Bonnie uses my band, I'm charging her a deposit in smoothies."" (Maddie); ""So, what's it going to be?"" (Maddie); regenerating]
+
+Maddie:
+*Maddie kicks the door closed with her heel, cutting off the hallway noise before she turns to Eric with a tight smile.*
+"Don't ask me if we're okay; I'm saving my breath for whoever tries to use Bonnie's band without paying the deposit."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [36] /continue
+
+[router: Bonnie (low, dialogue) - Both rivals have just answered Eric's question and need to maintain their competitive tension.]
+
+[Turn 25 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie checks her reflection in the darkened window, adjusting the tape on her ankle with a flick of her manicured nail.*
+"Don't think I'm hiding; I'm just calibrating my stride so you don't have to carry me to the bus."
+
+"Besides, if we're sharing a room, I need you to stop kicking my door closed like it owes you rent."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Both rivals have just answered Eric's question and need to maintain their competitive tension.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie drops the recovery band onto the bed with a sharp thud, making sure it lands near Bonnie's foot.*
+"If you're going to calibrate your stride, maybe try it on someone else; I'm saving my energy for counting how many times you steal my hoodies."
+[perception, Maddie: normal, a noise (thud) | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [37] Goodnight. Don't kill each other.
+
+[decision #1: Bonnie has softened with time]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 26 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie stands by the window, watching the city lights blur past her reflection in the glass while she subtly adjusts the tape on her right ankle.*
+"Don't worry about the room; I'm just calibrating my stride so you don't have to carry me to the bus, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie drops the recovery band onto the bed with a sharp thud, making sure it lands near Bonnie's foot.*
+"I'm saving my energy for counting how many times you steal my hoodies."
+[perception, Maddie: normal, a noise (thud) | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[memory (fact, importance 2): Bonnie adjusted the tape on her right ankle while standing by the window. - known by Bonnie]
+
+>>> [38] /continue
+
+[router: Bonnie (low, dialogue) - Both girls are still in the room and have reasons to continue their banter.]
+
+[Turn 26 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie glides to the vanity and picks up her sketchbook, the page already filled with frantic charcoal sketches of Maddie's stride.*
+"Don't worry about the room; just don't try to borrow my hoodie while I'm drawing your secrets."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Both girls are still in the room and have reasons to continue their banter.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks her sneaker against the bedframe, making sure to avoid the recovery bands Bonnie just dropped.*
+"If you're sketching my stride, at least draw it with a smile; I want to see how bad that charcoal is before we hit the road."
+
+"So don't worry about the room, just worry about whether your hoodie can handle a new scuff mark from tonight's practice."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+
+======== /decisions
+#1 Eric: "Eric instructs Bonnie to hand over her captain's armband to Maddie at halftime" (significant, turn 15)
+   Bonnie: negotiate (low, 0/2 attempts) - Publicly yielding leadership proves she is second-best and weakens her standing with Coach.
+   Maddie: negotiate (low, 0/2 attempts) - Accepting the armband feels like a concession to Bonnie's ego rather than a merit-based promotion.
+
+======== /relationships
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -55, respect +87, familiarity 100, tension 0
+     - Maddie won the ball and put Bonnie through for a goal (day 1)
+     - Bonnie passed to Maddie who hit the bar (day 2)
+  -> Malik: trusts completely, adores, is strongly drawn to
+     trust +75, warmth +75, respect +0, attraction +75, familiarity 77, tension 0
+  -> Eric: neutral about
+     trust +0, warmth +17, respect +10, familiarity 17, tension 0
+     - Eric proposed a play combining Bonnie and Maddie (day 1)
+     - Eric praised Bonnie and Maddie for splitting the defense (day 1)
+Maddie:
+  -> Bonnie: doesn't trust, dislikes, respects, knows inside out
+     trust -40, warmth -21, respect +52, familiarity 100, tension 0
+     - Bonnie passed to Maddie who hit the bar (day 2)
+     - Bonnie joked about Maddie's reflection and ego (day 2)
+  -> Malik: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 49, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 13, tension 0
+Malik:
+  -> Bonnie: trusts completely, adores, respects, is strongly drawn to
+     trust +75, warmth +77, respect +40, attraction +75, familiarity 77, tension 0
+     - Bonnie teased Malik about looking like he was waiting for a press conference (day 1)
+  -> Maddie: likes
+     trust +0, warmth +38, respect +0, attraction +0, familiarity 49, tension 0
+     - Maddie challenged Malik's ability to finish drills (day 1)
+     - Maddie mocked Malik for tripping and implied he has an ego (day 1)
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 7, tension 0
+Recent events, as checked (newest last):
+  - day 1: Bonnie mocked Maddie (matters 1, public) - "You think handing me the armband now makes me look weak?" (Bonnie); the model said teased; signs: Maddie is stung; ambiguous: the model was unsure
+  - day 1: Maddie mocked Bonnie (matters 1, public) - "Your ego is heavy enough to sink a submarine, so drop it before you crush our feet." (Maddie); signs: it hits a sore spot
+  - day 1: Maddie teamed_up Bonnie (matters 1, public) - "Maddie wins the ball back in midfield and puts Bonnie through for the second goal." (Eric's narration)
+  - day 1: Bonnie teased Eric (matters 1, public) - "Don't read my silence as weakness, Eric; I'm just waiting for Malik to walk onto this field so we can show them who runs this team." (Bonnie); ambiguous: the model was unsure
+  - day 1: Bonnie mocked Maddie (matters 1, public) - "But since you seem so invested in keeping my mouth shut, maybe I should just go find Malik and tell him he can skip dinner if he wants to listen to your little speech." (Bonnie); the model said teased; signs: it hits a sore spot; ambiguous: hits a sore spot; read as mocking
+  - day 2: Bonnie teamed_up Maddie (matters 1, public) - "Bonnie's pass is perfect and Maddie hits the bar." (Eric's narration)
+  - day 2: Bonnie teased Maddie (matters 1, public) - "Fine, but if you two are going to look like a choreographed dance routine, at least make sure the lighting hits my eyeliner." (Bonnie); ambiguous: the model was unsure
+  - day 2: Maddie rejected Eric (matters 1, public) - "Covering your shift? Cute." (Maddie)
+
+======== /memories
+[fact, importance 2] Day 1: Bonnie promised Malik she would take him for dinner if he helped her find the dropped ball.
+     known by: Bonnie, Malik
+[fact, importance 2] Day 1: Maddie accused Malik of tripping over his own ego during the drill.
+     known by: Maddie, Malik, Bonnie, Eric
+[promise, open, importance 3] Day 1: Malik promised Bonnie he would take her for dinner in Coral Gables if he finds the dropped ball.
+     known by: Bonnie, Maddie, Malik, Eric
+[event, importance 2] Day 1: Eric suggested a play where Bonnie overlaps left and Maddie plays her in early.
+     known by: Bonnie, Maddie, Eric
+[event, importance 3] Day 1: Bonnie scored off the overlap while Maddie slipped the ball inside the full-back.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 2] Day 1: Bonnie has a taped right ankle that aches during play.
+     known by: Bonnie
+[event, importance 2] Day 1: Maddie left a scuff mark on the turf near Eric's shoe as a deposit on a smoothie debt.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 3] Day 1: Bonnie has a bruised right ankle and plans to hide it from Sam.
+     known by: Bonnie, Eric
+[event, importance 2] Day 1: Eric asked Bonnie to ice her ankle tonight.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 3] Day 1: Bonnie hid a bruised right ankle behind her jersey strap.
+     known by: Bonnie
+[event, importance 3] Day 1: Maddie took the captain's armband from Bonnie during halftime.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 2] Day 1: Miami won the home opener 2-0 with one goal each in the halves.
+     known by: Bonnie, Maddie, Eric
+[event, importance 2] Day 2: Eric asked Maddie to cover his equipment shift on Saturday.
+     known by: Bonnie, Maddie, Eric
+[fact, importance 2] Day 2: Bonnie adjusted the tape on her right ankle while standing by the window.
+     known by: Bonnie
+
+======== /evolve Bonnie (shown, not accepted)
+
+  personality | add
+    + When she likes someone, she teases them and gives them styling advice they didn't ask for.
+    why: In the recent story, Bonnie explicitly tells Maddie to 'stop kicking my door closed' and later says 'Draw it with a smile,' showing her specific interest in Maddie's movements and appearance beyond just general teasing.
+
+  personality | add
+    + She hides physical pain (like a bruised ankle) by adjusting tape or flashing a bright smile, refusing to let others see her struggle unless forced.
+    why: Bonnie repeatedly checks and adjusts the tape on her bruised right ankle in front of cameras and teammates while maintaining a 'bright' demeanor, specifically hiding the injury from Sam and the public.
+    ? check: touches a private fact (Bonnie's right ankle has been sore since summer workouts. She tapes it herself and keeps it from the trainers. It comes and goes: rest and proper treatment would let it heal, while hard matches and playing through it make it worse.): check it's earned and not a mix-up
+
+  relationships.Maddie | add
+    + Bonnie secretly sketches Maddie's running stride and ballet dancers in her sketchbook, viewing her as a muse she hides from the public.
+    why: The recent story reveals Bonnie opening her sketchbook to show Maddie's stride, confirming the secret hobby mentioned in her 'secrets' field and deepening their complex dynamic.
+
+======== /evolve Maddie (shown, not accepted)
+(no suggestions)
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_7d5nbyjf]
+
+=== Model calls (count_calls.py) ===
+label           calls   total s   mean s
+router             38     276.9      7.3
+scene              51      58.9      1.2
+character          81     639.5      7.9
+agency             27     129.9      4.8
+relationships      38     123.5      3.2
+outcomes           11      16.0      1.5
+memory             10      67.9      6.8
+card                2      92.3     46.2
+all               258    1405.0
+Wall time: 1409.6 s (23.5 min)
+Seconds per turn (38 turns): 37.1
