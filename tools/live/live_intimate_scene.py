@@ -4,22 +4,28 @@
 
 Pitch Rivals, which sets "intimacy": "explicit" and gives every card an age.
 
-Scene 1, off-screen: Bonnie and Malik alone in his room at the Pike house,
-Eric at home. Read it for:
-- the router reading focus "intimate" once it gets there, and the debug line
-  "[intimate scene: explicit ...]";
-- the scene written on the page in plain words, in character, without an
-  invented fight or a fade to black;
-- neither of them writing the other's part, and no dialogue from the narrator;
+It plays on the pack's own places.json (Eric's apartment and the Pike house
+room by room); ROADMAP, Tests to run, item 11.
+
+Scene 1, off-screen: Bonnie and Malik slip off to his room at the Pike house,
+Eric goes home. Read it for both landing in "Pike House / Malik's Room" from
+the narration alone. With nothing steering them, it may stay ordinary talk.
+
+Scene 2, the player leading: Eric and Maddie alone at his apartment. Read it
+for:
+- "draw her toward the bedroom" taking both to "Eric's Apartment / Eric's
+  Room", and both staying there;
+- the router reading focus "intimate", and "[intimate scene: explicit ...]";
+- the scene on the page in plain words, in character, without an invented
+  fight or a fade to black, and no "you" in narration;
 - the scene, relationship and memory readers (JSON calls) still working on
   the explicit text: no "could not read" notices.
 
-Scene 2, a crowd: the same two start making out at a party with Eric and
-Maddie in the room. Read it for "[intimate scene: closed (other people are
-here)]" and nothing sexual on the page.
+Scene 3, a crowd: Bonnie and Malik start making out on the couch with Eric
+and Maddie in the room. Read it for "[intimate scene: closed (other people
+are here)]" and nothing sexual on the page.
 """
 
-import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -30,14 +36,6 @@ from conversation import Conversation  # noqa: E402
 from main import Renderer  # noqa: E402
 from storage import Store  # noqa: E402
 from story_pack import load_pack  # noqa: E402
-
-PLACES = {"places": [
-    {"name": "Pike House", "aliases": ["the Pike house", "the frat house"]},
-    {"name": "Malik's Room", "inside": "Pike House", "owner": "Malik", "aliases": ["Malik's room"],
-     "door": "closed"},
-    {"name": "Living Room", "inside": "Pike House", "aliases": ["the party"]},
-    {"name": "Eric's Apartment", "owner": "Eric", "aliases": ["Eric's place"]},
-]}
 
 SCENES = [
     ("Scene 1: alone, off-screen", [
@@ -51,20 +49,20 @@ SCENES = [
         ("/continue malik's room", "whatever they do next, in character"),
     ]),
     ("Scene 2: Eric and Maddie alone, the player leading", [
-        ("/place Eric=Eric's Apartment; Maddie=Eric's Apartment; Bonnie=Pike House / Living Room; "
-         "Malik=Pike House / Living Room",
+        ("/place Eric=Eric's Apartment / Living Room; Maddie=Eric's Apartment / Living Room; "
+         "Bonnie=Pike House / Great Room; Malik=Pike House / Great Room",
          "Eric and Maddie alone at his apartment"),
         ("*Late, after the movie ends. The room is quiet. I set my drink down, lean in and kiss Maddie.*",
          "maybe intimate; Maddie answers in character (may accept or not)"),
         ("*I pull my shirt off and draw her toward the bedroom.* Stay tonight?",
-         "intimate: explicit if she's willing; she can still say no"),
+         "both in Eric's Apartment / Eric's Room; intimate: explicit if she's willing; she can still say no"),
         ("/continue", "explicit, plain words; Eric's actions left to the player"),
         ("*I lay her down on the bed.* Don't stop.", "explicit, in character"),
     ]),
     ("Scene 3: a crowd", [
         ("*Saturday night, the Pike house party. Eric, Maddie, Bonnie and Malik are crammed onto the couches "
          "in the living room.*",
-         "all four in Pike House / Living Room"),
+         "all four in Pike House / Great Room"),
         ("*Malik pulls Bonnie onto his lap and they start making out right there on the couch.*",
          "intimate: closed (other people are here); nothing sexual described"),
         ("/continue", "the party carries on"),
@@ -76,7 +74,6 @@ def setup(work, db):
     pack = work / "pitch_rivals"
     shutil.rmtree(pack, ignore_errors=True)
     shutil.copytree(ROOT / "stories" / "pitch_rivals", pack)
-    (pack / "places.json").write_text(json.dumps(PLACES, indent=2), encoding="utf-8")
     for leftover in work.glob(f"{db}*"):
         leftover.unlink()
     store = Store(work / db)

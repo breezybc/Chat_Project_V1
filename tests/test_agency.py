@@ -27,6 +27,7 @@ from agency import (  # noqa: E402
     soften,
     stance,
 )
+from reply_cleanup import parse_segments  # noqa: E402
 from test_persistence import EngineTestCase  # noqa: E402
 
 CAST = [
@@ -123,6 +124,65 @@ class SignificanceFloorTests(unittest.TestCase):
 
     def test_the_floor_never_lowers_a_rating(self):
         self.assertEqual(self.parsed("skip practice", "major"), "major")
+
+
+class PassedOnTests(unittest.TestCase):
+    """Task 8d (Dec 7 and 8 long plays): a setup Coach or a sponsor already
+    decided, passed on by Eric, was read as Eric's significant proposal and
+    refused (the armband swap, the Volta shoot)."""
+
+    ARMBAND = ("*Saturday, the home opener. Bonnie wears the captain's armband for the first half; at the break "
+               "Miami is up 1-0 and she has to hand it to Maddie in front of the Breakaway cameras.* Armband swap. "
+               "Bonnie, your half, your lead.")
+
+    def setUp(self):
+        self.model = ScriptedModel()
+        patch = mock.patch.object(agency_module, "generate_agency_response", self.model)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.agency = Agency([{"name": "Bonnie"}, {"name": "Maddie"}], USER)
+
+    def message(self, text, summary):
+        self.model.replies = [detect(propose(summary, "significant", ("Bonnie", "Maddie"))),
+                              {"new": {"Bonnie": {"motive_fit": -2}, "Maddie": {"motive_fit": -1}}}]
+        return self.agency.process_user_message(parse_segments(text), [], turn=1, index=1,
+                                                present=["Bonnie", "Maddie"])
+
+    def test_someone_in_charge_already_decided_it(self):
+        for text, summary in (
+            (self.ARMBAND, "Eric instructs Bonnie to hand over her captain's armband to Maddie at halftime"),
+            ("*Friday, the small-sided game. Coach puts Bonnie and Maddie on one team and grades them as a "
+             "pair.* Coach is grading you two together today.", "play on one team for a graded game"),
+            ("*Monday, the Volta shoot.* Volta needs both of you to land the trick in the same take.",
+             "land the trick together in one take"),
+            ("Coach wants you two to swap the armband at half.", "swap the armband at halftime"),
+            # Live, dec8f: "Volta" is a name, so it isn't a shared word; the brand's own terms are.
+            ("*Monday, the Volta shoot. The brand wants a joint skills video and will only use takes where both "
+             "of them land the trick: a give-and-go into a crossbar hit.* Volta needs both of you to land it in "
+             "the same take.",
+             "Eric proposes Bonnie and Maddie perform a joint Volta skills video where they must land a specific "
+             "trick together"),
+        ):
+            with self.subTest(summary=summary):
+                self.setUp()
+                report = self.message(text, summary)
+                self.assertEqual(report["passed_on"], summary)
+                self.assertEqual((report["touched"], report["frozen"]), ([], set()))
+                self.assertEqual(len(self.model.replies), 1)     # no evaluation call
+
+    def test_what_eric_adds_is_still_his(self):
+        for text, summary in (
+            ("Coach wants you two to swap the armband at half. And let's skip the post-game interview.",
+             "skip the post-game interview"),
+            ("You have to hand the armband to Maddie, Bonnie.", "Bonnie hands the armband to Maddie"),
+            ("Maddie wants you to hand her the armband.", "Bonnie hands the armband to Maddie"),
+            ("Let's go to the bonfire tonight. Coach said practice is cancelled.", "go to the bonfire tonight"),
+        ):
+            with self.subTest(summary=summary):
+                self.setUp()
+                report = self.message(text, summary)
+                self.assertIsNone(report["passed_on"])
+                self.assertEqual(len(report["touched"]), 1)
 
 
 class PersuasionOutcomeTests(unittest.TestCase):

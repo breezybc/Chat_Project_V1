@@ -187,11 +187,17 @@ def aware(person, fact, facts, memories=()):
     )
 
 
-def _said_by_others(fact, speaker, earlier, listener=None):
+def _said_by_others(fact, speaker, earlier, listener=None, people=None):
     """Whether someone other than `speaker` named one of the fact's keys in
     `earlier` ([(speaker, segments)] or [(speaker, segments, hearers)]): out
     loud, or in the user's own lines. With `listener`, only lines that
-    listener heard count (a message with hearers None counts for anyone)."""
+    listener heard count (a message with hearers None counts for anyone).
+    A mention counts only the way it would give the secret away itself:
+    "my ankles" from someone the fact isn't about is their own body, and
+    "Maddie's ankle" someone else's (live, Dec 8: Maddie's "predict my
+    ankles breaking" counted as the secret out, and Bonnie's "you tell him
+    I'm hiding a limp" in front of her then passed the guard)."""
+    owner = _owner(fact)
     for item in earlier:
         who, segments = item[0], item[1]
         hearers = item[2] if len(item) > 2 else None
@@ -203,8 +209,11 @@ def _said_by_others(fact, speaker, earlier, listener=None):
                 continue
             if segment["type"] != "dialogue" and not segment.get("user"):
                 continue
-            if mentions(segment["text"], fact["keys"]):
-                return True
+            if not mentions(segment["text"], fact["keys"]):
+                continue
+            for sentence in split_sentences(segment["text"]) or [segment["text"]]:
+                if _gives_away(sentence, voice, fact, people, segment["text"], owner):
+                    return True
     return False
 
 
@@ -230,7 +239,7 @@ def find_leaks(segments, speaker, facts, present, earlier=(), memories=(), peopl
         unaware = [
             person for person in present
             if person != speaker and not aware(person, fact, facts, memories)
-            and not _said_by_others(fact, speaker, earlier, person)
+            and not _said_by_others(fact, speaker, earlier, person, people)
         ]
         if not unaware:
             continue

@@ -36,7 +36,7 @@ import json
 import re
 
 from llm_client import generate_agency_response
-from text_utils import as_bool, clamp_int, key_words
+from text_utils import as_bool, clamp_int, key_words, split_sentences
 
 
 SIGNIFICANCE_COST = {"routine": 0, "significant": 1, "major": 2}
@@ -49,6 +49,37 @@ _DUTY_SKIPPED = re.compile(
     r"|\bstay\w*\s+out\s+all\s+night\b",
     re.IGNORECASE,
 )
+# Someone in charge has already decided it (task 8d, Dec 8): "Coach is
+# grading you two together", "Volta needs both of you to land it", "Coach's
+# roommate rule puts Bonnie and Maddie in one room". <who> is checked in
+# _passed_on: not the user, not a main character, not a pronoun.
+_DECIDED_BY = re.compile(
+    # A name, or someone in charge by what they are (live, dec8f: "The brand
+    # wants a joint skills video and will only use takes where both of them
+    # land the trick" was read as Eric's proposal).
+    r"(?P<who>\b[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?|"
+    r"\b[Tt]he\s+(?:brand|sponsor|coach|coaches|coaching\s+staff|staff|school|university|league|conference|"
+    r"program|club|team|network|producers?|director|crew|athletic\s+department|NCAA|federation|referee|ref))"
+    r"(?:['’]s(?:\s+[\w-]+){0,2}?\s+(?:rule|rules|call|orders?|decision|plan|line-?up|terms|policy|contract|schedule))?"
+    r"\s+(?:wants?|needs?|requires?|(?:has\s+|have\s+)?decided|decides|"
+    r"is\s+(?:making|having|putting|grading|pairing|splitting|starting|benching|moving)|"
+    r"makes|made|puts?|assigns?|assigned|grades?|pairs?|paired|splits?|split|says?|said|tells?|told|"
+    r"orders?|ordered|insists?|insisted|lines?\s+(?:them|us|you|\w+\s+and\s+\w+)\s+up|lined\s+\w+\s+up|"
+    r"will\s+only|only\s+(?:uses?|wants?|takes?))\b"
+)
+# A set obligation, said in the user's narration as a fact of the world: "at
+# the break she has to hand it to Maddie". In speech, "you have to" is the
+# user pushing, so it doesn't count there.
+_OBLIGED = re.compile(
+    r"\b(?:has|have|had)\s+to\b|\bmust\b|\b(?:is|are|was|were)\s+(?:supposed|required|due|set|scheduled)\s+to\b",
+    re.IGNORECASE,
+)
+_NOT_SOMEONE = {
+    "i", "we", "you", "they", "he", "she", "it", "everyone", "everybody", "nobody", "somebody", "someone",
+    "then", "and", "but", "so", "now", "okay", "ok", "hey", "look", "listen", "idea", "this", "that",
+    "there", "here", "who", "what", "which", "maybe", "just", "if", "when", "after", "before",
+}
+
 TEMPERAMENT_SHIFT = {"easygoing": 1, "steady": 0, "stubborn": -1}
 TEMPERAMENTS = tuple(TEMPERAMENT_SHIFT)
 LEVEL_NAMES = ("none", "low", "medium", "high")
@@ -127,6 +158,38 @@ def _subject_stems(summary):
     out names (capitalised), which say who, not what."""
     words = {word for word in re.findall(r"[A-Za-z0-9'-]+", summary) if not word[0].isupper()}
     return {word[:5] for word in key_words(" ".join(words))}
+
+
+def _passed_on(summary, segments, user_name, characters):
+    """Whether a proposal only passes on what someone in charge has already
+    decided, or what the world already requires: a part of the user's
+    message that names that (a coach's call, a sponsor's terms, a rule, or
+    in narration "she has to hand it to Maddie") has a sentence sharing at
+    least two meaningful words with the summary (all of them, for a
+    one-word one).
+
+    Task 8d, Dec 7 and 8: the decision check read "*at the break she has to
+    hand it to Maddie*" as "Eric instructs Bonnie to hand over her
+    captain's armband" (significant) and both refused, though the prompt
+    says a coach's line-up or a sponsor's terms, passed on, isn't the
+    user's proposal. What the user adds to it still is."""
+    wanted = _subject_stems(summary)
+    if not wanted:
+        return False
+    need = min(2, len(wanted))
+    people = {name.casefold() for name in [user_name, *characters] if name}
+    people |= {name.split()[0].casefold() for name in [user_name, *characters] if name and name.split()}
+    for segment in segments or []:
+        for sentence in split_sentences(segment.get("text", "")):
+            decided = any(
+                match.group("who").casefold().startswith("the ")
+                or match.group("who").split()[0].casefold() not in _NOT_SOMEONE | people
+                for match in _DECIDED_BY.finditer(sentence)
+            )
+            obliged = segment.get("type") == "narration" and bool(_OBLIGED.search(sentence))
+            if (decided or obliged) and len(wanted & _subject_stems(sentence)) >= need:
+                return True
+    return False
 
 
 def _same_subject(a, b):
@@ -287,6 +350,9 @@ class Agency:
              "touched": [decision, ...]   decisions created or argued this turn,
              "softened": [(decision id, name), ...],
              "withdrawn": [decision id, ...],
+             "passed_on": summary or None  a "proposal" that only passes on
+                                          what someone in charge decided
+                                          (a coach's call), so not one,
              "frozen": {names}            characters this message can't move,
              "days_passed": n             in-story days the message skips,
              "persuasion": [(name, proposer, outcome)]  outcome is "convinced"
@@ -297,8 +363,8 @@ class Agency:
                                           after a firm no)}
         """
         user_name = self.user["name"]
-        report = {"routine": None, "touched": [], "softened": [], "withdrawn": [], "frozen": set(),
-                  "days_passed": 0, "persuasion": []}
+        report = {"routine": None, "passed_on": None, "touched": [], "softened": [], "withdrawn": [],
+                  "frozen": set(), "days_passed": 0, "persuasion": []}
 
         # Decisions settled or dropped on earlier turns no longer matter.
         self.state["decisions"] = self.open_decisions()
@@ -353,6 +419,11 @@ class Agency:
                 proposal = None
             else:
                 revisits = []
+        if proposal and _passed_on(proposal["summary"], segments, user_name, list(self.profiles)):
+            # Someone in charge already decided it; the user only passed it
+            # on. Nobody's choice is asked for, so nobody is frozen by it.
+            report["passed_on"] = proposal["summary"]
+            proposal = None
         if proposal and proposal["significance"] == "routine":
             report["routine"] = proposal["summary"]
             proposal = None

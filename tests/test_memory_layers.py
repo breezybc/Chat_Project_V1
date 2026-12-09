@@ -87,6 +87,21 @@ class FactTests(MemoryTestCase):
         self.conv.undo_last_turn()                       # the park scene that brought the news
         self.assertEqual(self.texts(), ["Jordan works at the bike shop."])
 
+    def test_news_under_other_keys_replaces_the_old_fact(self):
+        """Live, dec8f: the news was logged as an update, but under other
+        keys the old fact stayed, so both were recalled."""
+        self.say(CAFE, "Alex")
+        self.models.memory_replies = [{"memories": [
+            fact("The bus to Durham leaves Friday at 7 a.m.", "bus schedule", "departure time")]}]
+        self.say(PARK, "Jordan")
+        self.models.memory_replies = [{"memories": [
+            fact("Coach changed the bus departure time from 7 a.m. to 9 a.m.", "bus schedule", "time")]}]
+        self.say(HOME)
+        self.assertEqual(self.texts(), ["Coach changed the bus departure time from 7 a.m. to 9 a.m."])
+        self.conv.undo_last_turn()
+        self.conv.undo_last_turn()
+        self.assertEqual(self.texts(), ["The bus to Durham leaves Friday at 7 a.m."])
+
     def test_someone_who_missed_the_news_keeps_the_old_fact(self):
         self.say(CAFE, "Alex")
         self.models.memory_replies = [{"memories": [fact("Jordan works at the bike shop.", "Jordan", "job")]}]
@@ -140,6 +155,42 @@ class FactTests(MemoryTestCase):
         again = fact("The bus to Durham leaves Friday at seven a.m.", "bus to Durham", "departure")
         [valid] = mem._validate([again], ["Alex"], mem.active())
         self.assertIn("same_as", valid)                   # seven is 7: told again
+
+    def test_a_claim_does_not_replace_what_was_seen(self):
+        mem = self.conv.memory
+        self.say(CAFE)
+        message = self.rows()[-1]["id"]
+        self.store.add_memory(self.thread_id, "fact", "Jordan's ankle buckled during the drill.", message,
+                              ["Jordan"], subject="Jordan", attribute="injury")
+        cover = fact("Jordan claimed he was just stretching his calf.", "Jordan", "injury")
+        [valid] = mem._validate([cover], ["Jordan"], mem.active())
+        self.assertNotIn("supersedes", valid)
+        # News that isn't a claim still replaces it.
+        news = fact("The trainer cleared Jordan's ankle for Friday.", "Jordan", "injury")
+        [valid] = mem._validate([news], ["Jordan"], mem.active())
+        self.assertEqual(valid["supersedes"]["text"], "Jordan's ankle buckled during the drill.")
+
+    def test_the_same_fact_under_other_keys(self):
+        """Live, dec8e: the bus at 7, then 9, came back as "Bus / schedule",
+        "bus departure / time" and "bus schedule / time", three facts."""
+        mem = self.conv.memory
+        self.say(CAFE)
+        message = self.rows()[-1]["id"]
+        self.store.add_memory(self.thread_id, "fact", "The bus to Durham leaves Friday at 7 a.m.", message,
+                              ["Alex", "Eric"], subject="Bus", attribute="schedule")
+        told = fact("Owen Patel told Eric the bus leaves Friday at seven.", "bus departure", "time")
+        [valid] = mem._validate([told], ["Alex"], mem.active())
+        self.assertIn("same_as", valid)
+        news = fact("Coach Reyes changed the bus departure time to 9 a.m. on Friday.", "bus schedule", "time")
+        [valid] = mem._validate([news], ["Alex"], mem.active())
+        self.assertEqual(valid["supersedes"]["text"], "The bus to Durham leaves Friday at 7 a.m.")
+        # Another subject that only shares a word isn't the same thing.
+        other = fact("Team practice starts at 6 a.m. on Friday.", "team practice", "start time")
+        self.store.add_memory(self.thread_id, "fact", "The team bus leaves at 9 a.m.", message,
+                              ["Alex", "Eric"], subject="team bus", attribute="departure time")
+        [valid] = mem._validate([other], ["Alex"], mem.active())
+        self.assertNotIn("supersedes", valid)
+        self.assertNotIn("same_as", valid)
 
 
 class EpisodicTests(MemoryTestCase):

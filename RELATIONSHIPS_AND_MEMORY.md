@@ -203,6 +203,7 @@ Each pair keeps its **last two reasons**, for example "Maddie covered for her in
 - **The call asks for** `quote` (the exact words that show it, at most 15) and `ambiguous` (could they fairly be read another way: joking or serious, teasing or mocking). It no longer asks for `public`; Python decides that.
 - **Evidence:** Python finds the sentence the quote comes from, comparing content words on their first five letters. It stores the sentence, whose message it's in, and whether it's narration or speech.
   - A quote that isn't in the new messages drops the event.
+  - Teaming up or beating someone, from the actor's own words with no "I", "we" or "let's" in them, drops the event: it's a remark on others ("That's two halves, one assist each way" isn't Eric teaming up; live, Dec 8).
   - An event with no quote is checked by its reason; if nothing matches, it is kept as ambiguous.
 - **Ambiguous** when:
   - the model says so;
@@ -210,21 +211,21 @@ Each pair keeps its **last two reasons**, for example "Maddie covered for her in
   - someone other than the actor says it ("You lied to me!" from the target);
   - the user's narration is credited to the user without naming them or saying "I";
   - the quote leaves out a "not";
-  - an act (helped, teamed up, apologized...) is only asked about or suggested;
+  - an act (helped, teamed up, apologized...) is only asked about or suggested ("Let's…", "What if…", "Idea: …");
   - the same words were also read as a clashing type (teased and mocked). Then the second reading is dropped.
 - **Applying:**
   - An ambiguous event applies at half strength and never moves witnesses.
-  - A whisper, a text or "alone with" makes it private.
+  - A whisper, a text, an aside ("away from the others") or "alone with" makes it private, and so does the message's own delivery in its perception record: a reply inside a whispered exchange is whispered back, so it stays private too (error 36, Eric, Dec 8). With a delivery on record, the spoken words don't decide it: "If you want your text notifications louder" said out loud is public (live, Dec 8). The narration's words still count.
   - The target's view changes only if the target perceived the message it came from (from the audience saved with it, `perception.py`; a message saved before perception goes by its scene state, `presence.py`).
   - Witnesses are the AI characters who perceived that message, so silent characters count, and someone who walks in halfway sees only what comes after. Narrated evidence needs eyes (full or saw) and spoken evidence needs ears (full or heard): someone in the next room who only heard a shout witnesses the words, not the shove (Dec 7 late evening).
-  - Outcome events (contest results and teamwork in the user's narration) keep full strength, with that sentence as evidence.
+  - Outcome events (contest results and teamwork in the user's narration) keep full strength, with that sentence as evidence. The outcomes call also sees what the user says with the narration, to tell who "them" are, and the user is in an outcome only if the narration names them or says "I" (Dec 8). When the call puts the user in anyway, the one other person the message names takes their place ("Maddie by a hair. Bonnie, that's still your best time" makes Bonnie the one beaten), and with nobody or several named it's dropped.
 - **Kept:** the last 20 checked events, with their evidence and ambiguity reasons, in the relationship state, so undo, retry and fork restore them. `/relationships` lists them under "Recent events"; `/debug` also shows dropped events.
 - **Teasing or mocking is Python's call.** The model spots the jab and flags a `sore_spot`. Python weighs the signs:
   - **Edge:** the target is stung (2); a sore spot, meaning a private fact's key about the target or two words of one of their fears (2); a cutting delivery (1).
   - **Fun:** the target takes it in good part (2); a grin or a laugh in the delivery (1); a pair who already get on (1).
   - **The rules:**
     - "mocked" with no edge counts half, or becomes "teased" when there's fun;
-    - "teased" that stings or hits a sore spot becomes "mocked";
+    - "teased" becomes "mocked" only when the words show an edge too: a sore spot, or a cutting delivery the target is stung by. The target looking stung alone keeps it "teased" (error 37, Eric, Dec 8: praise or banter someone takes badly isn't a put-down);
     - only a sore spot or a visible public sting keeps "mocked" at matters 2;
     - rivalry alone is not an edge.
 - **Showing in prompts:** a day's movement of 8 points shows as "warming to them lately", "cooling on them lately", or more or less impressed, before a band changes. Feelings cover everyone in the room, silent characters included.
@@ -327,6 +328,8 @@ Eric's design (Dec 8): **episodic** memory (what happened: events, conversations
 - **Semantic** (`fact`): each fact has a subject and what it's about ("Jordan / job", "bus to Durham / departure").
   - News about the same subject and attribute replaces the old fact, but only once everyone who knew the old one knows the new one. Someone who missed the news keeps recalling the old fact: each person is shown their newest fact for each subject and attribute.
   - Facts with different figures are never the same fact: "the bus now leaves at 9" is news after "the bus leaves at 7", even though the words match (found in the Dec 8 dry run).
+  - The model doesn't always use the same keys for one thing (live, Dec 8: "Bus / schedule", "bus departure / time" and "bus schedule / time" for one bus). When a fact has a figure, a fact on file with close keys (one subject's words inside the other's, and the attributes sharing a word or both about time) and a figure of its own is the same fact if the figures match, and news if they don't.
+  - Someone's claim doesn't replace what was seen: "Bonnie claimed she was recalibrating her center of gravity" is kept beside "Bonnie's ankle shifted under her cleat", though the model filed both as "Bonnie / injury" (live, Dec 8). News that isn't a claim still replaces it.
 - **Emotional** (`feeling`): one character's feeling about one person ("hurt by Maddie", "grateful to Malik", "wants a rematch with Maddie", "has come to respect Maddie"). The owner is the only knower. Strength 1 to 5. Open until something settles it.
   - **Fading** is worked out when a feeling is read, so nothing is rewritten and undo stays exact: a step every 3 story days, and every 7 for a changed view. A feeling reaches the prompt from strength 2 and is a reason to act (initiative) from strength 3. The same feeling on another occasion grows a step.
   - **Feelings sit alongside the relationship numbers (Eric) and never move them.**
@@ -427,7 +430,7 @@ Plot memory never goes into the card. The card says who someone is; memory says 
 **As built (Dec 8), where it differs from the design above.** Code in `character_state.py`. The whole state (moods, aims, the ledger, waiting suggestions) is one dict in the `character_state` column (schema 8), saved with the batch's last message like the relationship state, so `/undo`, `/retry` and `/fork` restore it exactly.
 - **Mood costs no model call.** Python sets it after each batch from what it already has:
   - the checked relationship events (section 2): the target of `mocked` is stung, the loser of `beat_fairly` frustrated and the winner triumphant, and a rival who `impressed` you leaves you rattled;
-  - reactions the narration shows ("Bonnie slams her locker shut" is angry, "his face falls" is stung), counted for the character named before the cue, or the speaker when the sentence opens with a pronoun that fits them. Your own narration never decides how someone else feels.
+  - reactions the narration shows ("Bonnie slams her locker shut" is angry, "his face falls" is stung), counted for the character named before the cue, not one after a preposition ("breaking eye contact with Malik to glare at Eric" is Maddie's glare), for the owner of a possessive ("ignoring Maddie's glare" is Maddie's), or the speaker when the sentence opens with a pronoun that fits them. Only someone the message reached counts: a character named in a scene they aren't in isn't reacting there. Your own narration never decides how someone else feels. Not counted (live, Dec 8): a wince or a flinch at the body's own pain ("wincing when a step lands on her taped ankle"), someone else's reaction ("ignoring the trivia host's glare") or a thing's ("the glare of the stadium lights", "catches the glare from the floodlights"), and anything in a sentence of a sex scene ("glares at him through heavy-lidded eyes").
 
   A mood is 1 to 3 strong, and an equal or stronger one replaces it. It fades a step every 10 messages and a step when the character changes place, and a new story day clears it. It shows only in that character's own prompt ("BONNIE RIGHT NOW"), as something to act from, not to name.
 - **Noticed comes from a scene review, not the relationship-events call.** The events call reads one batch and is already the busiest call, while a change shows across a scene. So one JSON call reads each finished scene once (or every 20 messages of a long one). It reports, per character, an aim and a possible change (one of their `arc.can_change` lines, or another lasting change), each with a quote. Python keeps a quote only when it's the character's own words or narration that names them.

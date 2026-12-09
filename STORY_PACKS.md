@@ -49,7 +49,7 @@ stories/locked_box/
     - A key matches whole words and their endings: "ankle" catches "ankles", and "limp" wouldn't catch "blimp". Pick words with only the meaning you mean: "limp" would also catch "go limp", so Pitch Rivals uses "limping" and "a limp".
     - **Who counts as knowing:** the people in `known_by`, the people in `known_by` of another private fact with one of the same keys, and anyone who holds a memory that mentions a key (they learned it during play). So once Bonnie tells Eric about her ankle, it can be talked about in front of Eric.
     - **Not a slip:**
-      - answering when someone else (you included) raised it in the last 8 messages;
+      - answering when someone else (you included) raised it in the last 8 messages, about the person it concerns: someone saying "my ankles" about their own doesn't raise it (Dec 8);
       - anything in narration: an outward sign, such as a wince or a glance at the tape, is how a secret should show;
       - "my ankle" from someone the fact isn't about, since they mean their own body.
     - A fact is about whoever its text names with "'s" ("**Bonnie's** right ankle"). From that person, "my ankle" in public is the secret itself, and is caught.

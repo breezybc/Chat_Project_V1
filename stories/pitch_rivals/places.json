@@ -34,7 +34,7 @@
       "name": "Eric's Room",
       "inside": "Eric's Apartment",
       "owner": "Eric",
-      "aliases": ["Eric's bedroom", "the main bedroom"],
+      "aliases": ["Eric's bedroom", "the main bedroom", "the bedroom"],
       "door": "open",
       "summary": "Eric's bedroom: a queen bed, blackout curtains and a desk with two monitors for game film and GPS data.",
       "details": "Off the end of the hallway. The team tablet charges on the nightstand. With the door shut it's the most private room in the apartment."
@@ -119,7 +119,7 @@
       "name": "Malik's Room",
       "inside": "Pike House",
       "owner": "Malik",
-      "aliases": ["Malik's room at the house"],
+      "aliases": ["Malik's room at the house", "the bedroom"],
       "door": "closed",
       "summary": "The room Malik keeps at the house for weekends: a bed, a mini-fridge, his framed high-school jersey and a door that locks.",
       "details": "At the end of the upstairs hallway, over the great room, so the music comes up through the floor. The window looks down on the backyard."
@@ -158,6 +158,7 @@
       "name": "Malik's Bedroom",
       "inside": "Malik's Apartment",
       "owner": "Malik",
+      "aliases": ["the bedroom"],
       "door": "closed",
       "summary": "A made bed, a closet of team gear and one good suit, a phone charger by the bed.",
       "details": "Where he takes the calls he doesn't want anyone to hear."
@@ -194,7 +195,7 @@
       "name": "Bonnie's Room",
       "inside": "Bonnie's Apartment",
       "owner": "Bonnie",
-      "aliases": ["Bonnie's bedroom"],
+      "aliases": ["Bonnie's bedroom", "the bedroom"],
       "door": "closed",
       "summary": "Bonnie's bedroom: a big bed, a vanity ringed with lights and a walk-in closet organized by color.",
       "details": "Her nursing scrubs hang beside the designer pieces. She keeps the door shut when anyone is over."

@@ -39,12 +39,18 @@ _STOP = {
 _NEGATIONS = {"not", "never", "no", "nobody", "nothing", "none", "hardly", "barely", "without"}
 _PROPOSAL = re.compile(
     r"^\W*(?:let's|let\s+us|can\s+you|could\s+you|would\s+you|will\s+you|you\s+should|we\s+should|"
-    r"maybe\s+we|how\s+about|why\s+don't|please|you\s+need\s+to|you\s+have\s+to|you\s+must)\b",
+    r"maybe\s+we|how\s+about|why\s+don't|please|you\s+need\s+to|you\s+have\s+to|you\s+must|"
+    r"what\s+if|try\s+(?:it|this|that)|come\s+on,?\s+try)\b"
+    # dec8d: "Idea: Bonnie overlaps on the left and Maddie plays her in
+    # early" was read as Eric teaming up with Bonnie.
+    r"|^\W*(?:idea|plan|suggestion|new\s+plan|here's\s+(?:an?\s+)?(?:idea|plan))\s*[:,—-]",
     re.IGNORECASE,
 )
 _PRIVATE = re.compile(
     r"\b(?:whisper\w*|murmur\w*|mutter\w*|under\s+(?:his|her|their|my|your)\s+breath|quietly|"
     r"privately|in\s+private|out\s+of\s+earshot|so\s+only\s+\w+\s+(?:can\s+)?hears?|alone\s+with|"
+    r"away\s+from\s+(?:the\s+)?(?:others|rest|group|team|table|everyone|everybody)|"
+    r"(?:pull|take|draw|step)(?:s|ed|ing)?\s+(?:\w+\s+)?aside|(?:pulled|took|drew|stepped)\s+(?:\w+\s+)?aside|"
     r"texts?|texted|texting|messag(?:e|es|ed|ing)|DMs?|DM'd)\b",
     re.IGNORECASE,
 )

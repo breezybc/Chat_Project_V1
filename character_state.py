@@ -133,6 +133,36 @@ CUES = (
         re.IGNORECASE), 1),
 )
 _SENTENCES = re.compile(r"(?<=[.!?…])[\"')\]]*\s+|\n+")
+# A wince or a flinch at the body's own pain isn't being stung (live, dec8e:
+# "wincing almost imperceptibly when she takes a step that lands too heavily
+# on her taped ankle" made Bonnie "a little stung").
+# A cue that is someone else's ("the trivia host's microphone glare") or a
+# thing's ("the glare of the lights"): not the person named before it (live,
+# dec8e: that host's glare made Maddie "angry").
+_THEIRS = re.compile(r"\b([\w-]+)['’]s\s+(?:[\w-]+\s+)?$", re.IGNORECASE)
+_OF_THING = re.compile(r"^\s+(?:of|from|off)\b", re.IGNORECASE)
+# Light, not a look: "catches the glare from the floodlights" (live, dec8f:
+# Malik "angry" from his gold chain, while he was at home).
+_THE_GLARE = re.compile(r"\bthe\s+$", re.IGNORECASE)
+# A name after one of these is who the cue is aimed at or near, not who
+# reacts: "breaking eye contact with Malik just long enough to glare at
+# Eric" is Maddie's glare (live, dec8f: Malik came out "angry").
+_OBJECT_OF = re.compile(
+    r"\b(?:with|at|to|toward|towards|from|for|past|behind|beside|near|by|over|under|into|onto|around|about|"
+    r"between|against|on|off|of|like|than)\s+$", re.IGNORECASE)
+# A sentence of a sex scene: its glares and flinches aren't moods (live,
+# dec8e: "pulls back just enough to glare at him through heavy-lidded eyes"
+# made Maddie "angry" in the middle of one).
+_INTIMATE = re.compile(
+    r"\b(?:moan\w*|kiss\w*|arch(?:es|ed|ing)?\s+(?:into|against|up)|heavy-lidded|thrust\w*|grind(?:s|ing)?|"
+    r"breath\s+hitch\w*|tangled\s+in\s+the\s+sheets|against\s+(?:his|her|their)\s+(?:lips|mouth|neck|skin))\b",
+    re.IGNORECASE,
+)
+_BODILY = re.compile(
+    r"\b(?:ankle|knee|foot|feet|leg|hamstring|calf|shoulder|wrist|back|ribs?|bruise\w*|blister\w*|cramp\w*|"
+    r"pain|ache\w*|sore|tape[ds]?|ice\s+pack|needle|stitch\w*)\b",
+    re.IGNORECASE,
+)
 _PRONOUNS = {"she": "she/her", "he": "he/him", "they": "they/them"}
 
 TREND_WORDS = {
@@ -407,6 +437,10 @@ class CharacterState:
             if entry.get("message_type") == "user":
                 continue
             speaker = entry.get("speaker")
+            # Who the message reached (perception.py). Someone it didn't
+            # reach isn't there to react in it (live, dec8f: the narrator
+            # put Malik's chain in the stands while he was at home).
+            audience = (entry.get("perception") or {}).get("audience")
             for segment in entry.get("segments") or []:
                 if segment.get("type") != "narration":
                     continue
@@ -419,21 +453,42 @@ class CharacterState:
                         match = pattern.search(sentence)
                         if not match:
                             continue
-                        who = self._subject(sentence, match.start(), speaker)
-                        if who:
+                        if mood == "stung" and _BODILY.search(sentence):
+                            break   # pain, not a feeling
+                        if _INTIMATE.search(sentence):
+                            break   # part of a sex scene, not a mood
+                        theirs = _THEIRS.search(sentence[:match.start()])
+                        if (theirs and not self._is_person(theirs.group(1))) \
+                                or _OF_THING.match(sentence[match.end():]) \
+                                or (mood == "angry" and _THE_GLARE.search(sentence[:match.start()])):
+                            continue    # someone else's glare, or "the glare of the lights"
+                        # "ignoring Maddie's glare": the glare is Maddie's.
+                        owner = self._named(theirs.group(1)) if theirs else None
+                        who = owner if owner in self.profiles else self._subject(sentence, match.start(), speaker)
+                        if who and (not isinstance(audience, dict) or not audience or who in audience):
                             found.append((who, mood, level, evidence.clip(sentence)))
                         break
         return found
 
+    def _is_person(self, word):
+        return self._named(word) is not None
+
+    def _named(self, word):
+        """The cast member or user `word` names (a full or first name), or None."""
+        return next((name for name in [*self.cast, self.user_name]
+                     if word.casefold() in (name.casefold(), name.split()[0].casefold())), None)
+
     def _subject(self, sentence, position, speaker):
         """Whose reaction a sentence shows: the AI character named nearest
-        before the cue, or the speaker when the sentence opens with a pronoun
-        that fits them."""
+        before the cue, not after a preposition ("with Malik"), or the
+        speaker when the sentence opens with a pronoun that fits them."""
         before = sentence[:position]
         best, where = None, -1
         for name in [*self.cast, self.user_name]:
             for label in dict.fromkeys([name, name.split()[0]]):
                 for match in re.finditer(rf"\b{re.escape(label)}\b", before):
+                    if _OBJECT_OF.search(before[:match.start()]):
+                        continue
                     if match.start() > where:
                         best, where = name, match.start()
         if best is not None:

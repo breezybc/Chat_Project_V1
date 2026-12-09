@@ -49,14 +49,15 @@ The speaker is always `full`. In the code, `HEARS` is full or heard, `SEES` is f
 
 Python reads the words first, and checks every result:
 1. **Word lists**, all at the top of `perception.py`, each with its own test. Words inside quotes don't count, so `"Stop shouting at me!"` isn't a shout.
-   - whisper: whispers, murmurs, under her breath, leans in, lowers his voice, in her ear;
+   - whisper: whispers, murmurs, under her breath, leans in (to someone, not "leans closer to the tablet"), lowers his voice, in her ear, and an aside (Dec 8): away from the others, out of earshot, pulls her aside, says quietly;
    - call: shouts, yells, calls out, from the other room, says through the door;
    - text: texts, messages, DMs, sends a text, types a reply;
    - phone: phones, dials, FaceTimes, calls her phone, picks up the phone, hangs up;
-   - noise (narration): crash, slam, shatters, bang, thud, screams, knocks over.
+   - noise (narration): crash, slam, shatters, bang, thud, screams, knocks over (not "crashing in the spare room", which is staying over, nor "I head home and crash", which is sleep).
 2. **Calling someone by name** who is in another room of the building makes the line a call: `"Bonnie?"`, `"Bonnie, …"`, `"…, Bonnie?"`. Only mentioning them (`"Do you think Bonnie would agree?"`) doesn't.
 3. **"calls Bonnie"** with nothing after it is a call across the building if she's in it, otherwise a phone call.
-4. **A reply keeps the channel it answers**: a text is answered by text, a phone call on the phone, and a call from another room by calling back, unless the reply says otherwise or the two are in the same room by then.
+4. **A reply keeps the channel it answers**: a text is answered by text, a phone call on the phone, and a call from another room by calling back, unless the reply says otherwise or the two are in the same room by then. Only words go back on a channel: a message of narration alone answers nobody (live, Dec 8: "*I step out onto the balcony and slide the door shut behind me.*" came out a call to Bonnie, who had just called to Eric).
+   - **A reply inside a whispered exchange stays whispered** (error 36, Eric, Dec 8). When the latest message from someone else was whispered to the speaker (or was an aside to them), the answer goes back to the whisperer only, so the room sees it but doesn't catch the words. This holds for the user's answer too. It says otherwise with a call word ("shouts across the room") by calling someone else by name ("Maddie, are you hearing this?"), or with narration that names someone else in the room ("*She turns back to Maddie.*"; live, dec8e). Once someone else speaks out loud, the exchange is over.
 5. **The router's reading** (`delivery` and `to`, added to the call it already makes) settles the user's message only when the words leave it open. Python checks the names it gives.
 
 Checks: a whisper needs its target in the speaker's room, or nobody else gets the line. A text or a phone call needs a named recipient, or it counts as normal talk. Narration is seen by the speaker's room, whatever the delivery of the words.

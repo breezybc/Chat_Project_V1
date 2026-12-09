@@ -140,6 +140,10 @@ CLASHES = {
 # her?", "Let's run it together").
 ACTS = {"helped", "teamed_up", "apologized", "beat_fairly", "betrayed", "impressed", "opened_up"}
 _SELF = re.compile(r"\b(?:i|me|my|myself)\b", re.IGNORECASE)
+# Contests and teamwork the actor takes part in: said by the actor, the words
+# have them in it ("we", "me"), or it's only a remark about others.
+TOGETHER = {"teamed_up", "beat_fairly"}
+_US = re.compile(r"\b(?:i|me|my|myself|we|us|our|ours|ourselves|let['’]s)\b", re.IGNORECASE)
 
 # Teasing or mocking (Dec 7 evening). In the Dec 6 runs, 73 to 92% of events
 # were "mocked", mostly rivals' banter, which would sour every relationship
@@ -164,6 +168,8 @@ _HURT = re.compile(
     re.IGNORECASE,
 )
 BANTER = {"teased", "mocked"}
+# perception.py deliveries that keep the words from the room.
+PRIVATE_DELIVERIES = {"whisper", "text", "phone"}
 # Older names (and near-misses) the model may still return: new type, and the
 # least "matters" it implies. None drops the event (promises are memory.py's).
 ALIASES = {
@@ -533,11 +539,26 @@ class Relationships:
                 why.append("no sentence found that shows it")
             elif value < evidence.STRONG:
                 why.append("the words only partly match")
+            if best is not None and event["type"] in TOGETHER and not best["narrated"] \
+                    and best["speaker"] == event["actor"] and not _US.search(best["text"]):
+                # Live, dec8f: Eric's "That's two halves, one assist each
+                # way" became "Eric teamed_up Bonnie"; he only watched.
+                dropped.append({**event, "why": f"{event['actor']} only remarks on it, without taking part"})
+                continue
             if best is not None:
                 why += self._sentence_doubts(event, best, quote if by_quote else "")
                 narration = " ".join(segment.get("text", "") for segment in new_messages[best["index"]]["segments"]
                                      if segment.get("type") == "narration")
-                if evidence.is_private(best["text"]) or evidence.is_private(narration):
+                record = new_messages[best["index"]].get("perception") or {}
+                delivery = record.get("delivery")
+                # With the message's delivery on record (perception.py), what
+                # the words talk about doesn't make them private (live, dec8f:
+                # "If you want your text notifications louder than our
+                # footsteps" was a "private" mocking, said out loud).
+                worded = evidence.is_private(best["text"]) if not record else False
+                if worded or evidence.is_private(narration) or delivery in PRIVATE_DELIVERIES:
+                    # A reply inside a whispered exchange is whispered back
+                    # (perception.py), so it stays private (error 36).
                     event["public"] = False
                 if event["type"] in BANTER:
                     why += self._settle_banter(event, best, new_messages)
@@ -589,8 +610,11 @@ class Relationships:
         the delivery, or a pair who get on, counts 1.
         - "mocked" with no edge at all is held as ambiguous (half strength),
           or read as teasing when there's fun.
-        - "teased" with a hurt reaction or a sore spot, and more edge than
-          fun, is read as mocking.
+        - "teased" is read as mocking only when the speaker's own words show
+          an edge too (a sore spot, or a cutting delivery the target is
+          stung by), and edge outweighs fun. The target looking stung alone
+          keeps it teasing (error 37, Eric, Dec 8): praise or banter someone
+          takes badly isn't a put-down.
         - "mocked" keeps the model's matters 2 only when it hits a sore spot
           or visibly stings in public; teasing never counts 2."""
         actor, target, kind = event["actor"], event["target"], event["type"]
@@ -638,7 +662,7 @@ class Relationships:
             elif fun > edge:
                 self._relabel(event, "teased")
                 why.append("more fun than edge; read as teasing")
-        elif (hurt or sore) and edge > fun:
+        elif (sore or (hurt and cutting)) and edge > fun:
             self._relabel(event, "mocked")
             if not hurt:
                 why.append("hits a sore spot; read as mocking")
@@ -705,17 +729,40 @@ class Relationships:
         )
         if not narration or not any(re.search(rf"\b{re.escape(name)}\b", narration) for name in self.viewers):
             return []
-        before = render_messages(self._split_scene(earlier[-1:])) or "(nothing)"
+        # BEFORE: the message before, and what the user says along with the
+        # narration ("Maddie by a hair. Bonnie, that's still your best
+        # time"), which tells who "them" are.
+        said = [{"speaker": self.user_name, "segments": [segment]} for entry in new_messages
+                if entry.get("speaker") == self.user_name
+                for segment in entry["segments"] if segment["type"] == "dialogue"]
+        before = render_messages(self._split_scene(earlier[-1:]) + said) or "(nothing)"
         try:
             data = json.loads(ask(self._outcomes_system_prompt(), f"BEFORE:\n{before}\nNARRATION:\n{narration}"))
         except (json.JSONDecodeError, TypeError):
             return []
         raw = data.get("events") if isinstance(data, dict) else None
+        # The user takes part only if the narration names them or says "I"
+        # (dec8d: "Maddie gets the better start and crosses half a stride
+        # ahead" came back as "Maddie beat_fairly Eric").
+        user_in_it = evidence.names(narration, self.user_name) or bool(_SELF.search(narration))
+        whole = " ".join([narration, *(segment["text"] for entry in said for segment in entry["segments"])])
         events = []
         for event in self._validate(raw if isinstance(raw, list) else []):
             # Only these types, and the actor must be named in the narration.
-            if event["type"] in OUTCOMES and re.search(rf"\b{re.escape(event['actor'])}\b", narration):
-                events.append(self._narration_evidence(event, new_messages))
+            if event["type"] not in OUTCOMES or not re.search(rf"\b{re.escape(event['actor'])}\b", narration):
+                continue
+            if self.user_name in (event["actor"], event["target"]) and not user_in_it:
+                if event["actor"] == self.user_name:
+                    continue
+                # The other side is the one other person the message names
+                # (live, dec8f: the sprint came back as "Maddie beat_fairly
+                # Eric" 1 of 3, and was dropped, so the run had none).
+                others = [name for name in self.viewers if name not in (event["actor"], self.user_name)
+                          and re.search(rf"\b{re.escape(name.split()[0])}\b", whole)]
+                if len(others) != 1:
+                    continue
+                event = {**event, "target": others[0]}
+            events.append(self._narration_evidence(event, new_messages))
         return events
 
     def _narration_evidence(self, event, new_messages):

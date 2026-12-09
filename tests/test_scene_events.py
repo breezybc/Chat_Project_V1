@@ -356,6 +356,35 @@ class SceneEventTests(unittest.TestCase):
         self.assertEqual(self.where("Alex"), "Film Room")
         self.assertEqual(self.where("Jordan"), "Hotel")     # recorded elsewhere: needs an arrive
 
+    def test_a_step_back_is_not_leaving(self):
+        """Live, dec8e persuasion: Alex's part was Malik's, who "steps back
+        from the fence" and left the scene in the middle of being argued with."""
+        for quote in ("steps back from the fence", "takes a step back", "leans away from the table",
+                      "edges aside"):
+            self.place(Eric="Cobb Stadium", Alex="Cobb Stadium", Jordan="Cobb Stadium")
+            self.run_message("Alex", [narr(f"Alex flicks his gold chain and {quote}.")],
+                             [event("Alex", "leave", None, ["Alex"], quote)])
+            self.assertEqual(self.where("Alex"), "Cobb Stadium", quote)
+        # Stepping back out through the gate is still leaving.
+        self.run_message("Alex", [narr("Alex steps back out through the gate.")],
+                         [event("Alex", "leave", None, ["Alex"], "steps back out through the gate")])
+        self.assertNotEqual(self.where("Alex"), "Cobb Stadium")
+
+    def test_people_shown_where_the_user_just_went_are_there(self):
+        """Live, dec8e (memory layers, turn 7): the model read the three at
+        the bar as present "here", and they stayed at the stadium."""
+        self.place(Eric="Training Room", Alex="Stadium", Jordan="Stadium", Taylor="Library")
+        self.run_message("Eric", [narr("That evening, Eric walks into the Rat for trivia night. Alex and Jordan have "
+                                       "a table near the bar.")],
+                         [event("Eric", "arrive", "Rat", ["Eric"], "Eric walks into the Rat"),
+                          event("Alex and Jordan", "present", "here", ["Alex", "Jordan"],
+                                "Alex and Jordan have a table near the bar")])
+        self.assertEqual([self.where(n) for n in ("Eric", *NAMES)], ["Rat", "Rat", "Rat", "Library"])
+        # Without the user moving, "present here" still only fills in someone unplaced.
+        self.run_message("Eric", [narr("Taylor is reading in the corner.")],
+                         [event("Taylor", "present", "here", ["Taylor"], "Taylor is reading in the corner")])
+        self.assertEqual(self.where("Taylor"), "Library")
+
     def test_first_location_brings_the_unestablished_scene_along(self):
         self.run_message("Eric", [narr("I walk into the cafe.")], [event("I", "arrive", "Cafe", ["Eric"])])
         self.assertEqual([self.where(n) for n in NAMES], ["Cafe"] * 3)

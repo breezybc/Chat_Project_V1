@@ -324,6 +324,8 @@ def print_state_event(event):
 def print_decision_event(event):
     """Debug view of the decision check. In normal play, positions show only
     through what the characters say and do."""
+    if event.get("passed_on"):
+        print(f"\n[decision: \"{event['passed_on']}\" is someone else's call, passed on; not a proposal]")
     if event.get("routine"):
         print(f"\n[decision: \"{event['routine']}\" is routine; everyone can go along]")
     for decision in event.get("decisions", []):

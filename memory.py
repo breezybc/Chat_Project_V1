@@ -161,6 +161,39 @@ def _figures(text):
     return found
 
 
+# What-time words: "schedule", "departure time" and "time" are one attribute
+# when a figure changes (live, dec8e: the bus at 7, then 9, filed under
+# "Bus / schedule", "bus departure / time" and "bus schedule / time").
+_TIME_WORDS = {"time", "times", "schedule", "departure", "when", "date", "day", "hour", "start", "kickoff",
+               "kick-off", "leaves", "leaving", "arrival", "meeting", "call"}
+
+
+# A fact that reports what someone says rather than what is so.
+_CLAIM = re.compile(
+    r"\b(?:claim(?:s|ed)?|insist(?:s|ed)?|pretend(?:s|ed)?|lie[sd]?|lying|swear(?:s)?|swore|"
+    r"brush(?:es|ed)\s+(?:it|this|that)\s+off|play(?:s|ed)\s+(?:it|this|that)\s+off|denie[sd]|deny|"
+    r"cover(?:s|ed)?\s+(?:it|for)|excuse|blame[sd]?\s+(?:it|the))\b",
+    re.IGNORECASE,
+)
+
+
+def _subject_words(subject):
+    return {word for word in re.findall(r"[a-z0-9'-]+", str(subject or "").casefold())
+            if len(word) >= 3 and word not in ("the", "and")}
+
+
+def _close_subjects(a, b):
+    """The same subject in other words: equal, or one's words all in the
+    other's ("bus" and "bus schedule"; not "team bus" and "team practice")."""
+    a_words, b_words = _subject_words(a), _subject_words(b)
+    return bool(a_words and b_words) and (a_words <= b_words or b_words <= a_words)
+
+
+def _close_attributes(a, b):
+    a_words, b_words = set(str(a or "").split()), set(str(b or "").split())
+    return bool(a_words & b_words) or bool(a_words & _TIME_WORDS and b_words & _TIME_WORDS)
+
+
 def _attribute(value):
     """What a fact is about ("position", "home"), lower case, a few words."""
     words = re.findall(r"[a-z0-9][a-z0-9'-]*", str(value or "").casefold())
@@ -401,7 +434,7 @@ class Memory:
                 # The newer fact replaces the older one once everyone who knew
                 # the old one knows the new one; until then each person's
                 # newest fact is the one recalled (facts()).
-                self._retire_older({**item, "id": memory_id}, active)
+                self._retire_older({**item, "id": memory_id}, active, also=older)
                 report["updated"].append({"old": older["text"], "new": item["text"], "id": memory_id})
             report["added"].append({**item, "id": memory_id})
 
@@ -583,7 +616,20 @@ class Memory:
         if subject and attribute:
             for row in reversed(semantic):
                 if (row.get("subject") or "").casefold() == subject and row.get("attribute") == attribute:
+                    if not same(row) and _CLAIM.search(note["text"]) and not _CLAIM.search(row["text"]):
+                        # Someone's claim doesn't replace what was seen
+                        # (live, dec8e: "Bonnie claimed she was recalibrating
+                        # her center of gravity" replaced "Bonnie's ankle
+                        # shifted under her cleat", both "Bonnie / injury").
+                        return None, None
                     return ("same" if same(row) else "newer"), row
+            if figures:
+                # The same subject and attribute in other words, with a
+                # figure on both sides: the figure says whether it's news.
+                for row in reversed(semantic):
+                    if _close_subjects(subject, row.get("subject")) \
+                            and _close_attributes(attribute, row.get("attribute")) and _figures(row["text"]):
+                        return ("same" if _figures(row["text"]) == figures else "newer"), row
         for row in reversed(semantic):
             if same(row):
                 return "same", row
@@ -619,17 +665,23 @@ class Memory:
         self.store.replace_memories([old["id"]], memory_id)
         return memory_id
 
-    def _retire_older(self, newer, active):
+    def _retire_older(self, newer, active, also=None):
         """Mark older facts about the same subject and attribute as `newer`
-        replaced by it, once everyone who knew them knows `newer`. Undoing
-        `newer` (or the telling) brings them back."""
+        replaced by it, once everyone who knew them knows `newer`; `also`,
+        the fact the match found under close keys, goes the same way (live,
+        dec8f: "bus schedule / time" was logged as the news after "bus
+        schedule / departure time", but the old one stayed, and Maddie
+        answered 7 the next morning). Undoing `newer` (or the telling)
+        brings them back."""
         subject, attribute = (newer.get("subject") or "").casefold(), newer.get("attribute")
         if not subject or not attribute:
             return
         known = set(newer["knowers"])
+        found = (also or {}).get("id")
         old = [row["id"] for row in active
                if row.get("layer") == "semantic" and row["id"] < newer["id"] and row.get("replaced_by") is None
-               and (row.get("subject") or "").casefold() == subject and row.get("attribute") == attribute
+               and (((row.get("subject") or "").casefold() == subject and row.get("attribute") == attribute)
+                    or row["id"] == found)
                and set(row["knowers"]) <= known]
         if old:
             self.store.replace_memories(old, newer["id"])

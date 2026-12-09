@@ -135,10 +135,19 @@ NOISE_SPEAKER = "Narrator"
 
 WHISPER_WORDS = re.compile(
     r"\b(?:whisper\w*|murmur\w*|under\s+(?:his|her|their|my|your)\s+breath|"
-    r"lean(?:s|ed|ing)?\s+(?:in|close|closer)\b|"
+    # Leaning in to someone, not to a thing (live, dec8f: "*Maddie leans
+    # closer to the tablet*" was a whisper to Eric).
+    r"lean(?:s|ed|ing)?\s+(?:in|close|closer)\b(?!\s+(?:to|toward|towards|over|across|into)\s+(?:the|a|an|its)\b)|"
     r"lower(?:s|ed|ing)?\s+(?:his|her|their|my)\s+voice|"
     r"in(?:to)?\s+(?:[\w-]+['’]s|his|her|their|my)\s+ear\b|"
-    r"so\s+only\s+[\w-]+\s+(?:can\s+)?hears?)",
+    r"so\s+only\s+[\w-]+\s+(?:can\s+)?hears?|"
+    # An aside (error 36, Eric, Dec 8): "quietly, away from the others".
+    r"away\s+from\s+(?:the\s+)?(?:others|rest|group|team|table|everyone|everybody)\b|"
+    r"out\s+of\s+earshot|"
+    r"(?:pull|take|draw|step)(?:s|ed|ing)?\s+(?:[\w-]+\s+)?aside\b|"
+    r"(?:pulled|took|drew|stepped|taken|drawn)\s+(?:[\w-]+\s+)?aside\b|"
+    r"(?:says?|said|asks?|asked|tells?|told|adds?|added|answers?|answered|repl(?:y|ies|ied))\s+quietly\b|"
+    r"quietly\s+(?:says?|said|asks?|asked|tells?|told|adds?|added|answers?|answered|repl(?:y|ies|ied))\b)",
     re.IGNORECASE,
 )
 CALL_WORDS = re.compile(
@@ -172,7 +181,9 @@ PLAIN_CALL = re.compile(
     r"(?!\s+(?i:over|out|in|back\s+over|across|after))"
 )
 NOISE_WORDS = re.compile(
-    r"\b(crash|slam|shatter|smash|bang|thud|clatter|explod|explosion|gunshot|scream|shriek|"
+    # "crashing in the spare room" is staying over, not a noise (live, dec8e).
+    r"\b(crash(?!(?:es|ed|ing)?\s+(?:in|at|on|here|there|with|over|for|out|early|hard)\b)|"
+    r"slam|shatter|smash|bang|thud|clatter|explod|explosion|gunshot|scream|shriek|"
     r"thunder|boom|knocks?\s+over|kicks?\s+over|topple)\w*",
     re.IGNORECASE,
 )
@@ -184,6 +195,8 @@ _HEARD_NOISE = re.compile(
     r"at|after|about|over|from|of|by)\s+(?:the|a|an|that|this)\s+(?:[\w-]+\s+)?$",
     re.IGNORECASE,
 )
+# "crash" after going home or to bed is sleep.
+_SLEEP_BEFORE = re.compile(r"\b(?:home|bed|couch|sofa|exhausted|tired|wiped)\b[^.!?]*$", re.IGNORECASE)
 # What a noise sounds like from elsewhere: "{phrase} comes from {room}."
 _NOISE_PHRASES = {
     "crash": "A crash", "slam": "A slam", "shatter": "The sound of something shattering",
@@ -451,6 +464,8 @@ def detect(segments, who, others, *, first_person=False):
         for match in NOISE_WORDS.finditer(text):
             if _HEARD_NOISE.search(text[:match.start()]):
                 continue    # "listening to the shatter": a noise heard, not made
+            if match.group(1).casefold().startswith("crash") and _SLEEP_BEFORE.search(text[:match.start()]):
+                continue    # "I head home and crash": sleep (live, dec8e)
             noise = match.group(1).casefold().split()[0]
             noise = noise[:-1] if noise in ("knocks", "kicks") else noise
             break
@@ -513,6 +528,34 @@ def _carried(who, history, scene_state, origin, user_name, here, places):
         if delivery == CALL:
             return (CALL, [sender]) if place and same_building(place, origin) else None
         return delivery, [sender]
+    return None
+
+
+def _whispered_back(who, segments, history, scene_state, origin, user_name, here):
+    """A reply inside a whispered exchange (error 36, Eric, Dec 8): when the
+    latest message from someone else was whispered to `who`, `who`'s answer
+    goes back the same way, to the whisperer, unless it says otherwise (a
+    call word is caught before this; here, a name called that isn't the
+    whisperer's, or narration that names someone else in the scene: live,
+    dec8e, "*She turns back to Maddie*" opened the exchange up).
+    (WHISPER, [sender]) or None."""
+    people = _people(scene_state)
+    for entry in reversed(list(history or [])):
+        sender = actor(entry)
+        if sender == who:
+            continue
+        record = entry.get("perception") or {}
+        if record.get("delivery") != WHISPER or who not in (record.get("to") or []) or sender not in people:
+            return None
+        place = _location(sender, scene_state) or record.get("where")
+        if not (_together(scene_state, user_name, here) or (place and origin and same_room(place, origin))):
+            return None
+        others = [name for name in people if name not in (who, sender)]
+        called = vocative(segments, others)
+        narration = " ".join(segment.get("text", "") for segment in segments if segment.get("type") == "narration")
+        if called or any(_mentions(narration, name) for name in others):
+            return None
+        return WHISPER, [sender]
     return None
 
 
@@ -586,10 +629,17 @@ def perceive(entry, scene_state, *, user_name, history=(), before=None, here=Non
         elif called and place is None and origin \
                 and (_people(scene_state).get(called) or {}).get("participation") != UNAVAILABLE:
             delivery, to = CALL, [called]
-    if delivery == NORMAL:
+    # Only words go back on a channel: narration alone answers nobody (live,
+    # dec8e: "*I step out onto the balcony and slide the door shut behind
+    # me.*" came out "call to Bonnie", after Bonnie had called to Eric).
+    speaks = bool(_spoken(segments).strip())
+    if delivery == NORMAL and speaks:
         carried = _carried(who, history, scene_state, origin, user_name, here, places)
         if carried and (who != user_name or carried[0] == CALL):
             delivery, to = carried
+    if delivery == NORMAL and speaks:
+        delivery, to = _whispered_back(who, segments, history, scene_state, origin, user_name, here) \
+            or (delivery, to)
     if delivery == NORMAL and hint:
         hinted = str(hint.get("delivery") or "").strip().lower()
         if hinted in (WHISPER, CALL, TEXT, PHONE):

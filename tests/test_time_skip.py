@@ -198,6 +198,21 @@ class PlanTests(unittest.TestCase):
         self.assertEqual((found["Alex"]["location"], found["Jordan"]["location"]),
                          ("Cobb Stadium", "Football Facility"))
 
+    def test_nobody_stays_at_a_bar_into_another_day(self):
+        """Live, dec8e: "Two days later", Malik "probably The Rat (stayed;
+        finishing his drink)"."""
+        self.place(Eric="Cafe", Alex="The Rat", Jordan="Library", Taylor="Outside")
+        self.answer = {"people": [{"name": "Alex", "location": "The Rat", "basis": "stayed"}]}
+        before = self.manager.snapshot()
+        result = time_skip.plan(time_skip.detect([narr("Two days later.")]), self.manager, before, (), {},
+                                ask=self.ask, person=lambda name: {"routine": "", "lines": []})
+        self.assertIsNone(result["placements"]["Alex"]["location"])
+        # Later the same day, staying on is fine.
+        self.answer = {"people": [{"name": "Alex", "location": "The Rat", "basis": "stayed"}]}
+        result = time_skip.plan(time_skip.detect([narr("An hour later.")]), self.manager, before, (), {},
+                                ask=self.ask, person=lambda name: {"routine": "", "lines": []})
+        self.assertEqual(result["placements"]["Alex"]["location"], "The Rat")
+
     def test_answers_are_checked(self):
         self.place(Eric="The Rat", Alex="The Rat", Jordan="Library", Taylor="Outside")
         self.answer = {"people": [
@@ -268,6 +283,17 @@ class PlanTests(unittest.TestCase):
         self.assertEqual([(found[name]["basis"], found[name]["asleep"]) for name in NAMES], [("stayed", True)] * 3)
         self.assertTrue(time_skip.serious("feels betrayed by Alex, deeply: he told the coach"))
         self.assertFalse(time_skip.serious("feels impressed by Alex, deeply: that goal"))
+
+    def test_out_tonight_holds_only_while_still_out(self):
+        """Live, dec8f: Bonnie, out at the Rat, was placed at home
+        "sketching" and still acted on "out tonight: at The Rat"."""
+        self.place(Eric="Cafe", Alex="Alex's Dorm", Jordan="Pike Party", Taylor="Library")
+        self.answer = {"people": [
+            {"name": "Jordan", "location": "Jordan's Apartment", "basis": "initiative", "doing": "sketching"}]}
+        found = self.plan("Later that night.")
+        self.assertEqual(found["Jordan"]["acting_on"], "")
+        self.assertNotEqual(found["Jordan"]["basis"], "initiative")
+        self.assertTrue(found["Jordan"]["asleep"])
 
     def test_a_plan_for_tonight_or_a_night_out(self):
         """Eric, Dec 8, 3:27 PM: a relevant activity such as partying: a

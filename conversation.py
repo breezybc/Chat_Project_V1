@@ -2106,10 +2106,12 @@ class Conversation:
             index=len(self.history),
             present=self.scene_manager.eligible_characters()[0],
         )
-        if report["routine"] or report["touched"] or report["softened"] or report["withdrawn"]:
+        if report["routine"] or report.get("passed_on") or report["touched"] or report["softened"] \
+                or report["withdrawn"]:
             self._emit(
                 "decision",
                 routine=report["routine"],
+                passed_on=report.get("passed_on"),
                 decisions=[
                     {
                         "id": decision["id"],

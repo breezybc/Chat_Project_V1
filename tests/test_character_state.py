@@ -111,6 +111,51 @@ class MoodTests(unittest.TestCase):
         self.assertEqual(self.state.mood("Maddie")["mood"], "stung")
         self.assertIsNone(self.state.mood("Bonnie"))
 
+    def test_someone_elses_glare_is_not_theirs(self):
+        """Live, dec8e: Maddie "angry" from the trivia host's glare."""
+        self.moods(messages=[message("Maddie", "*Maddie spins her chair around to face the group, ignoring the "
+                                               "trivia host's microphone glare.*")])
+        self.assertIsNone(self.state.mood("Maddie"))
+        self.moods(messages=[message("Maddie", "*Maddie ignores Bonnie's glare.*")])
+        self.assertEqual(self.state.mood("Bonnie")["mood"], "angry")
+        self.assertIsNone(self.state.mood("Maddie"))
+        self.moods(messages=[message("Malik", "*Malik squints into the glare of the stadium lights.*")])
+        self.assertIsNone(self.state.mood("Malik"))
+        self.moods(messages=[message("Maddie", "*Maddie shoots the host a glare.*")])
+        self.assertEqual(self.state.mood("Maddie")["mood"], "angry")
+
+    def test_a_glare_goes_to_who_glares(self):
+        """Live, dec8f: Malik "angry" from Maddie's glare at Eric, and from
+        light catching his chain."""
+        self.moods(messages=[message("Maddie", "*Maddie kicks her heel against the stool, breaking eye contact with "
+                                               "Malik just long enough to glare at Eric.*")])
+        self.assertEqual(self.state.mood("Maddie")["mood"], "angry")
+        self.assertIsNone(self.state.mood("Malik"))
+        self.moods(messages=[message("Narrator", "*A hush falls over the north stand while Malik's gold chain catches "
+                                                 "the glare from the floodlights.*")])
+        self.assertIsNone(self.state.mood("Malik"))
+        away = message("Narrator", "*Malik glares down from the rail.*")
+        away["perception"] = {"delivery": "normal", "to": [], "audience": {"Bonnie": "full", "Eric": "full"}}
+        self.moods(messages=[away])
+        self.assertIsNone(self.state.mood("Malik"))      # he's at home; the message didn't reach him
+        self.moods(messages=[message("Bonnie", "*Bonnie slides her stool closer to Malik, ignoring Maddie's glare "
+                                               "completely.*")])
+        self.assertEqual(self.state.mood("Maddie")["mood"], "angry")
+        self.assertIsNone(self.state.mood("Bonnie"))
+
+    def test_a_glare_in_a_sex_scene_is_not_anger(self):
+        """Live, dec8e (live_intimate_scene.py)."""
+        self.moods(messages=[message("Maddie", "*She arches into him, the heat of the apartment rising to match the "
+                                               "flush spreading across her chest as she pulls back just enough to "
+                                               "glare at him through heavy-lidded eyes.*")])
+        self.assertIsNone(self.state.mood("Maddie"))
+
+    def test_a_wince_at_pain_is_not_a_mood(self):
+        """Live, dec8e: Bonnie wincing on her taped ankle came out "a little stung"."""
+        self.moods(messages=[message("Bonnie", "*Bonnie straightens her armband, wincing almost imperceptibly when "
+                                               "she takes a step that lands too heavily on her taped ankle.*")])
+        self.assertIsNone(self.state.mood("Bonnie"))
+
     def test_a_reaction_that_matches_the_event_makes_it_stronger(self):
         self.moods([event("mocked", "Maddie", "Bonnie", 1)],
                    [message("Bonnie", "*Bonnie flinches.*")])

@@ -94,6 +94,17 @@ class FindLeaksTests(unittest.TestCase):
         earlier = [("Maddie", said(("d", '"That ankle again?"')))]
         self.assertTrue(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Eric"], earlier))
 
+    def test_someone_talking_about_their_own_body_does_not_let_it_out(self):
+        """Live, dec8f (memory layers): Maddie's "predict my ankles breaking"
+        counted as the secret out, so Bonnie's "you tell him I'm hiding a
+        limp" passed in front of her."""
+        earlier = [("Maddie", said(("d", "\"If you're trying to predict my ankles breaking, you can stop now.\"")))]
+        reply = said(("d", "\"If you tell Coach I'm hiding a limp, I'll break that tablet.\""))
+        self.assertTrue(find_leaks(reply, "Bonnie", FACTS, ["Bonnie", "Maddie", "Eric"], earlier))
+        # Said about Bonnie, it is out.
+        earlier = [("Maddie", said(("d", "\"You're limping again, Roberts.\"")))]
+        self.assertEqual(find_leaks(reply, "Bonnie", [PUBLIC, ANKLE], ["Bonnie", "Maddie"], earlier), [])
+
     def test_narration_by_someone_else_does_not_let_it_out(self):
         earlier = [("Narrator", said(("n", "Bonnie favors her right ankle.")))]
         self.assertTrue(find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Eric"], earlier))

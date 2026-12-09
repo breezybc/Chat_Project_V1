@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import evidence  # noqa: E402
 from relationships import LOG_KEPT, Relationships  # noqa: E402
 from reply_cleanup import parse_segments  # noqa: E402
 from test_persistence import EngineTestCase  # noqa: E402
@@ -125,6 +126,12 @@ class SentenceDoubtTests(CheckTestCase):
         offered = self.one(event("Malik", "Maddie", "teamed_up", "run the drill together"),
                            [msg("Malik", "\"Let's run the drill together, Maddie.\"")])
         self.assertIn("it's a suggestion or request, not the act", offered["why"])
+        # dec8d: a play Eric only suggested was read as Eric teaming up. It's
+        # a play for the other two, so he isn't in it at all (dec8f).
+        kept, dropped = self.verify([event("Eric", "Bonnie", "teamed_up", "Bonnie overlaps on the left")],
+                                    [msg("Eric", '"Idea: Bonnie overlaps on the left and Maddie plays her in early."')])
+        self.assertEqual(kept, [])
+        self.assertIn("without taking part", dropped[0]["why"])
 
     def test_clashing_readings_of_the_same_words(self):
         messages = [msg("Maddie", '"Nice of you to finally show up, Bonnie."')]
@@ -149,6 +156,46 @@ class PrivacyAndWitnessTests(CheckTestCase):
             self.assertFalse(report["events"][0]["public"], text)
             self.assertNotIn("Maddie>Bonnie", r.state["pairs"], text)   # Maddie's view of Bonnie: untouched
             self.assertIn("Malik>Bonnie", r.state["pairs"], text)
+
+    def test_a_reply_inside_a_whispered_exchange_is_private(self):
+        """Error 36 (dec7e; Eric, Dec 8): Bonnie's reply to Eric's aside had
+        no private words of its own, so it counted as public and Maddie and
+        Malik each lost 15 trust in her as witnesses. Perception now
+        whispers the reply back, and its record keeps the event private."""
+        aside = msg("Eric", '*Quietly, away from the others, I hand Bonnie an ice pack.* "For later."', 1)
+        reply = msg("Bonnie", '"That little white bag is a prop from my personal spa day."', 2)
+        reply["perception"] = {"delivery": "whisper", "to": ["Eric"]}
+        before = {name: self.r.value(name, "Bonnie", "trust") for name in ("Maddie", "Malik")}
+        report = self.batch([aside, reply], [
+            event("Bonnie", "Eric", "betrayed", "That little white bag is a prop from my personal spa day",
+                  matters=2)])
+        self.assertFalse(report["events"][0]["public"])
+        self.assertEqual({name: self.r.value(name, "Bonnie", "trust") for name in before}, before)
+        self.assertTrue(evidence.is_private("Quietly, away from the others, I hand Bonnie an ice pack."))
+
+    def test_a_remark_on_others_teamwork_is_not_teaming_up(self):
+        """Live, dec8f: Eric's "That's two halves, one assist each way" was
+        "Eric teamed_up Bonnie"; he only watched."""
+        remark = msg("Eric", '"That\'s two halves, one assist each way."', 1)
+        report = self.batch([remark], [event("Eric", "Bonnie", "teamed_up", "That's two halves, one assist each way")])
+        self.assertEqual(report["events"], [])
+        mine = msg("Bonnie", '"We pulled that off together, Maddie."', 2)
+        report = self.batch([mine], [event("Bonnie", "Maddie", "teamed_up", "We pulled that off together")])
+        self.assertEqual(len(report["events"]), 1)
+
+    def test_talking_about_texts_out_loud_is_public(self):
+        """Live, dec8f: "If you want your text notifications louder than our
+        footsteps" was said out loud, and counted as private."""
+        line = msg("Maddie", '"If you want your text notifications louder than our footsteps, go ahead."', 1)
+        line["perception"] = {"delivery": "normal", "to": []}
+        report = self.batch([line], [event("Maddie", "Bonnie", "mocked", "If you want your text notifications "
+                                                                         "louder than our footsteps")])
+        self.assertTrue(report["events"][0]["public"])
+        # Without a delivery on record, the words still decide.
+        line = msg("Maddie", '"If you want your text notifications louder than our footsteps, go ahead."', 2)
+        report = self.batch([line], [event("Maddie", "Bonnie", "mocked", "If you want your text notifications "
+                                                                         "louder than our footsteps")])
+        self.assertFalse(report["events"][0]["public"])
 
     def test_an_absent_target_keeps_their_view(self):
         """Error 35: Maddie tells Malik Bonnie's secret while Bonnie is
@@ -191,6 +238,29 @@ class PrivacyAndWitnessTests(CheckTestCase):
         self.assertEqual(self.r.value("Bonnie", "Maddie", "respect"), 75 + 6)
 
 
+    def test_the_user_is_in_an_outcome_only_if_the_narration_says_so(self):
+        """dec8d: Eric's sprint narration came back as "Maddie beat_fairly
+        Eric"; Eric wasn't in the race. The one other person his message
+        names lost it (dec8f: dropping it left the run with no sprint)."""
+        prompts = []
+
+        def ask(system, prompt):
+            prompts.append(prompt)
+            return json.dumps({"events": [
+                {"actor": "Maddie", "target": "Eric", "type": "beat_fairly", "reason": "Maddie beat Eric"}]})
+        sprint = msg("Eric", "*Coach Reyes lines them up for one 60-metre sprint. Maddie gets the better start "
+                             "and crosses half a stride ahead.* Maddie by a hair. Bonnie, that's still your best time.")
+        [found] = self.r.detect_outcomes([sprint], [], ask)
+        self.assertEqual((found["actor"], found["target"], found["type"]), ("Maddie", "Bonnie", "beat_fairly"))
+        # Nobody else named: dropped.
+        alone = msg("Eric", "*Coach Reyes lines them up for one 60-metre sprint. Maddie crosses half a stride ahead.*")
+        self.assertEqual(self.r.detect_outcomes([alone], [], ask), [])
+        # What Eric says along with it is there to tell who "them" are.
+        self.assertIn("Bonnie, that's still your best time", prompts[0].split("NARRATION:")[0])
+        mine = msg("Eric", "*I race Maddie to the corner flag and she beats me by a stride.*")
+        self.assertEqual(len(self.r.detect_outcomes([mine], [], ask)), 1)
+
+
 class BanterTests(CheckTestCase):
     LINE = '"Nice of you to show up, Bonnie."'
 
@@ -214,8 +284,11 @@ class BanterTests(CheckTestCase):
         self.assertFalse(taken["ambiguous"])
 
     def test_teasing_that_stings_is_mocking(self):
+        # The sting alone isn't enough (error 37, Eric, Dec 8): the words
+        # need an edge too, here a cutting delivery.
         flinch = self.one(event("Maddie", "Bonnie", "teased", "Nice of you to show up", reason="Maddie jabbed Bonnie"),
-                          [msg("Maddie", self.LINE), msg("Bonnie", "*Bonnie flinches and looks away.*")])
+                          [msg("Maddie", "*Maddie sneers.* " + self.LINE),
+                           msg("Bonnie", "*Bonnie flinches and looks away.*")])
         self.assertEqual(flinch["type"], "mocked")
         self.assertTrue(flinch["reason"].endswith("(with an edge)"))
         ankle = self.one(event("Maddie", "Bonnie", "teased", "don't trip over that ankle"),
@@ -225,6 +298,20 @@ class BanterTests(CheckTestCase):
         fear = self.one(event("Maddie", "Bonnie", "teased", "your starting spot is mine"),
                         [msg("Maddie", '"Enjoy the bench, Bonnie, your starting spot is mine."')])
         self.assertEqual(fear["type"], "mocked")     # two words of Bonnie's fear
+
+    def test_a_sting_alone_keeps_teasing_teasing(self):
+        """Error 37 (dec7f): Eric's praise, read as teasing, turned into
+        mocking because Bonnie's answer looked stung. Eric, Dec 8: looking
+        stung is teased."""
+        flinch = self.one(event("Maddie", "Bonnie", "teased", "Nice of you to show up", reason="Maddie jabbed Bonnie"),
+                          [msg("Maddie", self.LINE), msg("Bonnie", "*Bonnie flinches and looks away.*")])
+        self.assertEqual(flinch["type"], "teased")
+        self.assertIn("Bonnie is stung", flinch["signs"])
+        self.assertEqual(flinch["matters"], 1)
+        praise = self.one(event("Eric", "Bonnie", "teased", "You two just split the whole back line"),
+                          [msg("Eric", '"That\'s the move. You two just split the whole back line."'),
+                           msg("Bonnie", "*Bonnie's jaw tightens.* \"Sure. The move.\"")])
+        self.assertEqual(praise["type"], "teased")
 
     def test_rivalry_alone_is_not_an_edge(self):
         self.assertEqual(self.r.band("Maddie", "Bonnie", "trust"), -1)

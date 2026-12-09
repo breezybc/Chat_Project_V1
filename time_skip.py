@@ -249,11 +249,36 @@ def merge(skip, days):
     return {**skip, "days": max(skip["days"], days)}
 
 
-def resting(label, places=None):
+_SLEEPING_ROOM = re.compile(r"\b(?:bed\s*rooms?|spare|guest|bunk\w*|suite)\b", re.IGNORECASE)
+
+
+def _guest(label, places, name):
+    """Whether `name` is only a guest at `label`, somewhere people live
+    (places.json: an owner or regulars) that isn't theirs, outside a room to
+    sleep in. Live, dec8f: Bonnie and Maddie "stayed" in the Pike House
+    backyard into the next morning, as if they lived there."""
+    parts = stage.place_parts(label)
+    building = places.entry(parts[0]) if parts else None
+    if not building or not name:
+        return False
+    first = name.split()[0].casefold()
+    residents = [building.get("owner") or "", *(building.get("regulars") or [])]
+    if not any(resident.split() for resident in residents):
+        return False        # a hotel, a dorm block: everyone there sleeps there
+    if any(resident.split() and resident.split()[0].casefold() == first for resident in residents):
+        return False
+    room = places.entry(label) if len(parts) > 1 else None
+    return not (room and (room.get("owner") or _SLEEPING_ROOM.search(parts[-1])))
+
+
+def resting(label, places=None, name=None):
     """Whether people rest and sleep at `label`: a home, a dorm, a hotel
     room, someone's own room (places.json: an owner, or a "kind" such as
-    home or dorm)."""
+    home or dorm). With `name`, a guest at someone else's home rests only in
+    a room to sleep in (_guest)."""
     if not label:
+        return False
+    if places and name and _guest(label, places, name):
         return False
     if places:
         parts = stage.place_parts(label)
@@ -382,7 +407,7 @@ class _Plan:
             return {"location": location, "basis": "with the user", "doing": "", "asleep": False, "inferred": False}
         if candidate:
             return None
-        if resting(location, self.manager.places):
+        if resting(location, self.manager.places, name):
             return {"location": location, "basis": "stayed", "doing": "asleep" if self.night else "",
                     "asleep": self.night, "inferred": False}
         if not self.new_day and not self.night:
@@ -393,11 +418,15 @@ class _Plan:
         """When the model gave nothing usable: someone at a resting place stays
         (asleep at night), anyone else stays within the day, else unplaced."""
         location = self.before[name].get("location")
-        if resting(location, self.manager.places):
+        if resting(location, self.manager.places, name):
             return {"location": location, "basis": "stayed", "doing": "asleep" if self.night else "",
                     "asleep": self.night, "inferred": False}
         if not self.new_day and not self.night:
             return {"location": location, "basis": "stayed", "doing": "", "asleep": False, "inferred": True}
+        home = self.manager.places.home_of(name) if self.manager.places and self.new_day else None
+        if home:
+            # A day or more on, someone out somewhere has been home since.
+            return {"location": home, "basis": "home", "doing": "", "asleep": False, "inferred": True}
         return {"location": None, "basis": "unplaced", "doing": "", "asleep": False, "inferred": False}
 
     # ----- the model's answers ---------------------------------------------------------
@@ -498,6 +527,11 @@ class _Plan:
                 return None, "it gives away a private fact"
         basis = str(item.get("basis") or "").strip().lower()
         basis = basis if basis in BASES else "routine"
+        if basis == "stayed" and self.new_day and last and self.same(location, last) \
+                and not resting(location, self.manager.places, name):
+            # Live, dec8e: "2 days later", Malik "probably The Rat (stayed;
+            # finishing his drink)". Nobody stays at a bar into another day.
+            return None, f"nobody stays at {location} into another day"
         acting_on = self._acting_on(name, location, doing) if basis == "initiative" else ""
         if basis == "initiative" and not acting_on:
             basis = "routine"
@@ -506,7 +540,7 @@ class _Plan:
                 return None, "only one person a skip may move the story on"
         # At night, anyone not up to something is asleep at a resting place.
         asleep = self.night and basis != "initiative" and (
-            item.get("asleep") is True or resting(location, self.manager.places))
+            item.get("asleep") is True or resting(location, self.manager.places, name))
         return {"location": location, "basis": basis, "doing": "asleep" if asleep and not doing else doing,
                 "asleep": asleep, "inferred": True, "reason": _clean(item.get("reason")),
                 "acting_on": acting_on}, None
@@ -517,9 +551,15 @@ class _Plan:
         that they are still out partying where they were."""
         if not self.initiative:
             return ""
-        if self.reasons.get(name):
-            return self.reasons[name][0]
         last = self.before[name].get("location")
+        stayed_out = bool(last and self.same(location, last))
+        # Being out partying is a reason only while they're still out (live,
+        # dec8f: Bonnie, placed at home "sketching", acted on "out tonight:
+        # at The Rat").
+        usable = [reason for reason in self.reasons.get(name, ())
+                  if stayed_out or not reason.startswith("out tonight:")]
+        if usable:
+            return usable[0]
         if last and self.same(location, last) and doing and _NIGHT_OUT.search(doing):
             return f"out tonight: {doing} at {location}"
         return ""

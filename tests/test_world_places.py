@@ -311,6 +311,103 @@ class ApartmentPerceptionTests(unittest.TestCase):
         self.assertEqual(maddie["location"], UPSTAIRS)
 
 
+class PartyMovesTests(ApartmentPerceptionTests):
+    """Live, dec8e (tools/live/live_places.py), with the events the model gave."""
+
+    def test_following_malik_to_his_room(self):
+        manager = self.manager(Eric=f"{PIKE} / Kitchen", Malik=f"{PIKE} / Kitchen",
+                               Bonnie=f"{PIKE} / Great Room", Maddie=f"{PIKE} / Great Room")
+        self.say(manager, USER, "*I follow Malik upstairs to his room, and he shuts the door on the noise.*", [
+            {"who": "I", "names": ["Eric"], "kind": "leave", "place": None,
+             "quote": "follow Malik upstairs to his room"},
+            {"who": "Malik", "names": ["Malik"], "kind": "leave", "place": None,
+             "quote": "he shuts the door on the noise"}])
+        self.assertEqual((manager.location_of("Eric"), manager.location_of("Malik")),
+                         (MALIKS_PIKE_ROOM, MALIKS_PIKE_ROOM))
+        self.assertEqual(manager.location_of("Bonnie"), f"{PIKE} / Great Room")
+
+    def test_his_room_in_a_move_is_the_named_owners(self):
+        manager = self.manager(Eric=f"{PIKE} / Kitchen", Malik=MALIKS_PIKE_ROOM)
+        # In Eric's own narration "his" is never Eric: nobody else named, nobody's room.
+        self.say(manager, USER, "*I go up to his room.*", [
+            {"who": "I", "names": ["Eric"], "kind": "arrive", "place": None, "quote": "go up to his room"}])
+        self.assertEqual(manager.location_of("Eric"), f"{PIKE} / Kitchen")
+        # Named earlier in the narration than the quote.
+        self.say(manager, USER, "*I find Malik and go up to his room.*", [
+            {"who": "I", "names": ["Eric"], "kind": "arrive", "place": None, "quote": "go up to his room"}])
+        self.assertEqual(manager.location_of("Eric"), MALIKS_PIKE_ROOM)
+
+    def test_stepping_out_onto_the_balcony(self):
+        """The model quoted only the door: "slide the door shut behind me"."""
+        manager = self.manager(Eric=KITCHEN, Maddie=KITCHEN, Bonnie=SPARE, Malik=PIKE)
+        self.say(manager, USER, "*I step out onto the balcony and slide the door shut behind me.*", [
+            {"who": "I", "names": ["Eric"], "kind": "leave", "place": None,
+             "quote": "slide the door shut behind me"}])
+        self.assertEqual(manager.location_of("Eric"), f"{APT} / Balcony")
+        self.assertEqual(manager.location_of("Maddie"), KITCHEN)
+        # Not someone else's move, and not "toward".
+        manager = self.manager(Eric=KITCHEN, Maddie=KITCHEN)
+        self.say(manager, USER, "*Maddie steps out onto the balcony and I slide the door shut.*", [
+            {"who": "I", "names": ["Eric"], "kind": "leave", "place": None, "quote": "I slide the door shut"}])
+        self.assertEqual(manager.location_of("Eric"), KITCHEN)
+        self.say(manager, USER, "*I drift toward the balcony and slide the door open.*", [
+            {"who": "I", "names": ["Eric"], "kind": "leave", "place": None, "quote": "slide the door open"}])
+        self.assertEqual(manager.location_of("Eric"), KITCHEN)
+
+    def test_heading_home_goes_home(self):
+        manager = self.manager(Eric=f"{PIKE} / Backyard", Malik=f"{PIKE} / Backyard")
+        self.say(manager, USER, "*I head home and crash.*", [
+            {"who": "I", "names": ["Eric"], "kind": "leave", "place": None, "quote": "head home"}])
+        self.assertEqual(manager.location_of("Eric"), APT)
+        self.assertEqual(manager.location_of("Malik"), f"{PIKE} / Backyard")
+        # Crashing at home is sleep, not a noise.
+        found, noise = perception.detect(parse_segments("*I head home and crash.*"), USER, CAST, first_person=True)
+        self.assertEqual(noise, "")
+
+    def test_whose_room_and_whose_apartment(self):
+        """Live, dec8e (live_intimate_scene.py): "to Malik's room at the Pike
+        house" was ambiguous (his Pike house room or his own bedroom), and
+        the model's "Apartment" for Eric going home to his apartment was
+        nobody's."""
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
+        self.say(manager, USER, "*Saturday night after the win. Bonnie and Malik slip away from the party upstairs "
+                                "to Malik's room at the Pike house and lock the door. Eric has gone home to his "
+                                "apartment.*", [
+            {"who": "Bonnie and Malik", "names": ["Bonnie", "Malik"], "kind": "leave", "place": None,
+             "quote": "slip away from the party upstairs"},
+            {"who": "Eric", "names": ["Eric"], "kind": "arrive", "place": "Apartment",
+             "quote": "Eric has gone home to his apartment"}])
+        self.assertEqual((manager.location_of("Bonnie"), manager.location_of("Malik")),
+                         (MALIKS_PIKE_ROOM, MALIKS_PIKE_ROOM))
+        self.assertEqual(manager.location_of("Eric"), APT)
+        # "her place" from Maddie, about Bonnie: Bonnie's.
+        manager = self.manager(Eric=APT, Maddie=APT)
+        self.say(manager, "Maddie", "*Maddie drives Bonnie back to her place.*", [
+            {"who": "Maddie", "names": ["Maddie"], "kind": "leave", "place": "place",
+             "quote": "drives Bonnie back to her place"}])
+        self.assertEqual(manager.location_of("Maddie"), "Bonnie's Apartment")
+
+    def test_the_pike_house_party_in_the_living_room(self):
+        """Live, dec8e: "*Saturday night, the Pike house party. ... crammed
+        onto the couches in the living room.*" became "Pike house party"."""
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
+        quote = "Eric, Maddie, Bonnie and Malik are crammed onto the couches in the living room"
+        self.say(manager, USER, "*Saturday night, the Pike house party. Eric, Maddie, Bonnie and Malik are crammed "
+                                "onto the couches in the living room.*",
+                 [{"who": name, "names": [name], "kind": "present", "place": "here", "quote": quote}
+                  for name in ("Eric", *CAST)])
+        self.assertEqual({manager.location_of(name) for name in ("Eric", *CAST)}, {f"{PIKE} / Great Room"})
+
+    def test_on_the_back_patio_is_the_backyard(self):
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
+        quote = "Eric, Bonnie, Maddie and Malik are on the back patio"
+        self.say(manager, USER, "*Friday night at the Pike house. Eric, Bonnie, Maddie and Malik are on the back "
+                                "patio by the fire pit as the party winds down.*",
+                 [{"who": name, "names": [name], "kind": "present", "place": "here", "quote": quote}
+                  for name in ("Eric", *CAST)])
+        self.assertEqual({manager.location_of(name) for name in ("Eric", *CAST)}, {f"{PIKE} / Backyard"})
+
+
 class SceneHeaderTests(unittest.TestCase):
     """A header or a move names a place of the file by its label."""
 
@@ -329,6 +426,16 @@ class SceneHeaderTests(unittest.TestCase):
         for text, expected in cases:
             with self.subTest(text=text):
                 self.assertEqual(self.opening(text).location_of(USER), expected)
+
+    def test_a_home_game_is_not_anyones_home(self):
+        """Live, dec8f: "Home" in the parsed header "Home Opener" was Eric's
+        apartment, and the whole team went there for the game."""
+        manager = self.opening("*Late afternoon at Cobb Stadium.*")
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=json.dumps({"events": []})):
+            manager.process_message(USER, parse_segments(
+                "*Saturday, the home opener. Bonnie wears the captain's armband.* Armband swap."))
+        self.assertNotIn(APT, manager.location_of(USER))
+        self.assertEqual(manager._listed_within("Saturday, the Pike house party", USER, None), PIKE)
 
     def test_rooms_from_the_opening(self):
         manager = self.opening(
@@ -371,9 +478,10 @@ class SceneHeaderTests(unittest.TestCase):
 class HomeAtATimeSkipTests(unittest.TestCase):
     """time_skip sends "home" to the owner's place in the places file."""
 
-    def plan(self, answer):
+    def plan(self, answer, **where):
         manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
-        for name, place in dict(Eric=KITCHEN, Bonnie="The Rat", Maddie="The Rat", Malik="The Rat").items():
+        where = where or dict(Eric=KITCHEN, Bonnie="The Rat", Maddie="The Rat", Malik="The Rat")
+        for name, place in where.items():
             manager.state["characters"][name]["location"] = place
         before = manager.snapshot()
         skip = time_skip.detect([{"type": "narration", "text": "The next morning."}])
@@ -391,6 +499,21 @@ class HomeAtATimeSkipTests(unittest.TestCase):
         self.assertEqual(found["Bonnie"]["location"], "Bonnie's Apartment")
         self.assertEqual(found["Malik"]["location"], "Malik's Apartment")
         self.assertEqual(found["Maddie"]["location"], "Lakeside Village / Maddie's Room")
+
+    def test_guests_do_not_sleep_in_the_backyard(self):
+        """Live, dec8f: after the Pike House party, Bonnie, Maddie and Malik
+        "stayed" in the backyard into the next morning. Guests go home;
+        someone who lives there, or a guest in a room to sleep in, stays."""
+        backyard = f"{PIKE} / Backyard"
+        found = self.plan({"people": []}, Eric=APT, Bonnie=backyard, Maddie=backyard, Malik=backyard)
+        self.assertEqual(found["Bonnie"]["location"], "Bonnie's Apartment")
+        self.assertEqual(found["Maddie"]["location"], "Lakeside Village / Maddie's Room")
+        self.assertEqual(found["Malik"]["location"], backyard)
+        self.assertTrue(time_skip.resting(SPARE, PLACES, "Bonnie"))
+        self.assertTrue(time_skip.resting(MALIKS_PIKE_ROOM, PLACES, "Bonnie"))
+        self.assertFalse(time_skip.resting(KITCHEN, PLACES, "Bonnie"))
+        self.assertTrue(time_skip.resting(KITCHEN, PLACES, "Eric"))
+        self.assertTrue(time_skip.resting("Durham Team Hotel / Hotel Lobby", PLACES, "Bonnie"))
 
 
 if __name__ == "__main__":

@@ -532,6 +532,52 @@ class SameRoomTests(unittest.TestCase):
         self.assertEqual(reply["perception"]["delivery"], TEXT)
         self.assertEqual(audience(reply), {"Taylor": FULL, "Eric": HEARD})
 
+    def test_an_aside_and_its_reply_stay_between_the_two(self):
+        """Error 36 (dec7e; Eric, Dec 8): Eric hands Bonnie an ice pack
+        "quietly, away from the others", and her reply, with no private
+        words of its own, stays inside the exchange."""
+        scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=LIVING)
+        aside = message(USER, '*Quietly, away from the others, I hand Bonnie an ice pack.* "For later."', scene)
+        self.assertEqual((aside["perception"]["delivery"], aside["perception"]["to"]), (WHISPER, ["Bonnie"]))
+        reply = message("Bonnie", '"That little white bag is a prop from my personal spa day."', scene,
+                        history=[aside])
+        self.assertEqual((reply["perception"]["delivery"], reply["perception"]["to"]), (WHISPER, [USER]))
+        self.assertEqual(audience(reply), {"Bonnie": FULL, "Eric": FULL, "Maddie": SAW, "Malik": SAW})
+        # Eric answering her whispered reply whispers back too.
+        back = message(USER, '"Sure it is."', scene, history=[aside, reply])
+        self.assertEqual((back["perception"]["delivery"], back["perception"]["to"]), (WHISPER, ["Bonnie"]))
+
+    def test_narration_alone_goes_back_on_no_channel(self):
+        """Live, dec8e: after Bonnie called to Eric from her room, "*I step
+        out onto the balcony and slide the door shut behind me.*" came out
+        a call to Bonnie. Only words go back on a channel."""
+        scene = state(Eric=KITCHEN, Maddie=KITCHEN, Bonnie=B1, Malik=LIVING)
+        called = message("Bonnie", '"Eric, come settle this!"', scene)
+        self.assertEqual(called["perception"]["delivery"], CALL)
+        step = message(USER, "*I step out and shut the door behind me.*", scene, history=[called])
+        self.assertEqual(step["perception"]["delivery"], NORMAL)
+        answer = message(USER, '"Coming!"', scene, history=[called])
+        self.assertEqual((answer["perception"]["delivery"], answer["perception"]["to"]), (CALL, ["Bonnie"]))
+
+    def test_a_reply_to_a_whisper_can_say_otherwise(self):
+        scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=LIVING)
+        aside = message(USER, '*I lean in to Bonnie.* "Meet me outside after this."', scene)
+        loud = message("Bonnie", '*Bonnie shouts across the room.* "Eric wants a word outside!"', scene,
+                       history=[aside])
+        self.assertEqual(loud["perception"]["delivery"], CALL)
+        called = message("Bonnie", '"Maddie, are you hearing this?"', scene, history=[aside])
+        self.assertEqual(called["perception"]["delivery"], NORMAL)
+        # Narration that turns to someone else opens the exchange up (dec8e).
+        turned = message("Bonnie", '*She turns back to Maddie.* "Some of us have news."', scene, history=[aside])
+        self.assertEqual(turned["perception"]["delivery"], NORMAL)
+        # Someone the whisper wasn't for talks as usual.
+        other = message("Maddie", '"What are you two plotting?"', scene, history=[aside])
+        self.assertEqual(other["perception"]["delivery"], NORMAL)
+        # Only the latest message from someone else counts: after Maddie
+        # speaks out loud, Bonnie's next line is out loud too.
+        after = message("Bonnie", '"Nothing."', scene, history=[aside, other])
+        self.assertEqual(after["perception"]["delivery"], NORMAL)
+
     def test_text_needs_a_named_recipient(self):
         scene = state(Eric=KITCHEN, Malik=KITCHEN)
         entry = message(USER, '*I send a text.* "Running late."', scene)
@@ -578,6 +624,8 @@ class DeliveryWordTests(unittest.TestCase):
 
     def test_word_lists(self):
         self.assertIn(WHISPER, self.detect('*I murmur to Bonnie.* "Later."')[0])
+        self.assertIn(WHISPER, self.detect('*I lean closer to Bonnie.* "Later."')[0])
+        self.assertNotIn(WHISPER, self.detect('*I lean closer to the tablet.* "Look at that split."')[0])
         self.assertIn(WHISPER, self.detect('"Later," I say under my breath.')[0])
         self.assertIn(CALL, self.detect('*I shout down the hall.* "Dinner!"')[0])
         self.assertIn(CALL, self.detect('"Dinner!" I call out.')[0])
@@ -587,6 +635,19 @@ class DeliveryWordTests(unittest.TestCase):
         self.assertEqual(self.detect("*A door slams somewhere.*")[1], "slam")
         self.assertEqual(self.detect("*Bonnie screams.*", who="Bonnie")[1], "scream")
         self.assertEqual(self.detect('"I could scream," Bonnie says.', who="Bonnie"), ([], ""))
+        # Staying over isn't a noise (dec8e); crashing into something is.
+        self.assertEqual(self.detect("*Bonnie is crashing in the spare room.*")[1], "")
+        self.assertEqual(self.detect("*I crash on the couch.*")[1], "")
+        self.assertEqual(self.detect("*The cart crashes into the shelf.*")[1], "crash")
+
+    def test_aside_words_are_a_whisper(self):
+        """Error 36 (Eric, Dec 8): an aside keeps the words between two."""
+        for text in ('*I pull Bonnie aside.* "A word."', '"A word," I say quietly to Bonnie.',
+                     '*Away from the others, I hand Bonnie the tape.* "Here."',
+                     '*I step aside with Bonnie, out of earshot.* "Here."'):
+            self.assertIn(WHISPER, self.detect(text)[0], text)
+        self.assertEqual(self.detect('*I sit quietly on the bench.* "Fine."')[0], [])
+        self.assertEqual(self.detect('*I set the bag aside.* "Fine."')[0], [])
 
     def test_words_inside_quotes_are_not_delivery(self):
         self.assertEqual(self.detect('"Stop shouting at me!"')[0], [])
@@ -1055,10 +1116,11 @@ class ConversationTests(unittest.TestCase):
         rows = self.store.load_messages(self.conv.thread_id)
         self.assertEqual(rows[0]["perception"]["delivery"], WHISPER)
         # Maddie is who the moment concerns, but she only saw the whisper:
-        # Bonnie answers it. Bonnie's answer is out loud, so Maddie can follow.
-        self.assertEqual([row["speaker"] for row in rows], [USER, "Bonnie", "Maddie"])
-        self.assertNotIn("outside after this", self.prompt_of("Maddie"))
-        self.assertIn("Eric whispers something to Bonnie.", self.prompt_of("Maddie"))
+        # Bonnie answers it. Bonnie's answer stays inside the whispered
+        # exchange (error 36, Eric, Dec 8), so Maddie has nothing to follow.
+        self.assertEqual([row["speaker"] for row in rows], [USER, "Bonnie"])
+        self.assertEqual((rows[1]["perception"]["delivery"], rows[1]["perception"]["to"]), (WHISPER, [USER]))
+        self.assertEqual(rows[1]["perception"]["audience"]["Maddie"], "saw")
         self.assertIn("outside after this", self.prompt_of("Bonnie"))
 
     def test_the_player_sees_what_eric_perceives(self):
