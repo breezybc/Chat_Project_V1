@@ -1,0 +1,249 @@
+
+
+######## Scene 1: late at Eric's apartment
+
+>>> *Thursday night at my apartment. Bonnie, Maddie and Malik are in the living room after film review; it's almost midnight and the pizza's gone.*
+    (expect: everyone in Eric's Apartment / Living Room)
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene transition to a late-night gathering where characters are present but silent.]
+
+>>> It's almost midnight. Malik, don't you have 6 AM lift tomorrow?
+    (expect: Malik may say he's heading out or home: words alone move him (home is Malik's Apartment))
+[perception, Eric: call to Malik | Eric full, Bonnie heard, Maddie heard, Malik heard]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back on the gray couch, spinning his keys between his fingers with a lazy grin that doesn't quite reach his eyes.*
+"You really think I'd be wasting six AM waking up at your place instead of hitting the gym? Relax, princess."
+[perception, Malik: call to Eric | Bonnie full, Maddie full, Malik full, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Maddie, you good to drive back to Lakeside? Bonnie, the spare room's made up if you'd rather not drive.
+    (expect: Maddie may say she's heading home (Lakeside Village / Maddie's Room); Bonnie may say she's going to bed (the spare room) or heading home (Bonnie's Apartment))
+
+[decision: "Maddie drives home while Bonnie stays in the spare room" is routine; everyone can go along]
+[perception, Eric: call to Bonnie | Eric full, Bonnie heard, Maddie heard, Malik heard]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie shrugs her hoodie off, tossing it onto a pile of takeout menus on the coffee table where it lands with a heavy thud.*
+"Lakeside suites are overpriced for sleeping in them," she says, gesturing to the spare room door with a chin jerk that ignores Bonnie entirely. "I'm driving home alone; if you want to crash in there, feel free."
+[perception, Maddie: normal, a noise (thud) | Bonnie full, Maddie full, Malik full, Eric noise]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie rejected Bonnie (public, matters 1) - Maddie offered the spare room but ignored Bonnie's offer]
+[  evidence (Maddie): "I'm driving home alone; if you want to crash in there, feel free."]
+[  Bonnie -> Maddie: warmth -6, tension +6, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little hurt, because Maddie offered the spare room but ignored Bonnie's offer]
+
+>>> /continue
+    (expect: whoever is still here; a goodbye alone moves nobody)
+
+[The interaction has naturally concluded.]
+[Router: Maddie and Bonnie must respond to the offer of a ride and spare room.]
+
+[Nobody is with Eric. Continuing at Eric's Apartment / Living Room.]
+
+[router: Maddie (low, dialogue) - Maddie accepts the offer to drive while Bonnie considers staying in the spare room.]
+
+[Turn 3 | Off-screen: Eric's Apartment / Living Room | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie grabs her phone and types furiously, not bothering to look up from the screen.*
+"Spares are for losers who can't find their own beds; I'm hitting traffic before Bonnie's car."
+"Besides, driving alone gives me time to think about how much better my midfield was last week."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full]
+
+[router: Bonnie (low, dialogue) - Maddie accepts the offer to drive while Bonnie considers staying in the spare room.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie smooths her hair with a practiced flick, ignoring the thick layer of dust on the coffee table where Maddie's hoodie landed.*
+"Babe, really? Offering me a loser's room while you claim to be 'thinking' about midfield dominance?"
+[perception, Bonnie: call to Eric | Bonnie full, Maddie full, Malik full, Eric heard]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie insulted Bonnie by calling her a loser]
+[  evidence (Maddie): "Spares are for losers who can't find their own beds; I'm hitting traffic before Bonnie's car."]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie for offering the spare room]
+[  evidence (Bonnie): "Offering me a loser's room while you claim to be 'thinking' about midfield dominance?"]
+[  Bonnie -> Maddie: warmth -10, tension +16, familiarity +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, warmth -5, tension +8, familiarity +2]
+[  Malik -> Maddie: warmth -5, tension +8]
+
+[memory (fact, importance 2): Malik has a 6 AM lift tomorrow. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Maddie will drive back to Lakeside alone. - known by Bonnie, Maddie, Malik, Eric]
+
+[mood: Bonnie is stung, because Maddie insulted Bonnie by calling her a loser; was hurt]
+
+[mood: Maddie is a little stung, because Bonnie mocked Maddie for offering the spare room]
+
+>>> Night, everyone.
+    (expect: Eric's goodbye moves nobody)
+[perception, Eric: call to Bonnie | Eric full, Bonnie heard, Maddie heard, Malik heard]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie's lip curls, and she sweeps a pile of takeout menus off the coffee table with a sharp kick that knocks them toward the hallway.*
+"Babe? You think I'm a loser because you got a ride while I drive my Mustang home like a queen?"
+[perception, Bonnie: call to Eric | Bonnie full, Maddie full, Malik full, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric for offering her a ride]
+[  evidence (Bonnie): "You think I'm a loser because you got a ride while I drive my Mustang home like a queen?"]
+[  Bonnie -> Eric: familiarity +2]
+
+[memory (fact, importance 2): Maddie claimed her midfield performance was better last week. - known by Maddie, Bonnie, Malik]
+
+[feeling: Bonnie hurt by Maddie (strength 4): Maddie insulted Bonnie by calling her a loser]
+
+>>> *Ten minutes later, I text Malik:* You make it home okay?
+    (expect: a text reply: "gotta go" or "heading to bed" over text moves nobody)
+[perception, Eric: text to Malik | Eric full, Malik heard]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik tilts his head toward the kitchen, watching Bonnie kick the takeout menus across the floor.*
+"You really want to drive your white Mustang through Coral Gables traffic while she's trying to sleep?" he asks, spinning a set of car keys on his finger. "I'm betting my gold chain against that Mustang getting home in one piece."
+[perception, Malik: text to Eric | Malik full, Eric heard, Bonnie saw, Maddie saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Eric's Apartment
+- Bonnie: Eric's Apartment / Living Room (not with Eric; can answer only if called by name)
+- Maddie: Eric's Apartment / Living Room (not with Eric; can answer only if called by name)
+- Malik: Eric's Apartment / Living Room (not with Eric; can answer only if called by name)
+
+
+######## Scene 2: the Pike house at 2 AM
+
+>>> *Saturday, 2 AM at the Pike house. The party's dying. Malik and I are on the couch in the great room; Bonnie and Maddie are in the kitchen arguing about the playlist.*
+    (expect: Eric and Malik in Pike House / Great Room; Bonnie and Maddie in Pike House / Kitchen)
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - The scene sets the late-night atmosphere and establishes Malik as the primary presence for Eric.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik lets out a long, slow breath and spins his car keys around one finger, keeping the noise down just enough to blend with the distant thump of the bass.*
+"Bonnie's got the playlist locked in until she finds something that makes you nod your head."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Malik, you look dead. You should crash, man.
+    (expect: if Malik says he's calling it a night or going to bed: Pike House / Malik's Room)
+
+[decision: "suggesting Malik go to sleep" is routine; everyone can go along]
+[perception, Eric: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik drops the keys into his pocket with a soft clink, his smirk fading as he leans back against the couch cushions.*
+"You think I look dead? Baby girl's been screaming about that playlist since the moment the bass hit."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Bonnie, Maddie, you two need a ride?
+    (expect: a spoken "I'm heading home" takes them home; "we're heading out" moves nobody by words alone)
+
+[decision: "offer Bonnie and Maddie a ride" is routine; everyone can go along]
+[perception, Eric: call to Bonnie | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans against the kitchen island, one hip cocked, eyes narrowing at the tablet Eric is holding.*
+"You know, for someone who's supposed to be 'performing staff,' you're acting like a tour guide." "Oh my God, babe, if you keep staring at his data like that, he'll think you're going to eat it," she says, finally turning her gaze toward the open door where Eric is calling.
+[perception, Bonnie: call to Eric | Bonnie full, Maddie full, Malik heard, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back into the couch cushions, letting his head rest against the armrest while he watches Eric over his shoulder.*
+"Don't worry about me, intern. I'm just waiting for the bass to stop so I can go annoy the ladies."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie must respond to Eric's offer of a ride.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her heeled boots on the sticky kitchen floor, ignoring Malik's bass-heavy voice drifting through the open door.*
+"Please don't tell me you're actually going to drive us both because I'm clearly the only one here who looks like they walked out of a catalog."
+[perception, Bonnie: call to Eric | Bonnie full, Maddie full, Malik heard, Eric heard]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+--- /scene
+Eric (the user character): Pike House / Great Room
+- Bonnie: Pike House / Kitchen (not with Eric; can answer only if called by name)
+- Maddie: Pike House / Kitchen (not with Eric; can answer only if called by name)
+- Malik: Pike House / Great Room (here with Eric)
+
+[spoken exits found: 0, of which moved their speaker: 0]
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_n_dhq5bb]

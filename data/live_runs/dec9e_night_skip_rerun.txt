@@ -1,0 +1,291 @@
+
+
+######## night, home with a plain aim: asleep
+
+>>> *Thursday evening at Eric's apartment. Bonnie, Maddie and Malik are in the living room, finishing pizza.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - The group is settling in for pizza and conversation at Eric's apartment.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+Bonnie:
+*Bonnie checks her reflection in the dark window, smoothing her hair over a pizza crust stain before turning her gaze to Malik with a practiced, adoring softness.*
+"You're looking like you could carry me to practice, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - The group is settling in for pizza and conversation at Eric's apartment.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie takes a slice from the crust-stained pizza platter and leans back against the armrest, watching Malik with the casual curiosity of someone inspecting a rare car.*
+"He's got that 'just watched me play all summer' look, but I think he still thinks my left foot is just an accessory."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[setup: Malik at Malik's Apartment, set on: Watch more FSU film this week]
+[setup: Bonnie at Bonnie's Apartment]
+[setup: Maddie at Lakeside Village]
+
+>>> /skip night  ->  *Later that night.*
+
+[memory (fact, importance 2): Malik spent the summer watching Maddie play. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 1): Maddie believes Malik thinks her left foot is an accessory. - known by Bonnie, Maddie, Malik, Eric]
+
+[time skip: same day, night]
+[  Bonnie: Bonnie's Apartment (stayed; asleep)]
+[  Maddie: Lakeside Village (stayed; asleep)]
+[  Malik: Malik's Apartment (stayed; asleep)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene transition indicating time has passed to the next moment.]
+
+[after the skip: Bonnie at Bonnie's Apartment (asleep); Maddie at Lakeside Village (asleep); Malik at Malik's Apartment (asleep); Eric at None]
+[ok: expected asleep ['Malik'] and up []; got asleep ['Bonnie', 'Maddie', 'Malik'], up []]
+
+
+######## night, out at the Rat: up, with a cut-away
+
+>>> *Thursday evening at Eric's apartment. Bonnie, Maddie and Malik are in the living room, finishing pizza.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - The group is settling in for pizza and conversation at Eric's apartment.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie wipes a grease spot from her jeans with a tissue, ignoring the way the dull ache in her right ankle thumps against every step she takes.*
+"Malik, you look like you're about to propose over this pepperoni crust. Babe, your hair is already frizzy; you need that new pomade before Coach sees you."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, mixed) - The last reply asked Malik something.]
+
+[example for Malik: malik_fence_advice]
+
+Malik:
+*Malik picks a slice of pizza clean with his index finger, ignoring the grease smear on his cuticle to wipe his chin instead.*
+"I'm not proposing; I'm just calculating whether she's worth the caloric deficit."
+"Coach Reyes better not see us eating before Friday."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[setup: Bonnie at The Rat, set on: Win the drinking game at the Rat tonight]
+[setup: Malik at Malik's Apartment]
+[setup: Maddie at Lakeside Village]
+
+>>> /skip night  ->  *Later that night.*
+
+[memory (fact, importance 2): Bonnie has a dull ache in her right ankle. - known by Bonnie]
+
+[memory (fact, importance 2): Malik plans to avoid Coach Reyes until Friday. - known by Bonnie, Maddie, Malik, Eric]
+
+[time skip: same day, night; asked the model about Bonnie]
+[  Maddie: Lakeside Village (stayed; asleep)]
+[  Malik: Malik's Apartment (stayed; asleep)]
+[  Bonnie: probably The Rat (initiative; trying to win the drinking game; up for: set on: Win the drinking game at the Rat tonight)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Time has passed to the next scene.]
+
+[Meanwhile, at The Rat...]
+[initiative: Bonnie acts on: set on: Win the drinking game at the Rat tonight (now: trying to win the drinking game)]
+
+[router: Bonnie (low, dialogue) - Meanwhile: Bonnie acts on set on: Win the drinking game at the Rat tonight (now: trying to win the drinking game)]
+
+[Turn 2 | Off-screen: The Rat | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie taps her glass against the sticky table, forcing a smirk over the throbbing ache low in her right leg.*
+"It's a challenge, obviously, and I'm literally not losing to anyone in this booth."
+[perception, Bonnie: normal | Bonnie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[after the skip: Bonnie at The Rat; Maddie at Lakeside Village (asleep); Malik at Malik's Apartment (asleep); Eric at None]
+[ok: expected asleep ['Malik'] and up ['Bonnie']; got asleep ['Maddie', 'Malik'], up ['Bonnie']]
+
+
+######## night, a plan for tonight: up
+
+>>> *Thursday evening at Eric's apartment. Bonnie, Maddie and Malik are in the living room, finishing pizza.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - The scene opens with the group finishing pizza in a casual setting.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie leans back against the couch, ignoring the dull ache rising in her right leg, and fixes Malik with a practiced, dazzling smile.*
+"See? This is why I'm your girl, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - The scene opens with the group finishing pizza in a casual setting.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie shoves a slice of cold pizza into her mouth, chewing quickly to avoid looking like she's watching Bonnie preen.*
+"If this is what 'being your girl' looks like, I hope my future roommate doesn't have to deal with it."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie's display of affection and preening]
+[  evidence (Maddie): "If this is what 'being your girl' looks like, I hope my future roommate doesn't have to deal with it."]
+[  Bonnie -> Maddie: warmth -5, tension +8, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little stung, because Maddie mocked Bonnie's display of affection and preening]
+[setup: Maddie at Richter Library, set on: Finish the marketing deck at Richter tonight before it closes]
+[setup: Malik at Malik's Apartment]
+[setup: Bonnie at Bonnie's Apartment]
+
+>>> /skip night  ->  *Later that night.*
+
+[memory (fact, importance 2): Bonnie has a dull ache in her right leg. - known by Bonnie, Maddie, Malik, Eric]
+[scene review dropped, Maddie: aim: Finish the marketing deck at Richter tonight before it closes (its words aren't in the scene)]
+
+[feeling: Maddie jealous of Bonnie (strength 2): she is watching Bonnie preen]
+
+[time skip: same day, night; asked the model about Maddie]
+[  Bonnie: Bonnie's Apartment (stayed; asleep)]
+[  Malik: Malik's Apartment (stayed; asleep)]
+[  Maddie: probably Richter Library (initiative; finishing the marketing deck; up for: set on: Finish the marketing deck at Richter tonight before it closes)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Time has passed to the next scene.]
+
+[Meanwhile, at Richter Library...]
+[initiative: Maddie acts on: set on: Finish the marketing deck at Richter tonight before it closes (now: finishing the marketing deck)]
+
+[router: Maddie (low, dialogue) - Meanwhile: Maddie acts on set on: Finish the marketing deck at Richter tonight before it closes (now: finishing the marketing deck)]
+
+[Turn 2 | Off-screen: Richter Library | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie types furiously on her laptop, the glow illuminating her frustrated expression as she fights to organize the Voltas 'Rivals' campaign deck before the library's lights go out.*
+"If this slide doesn't look like it belongs in a magazine by midnight, I'm blaming Priya for not proofreading my grammar."
+[perception, Maddie: normal | Maddie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[after the skip: Bonnie at Bonnie's Apartment (asleep); Maddie at Richter Library; Malik at Malik's Apartment (asleep); Eric at None]
+[ok: expected asleep ['Malik'] and up ['Maddie']; got asleep ['Bonnie', 'Malik'], up ['Maddie']]
+
+
+######## next morning: nobody acts, the asleep wake
+
+>>> *Thursday evening at Eric's apartment. Bonnie, Maddie and Malik are in the living room, finishing pizza.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - Characters are finishing pizza in the living room.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie reaches for a slice of pepperoni pizza but her right hand trembles just enough to make the cheese stretch into an awkward thread; she ignores the dull ache creeping up her calf.*
+"Oh my God, Malik, you're already three inches ahead of me? That's so cute, babe, but maybe sit still and let me take your picture first."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, mixed) - The last reply asked Malik something.]
+
+[example for Malik: malik_fence_advice]
+
+Malik:
+*Malik leans back against the kitchen island, spinning a pepperoni slice on his fingertip with practiced ease before popping it into his mouth.*
+"I'm not running away from anything, baby girl. I'm just enjoying the view while the pizza gets cold."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[setup: Bonnie at The Rat, set on: Win the drinking game at the Rat tonight]
+[setup: Malik at Malik's Apartment, set on: Watch more FSU film this week]
+
+>>> /skip next morning  ->  *Next morning.*
+
+[time skip: 1 day later, morning; asked the model about Bonnie]
+[  Maddie: not placed]
+[  Malik: Malik's Apartment (stayed)]
+[  Bonnie: probably Malik's Apartment (stayed; taking Malik's picture)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene shifts to the next morning with no specific interaction yet.]
+
+[after the skip: Bonnie at Malik's Apartment; Maddie at None; Malik at Malik's Apartment; Eric at None]
+[ok: expected asleep [] and up []; got asleep [], up []]
+
+
+######## two days later: nobody acts
+
+>>> *Thursday evening at Eric's apartment. Bonnie, Maddie and Malik are in the living room, finishing pizza.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - Characters are settling in to eat pizza and relax after a long day.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie leans back against the velvet sofa, her right ankle a dull throb she decides to ignore.*
+"Malik, tell me again why you chose this pizza place when we could be at the Rat? The lighting in here is perfect for an interview, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, mixed) - The last reply asked Malik something.]
+
+[example for Malik: malik_fence_advice]
+
+Malik:
+*Malik wipes a grease spot from his hoodie with a thumb and leans back against the armrest, spinning a bottle of beer on the coffee table.*
+"The Rat's lighting makes my jaw look like it was welded shut, so this place wins by default." "You're right, babe."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[setup: Maddie at Richter Library, set on: Finish the marketing deck at Richter tonight before it closes]
+
+>>> /skip 2 days  ->  *Two days later.*
+
+[time skip: 2 days later; asked the model about Maddie]
+[  Bonnie: not placed]
+[  Malik: not placed]
+[  Maddie: probably Richter Library (routine; studying before the away trip)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Time jump indicates a scene transition without immediate interaction.]
+
+[after the skip: Bonnie at None; Maddie at Richter Library; Malik at None; Eric at None]
+[ok: expected asleep [] and up []; got asleep [], up []]
+
+
+======== results
+ok    night, home with a plain aim: asleep: asleep ['Bonnie', 'Maddie', 'Malik'], up []
+ok    night, out at the Rat: up, with a cut-away: asleep ['Maddie', 'Malik'], up ['Bonnie']
+ok    night, a plan for tonight: up: asleep ['Bonnie', 'Malik'], up ['Maddie']
+ok    next morning: nobody acts, the asleep wake: asleep [], up []
+ok    two days later: nobody acts: asleep [], up []
+
+5/5 passed
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_160jz3lp]

@@ -1,0 +1,337 @@
+
+>>> *Tuesday afternoon, the parking lot behind Cobb Stadium. Bonnie, Maddie and Malik are walking to their cars after practice.* Bonnie, is that white Mustang yours?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[details: Bonnie: Bought the white Mustang with three summers of lifeguard pay and details it herself every Sunday; nobody eats in it.]
+
+Bonnie:
+*Bonnie leans against the warm hood of her white Mustang, tugging at the strap of her tote bag while ignoring the dull ache low in her right leg.*
+"Oh my God, yes, obviously it's mine, and unlike some people who drive like they're on a budget, I maintain every inch of this beauty myself."
+"But if you want to know where the real talent is on this roster, ask Maddie."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[right ankle: level 1 of 4]
+
+>>> Maddie, are you going to the Rat for trivia tonight?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[details: Maddie: Captains the 'Nutmeg Nation' trivia team at the Rat; strongest on sports history and 2000s pop, hopeless on geography.]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie kicks her sneaker against the asphalt, eyes flicking away from Malik and landing on Eric's tablet before she can stop herself.*
+"I'm not going to trivia if I have to explain my score with you there, but I'll let you come watch me try to win."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[right ankle: level 1 of 4]
+
+>>> Malik, what are you doing tonight?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik checks his reflection in the darkened glass of Bonnie's hood, spinning a set of keys on one finger.*
+"Tonight's my choice, and it involves me showing you something."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[right ankle: level 1 of 4]
+
+>>> *Wednesday, Cobb Stadium. Coach sets up a scrimmage, Bonnie and Maddie on opposite sides, and Eric runs the touchline.* Let's go, full speed!
+
+[memory (fact, importance 2): Bonnie maintains her white Mustang herself. - known by Bonnie, Eric, Maddie, Malik]
+
+[memory (fact, importance 2): Maddie will not go to trivia if Eric is there. - known by Maddie, Bonnie, Malik]
+
+[memory (fact, importance 2): Malik has a choice for his evening that involves showing Eric something. - known by Malik, Bonnie, Maddie]
+
+[time skip: 1 day later]
+[  Malik: Cobb Stadium (with the user)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric signals the start of the scrimmage, prompting the players to engage physically.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie adjusts her captain's armband with a practiced flick of her wrist, ignoring the dull throb radiating up from her taped ankle.*
+"Oh my God, Coach Reyes is literally making us play split roles again; it's so dramatic, babe."
+"Eric, don't look at me like that; if you think I'm hiding anything about our formation, you're missing the obvious."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - Eric signals the start of the scrimmage, prompting the players to engage physically.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[details: Maddie: Runs Lake Osceola at dusk with an old iPod shuffle, because her phone distracts her.]
+
+Maddie:
+*Maddie doesn't look at Bonnie's Mustang, but she does catch Malik's eye and smirk as he spins his keys, trying to make a joke out of the awkward silence.*
+"Don't tell Eric I said this, but if Coach wants us playing split roles in the scrimmage, maybe we should just let her win the formation debate before she gets mad." "Bonnie, don't say that."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[right ankle: level 1 of 4]
+
+>>> *The scrimmage goes on. Maddie and Bonnie go shoulder to shoulder for every loose ball.* Keep it going!
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric encourages the intense physical competition between Bonnie and Maddie during the scrimmage.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[details: Bonnie: Bought the white Mustang with three summers of lifeguard pay and details it herself every Sunday; nobody eats in it.]
+
+Bonnie:
+*Bonnie rolls her shoulders to pop them out of their sockets, ignoring the way her taped ankle twinges with every movement, and taps the side of the white Mustang.*
+"Don't pretend you don't notice how perfectly she's parked next to that trash can; if Eric is grading our formation now, he's going to love seeing us 'collaborate' so closely." "Oh my God, stop looking at Malik like you're solving a math problem and start watching the play."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - Eric encourages the intense physical competition between Bonnie and Maddie during the scrimmage.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie kicks a loose pebble toward the equipment shed, keeping her eyes on the scrimmage instead of Eric.*
+"Don't look at me like I'm the problem; just watch how well we both handle Coach's 'collaboration' before she notices we're actually competing."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teamed_up Bonnie (public, matters 1) - Maddie and Bonnie fought together for loose balls]
+[  evidence (Eric's narration): "Maddie and Bonnie go shoulder to shoulder for every loose ball."]
+[  Bonnie -> Maddie: warmth +5, respect +4, familiarity +2]
+[  Maddie -> Bonnie: warmth +5, respect +4, familiarity +2]
+
+[mood: Bonnie is a little fired up, because Maddie and Bonnie fought together for loose balls]
+
+[mood: Maddie is a little fired up, because Maddie and Bonnie fought together for loose balls]
+[right ankle: level 1 of 4]
+
+>>> *Another sprint drill, then the scrimmage again.* Last ten minutes!
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, action) - Bonnie answers for the group spoken to.]
+
+[Turn 6 | Scene: MEDIUM ACTION (auto) | thinking off]
+
+[example for Bonnie: bonnie_rondo]
+
+[details: Bonnie: Bought the white Mustang with three summers of lifeguard pay and details it herself every Sunday; nobody eats in it.]
+
+Bonnie:
+*Bonnie cuts off her stride, planting her weight on the good leg and tapping the toe of her cleat against Maddie's shin to steal the ball.*
+"Don't pretend you're tired, babe; I can feel your heart rate spiking just from watching Eric."
+*She dribbles past the midfielder without a glance at Malik, her ankle throbbing in perfect silence behind her eyes.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, action) - The scrimmage is ending, raising the stakes for the final ten minutes.]
+
+[example for Maddie: maddie_loose_ball]
+
+[secret: Maddie gave away a private fact in front of Eric, Malik: ""And tell Bonnie to stop treating the turf like a personal parking lot before she tears her own ankle again.""; regenerating]
+
+Maddie:
+*Maddie spins on her heel, kicking up a small spray of dust from the sideline before pointing a gloved finger at Bonnie's throbbing ankle.*
+"If you can't plant your feet without turning into a human pogo stick, maybe sit out the rest of the drill and let me have the midfield." "Don't look at Eric like he's holding the clipboard; I'm grading my own performance."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie beat_fairly Maddie (public, matters 1) - Bonnie stole the ball from Maddie]
+[  evidence (Bonnie's narration): "Bonnie cuts off her stride, planting her weight on the good leg and tapping the toe of her cleat against Maddie's shin to steal the ball."]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Bonnie and Maddie competed in the scrimmage drill]
+[  evidence (Bonnie): "Don't pretend you're tired, babe; I can feel your heart rate spiking just from watching Eric."]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie mocked Bonnie's ankle injury and stamina]
+[  evidence (Maddie): "If you can't plant your feet without turning into a human pogo stick, maybe sit out the rest of the drill and let me have the midfield."]
+[  Maddie -> Bonnie: respect +6, tension +6, familiarity +2, warmth +5, respect +4, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +5, respect +4, familiarity +2, warmth -10, tension +16, familiarity +2]
+[  Malik -> Maddie: warmth -5, tension +8]
+
+[mood: Bonnie is stung, because Maddie mocked Bonnie's ankle injury and stamina; was fired up]
+[condition: Bonnie's right ankle worse: level 1 -> 2]
+[right ankle: level 2 of 4 (day 2: worse, from playing on it)]
+
+>>> *Bonnie lands awkwardly after a header, gets up fast and waves everyone off.* Bonnie, you good?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, mixed) - Bonnie was spoken to by name.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie, Malik: "You think you know everything just because you saw my ankle tape from three feet away?"; regenerating]
+
+Bonnie:
+*Bonnie straightens her jersey, ignoring the way her right leg shakes beneath her knee-high socks, and walks over to where Eric holds his clipboard.*
+"You're going to love the data on Maddie's sprint speed, babe; she's literally running circles around my recovery metrics."
+*She turns her back on him before he can open the folder.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie deflected Eric's concern with a jab about Maddie]
+[  evidence (Bonnie): "You're going to love the data on Maddie's sprint speed, babe; she's literally running circles around my recovery metrics."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Eric: familiarity +2]
+[condition: Bonnie's right ankle worse: level 2 -> 3]
+[right ankle: level 3 of 4 (day 2: worse, a knock: Bonnie lands awkwardly after a header, gets up fast and waves everyone off.)]
+
+>>> *After the scrimmage, the training room. The trainer tapes Bonnie properly and hands her an ice pack.* Take it easy tonight.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie tugs her tote strap higher, forcing her weight onto her good leg and avoiding the training room's fluorescent hum.*
+"You're so obsessed with Maddie's numbers, Eric, babe, you'll forget your own pulse is racing." "Just like Maddie won't admit she needs an ice pack because it looks 'uncool' in a docuseries."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie teased Eric for focusing on Maddie's stats]
+[  evidence (Bonnie): "You're so obsessed with Maddie's numbers, Eric, babe, you'll forget your own pulse is racing."]
+[  Bonnie -> Eric: familiarity +2]
+
+[memory (fact, importance 3): Bonnie has a taped ankle that throbs with movement. - known by Bonnie]
+
+[memory (fact, importance 2): Maddie refuses to admit she needs an ice pack. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Bonnie and Maddie are competing in Coach Reyes' scrimmage. - known by Bonnie, Maddie, Malik, Eric]
+[condition: Bonnie's right ankle better: level 3 -> 2]
+[right ankle: level 2 of 4 (day 2: better, treated: The trainer tapes Bonnie properly and hands her an ice pack.)]
+
+>>> *Three days later, a rest weekend. Saturday morning at Eric's apartment, Bonnie and Maddie are in the living room.* So, you two. Free kicks at practice Monday: who takes them? Settle it between you.
+
+[decision: "Eric asks Bonnie and Maddie to settle who will take free kicks on Monday" is routine; everyone can go along]
+[change noticed: Maddie: Warming to Bonnie]
+[change noticed: Maddie: Respecting Bonnie more]
+
+[feeling: Bonnie hurt by Maddie (strength 4): Maddie mocked Bonnie's ankle injury and stamina]
+
+[time skip: 3 days later]
+[  Malik: Cobb Stadium (with the user)]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie, Malik: ""You're treating us like lab rats, but I'll take it; just don't expect me to thank you for keeping the cameras off my ankle.""; regenerating]
+
+Bonnie:
+*Bonnie tugs her high heel back onto her foot, the click echoing in the sunlit stadium corridor, before she leans against the white Mustang and smooths a wrinkle from her blazer.*
+"Free kicks are basically my runway, Eric; you just happen to be standing there taking notes on who owns the spotlight."
+"Besides, Maddie's already plotting my angle in that head of hers, so I'd say we're perfectly balanced before practice even starts."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie crosses her arms over her chest, deliberately shielding herself from the sun and Bonnie's glare.*
+"If we're going to be balanced, maybe stop treating my angle like a math problem I haven't solved yet."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie calculating her free kick angle]
+[  evidence (Bonnie): "Besides, Maddie's already plotting my angle in that head of hers, so I'd say we're perfectly balanced before practice even starts."]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie retorted that Bonnie treated her strategy like a math problem]
+[  evidence (Maddie): "If we're going to be balanced, maybe stop treating my angle like a math problem I haven't solved yet."]
+[  Maddie -> Bonnie: warmth +3, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie joked about Maddie calculating her free kick angle]
+
+[mood: Bonnie is angry, because Maddie crosses her arms over her chest, deliberately shielding herself from the sun and Bonnie's glare.]
+[right ankle: level 1 of 4 (day 5: better, from rest)]
+
+>>> /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie must respond to Eric's challenge about settling the free-kick dispute.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[details: Bonnie: Bought the white Mustang with three summers of lifeguard pay and details it herself every Sunday; nobody eats in it.]
+
+Bonnie:
+*Bonnie steps between Eric and the open sun, her heel clicking sharply on the concrete as she tugs a loose strand of hair back behind her ear.*
+"Oh my God, look at you, treating a free-kick like a geometry exam; if Maddie has 'solved' the angle, maybe she should solve her own fashion."
+"Besides, since when did becoming roommates on an away trip mean I couldn't park where I damn well please?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie must respond to Eric's challenge about settling the free-kick dispute.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie drops her arms, checking the clock on her smartwatch instead of looking at Bonnie's shoes.*
+"Geometry doesn't care if your blazer is wrinkled, Roberts; you just need to know where the ball lands."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie's math skills and fashion sense]
+[  evidence (Bonnie): "Oh my God, look at you, treating a free-kick like a geometry exam; if Maddie has 'solved' the angle, maybe she should solve her own fashion."]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie's appearance and obsession with angles]
+[  evidence (Maddie): "Geometry doesn't care if your blazer is wrinkled, Roberts; you just need to know where the ball lands."]
+[  Maddie -> Bonnie: warmth -5, tension +8, familiarity +2, familiarity +1]
+[  Bonnie -> Maddie: familiarity +2, warmth -5, tension +8, familiarity +1]
+
+[mood: Maddie is a little stung, because Bonnie mocked Maddie's math skills and fashion sense; was amused]
+[right ankle: level 1 of 4 (day 5: better, from rest)]
+
+
+======== summary
+Bonnie:
+  mood: angry (Maddie crosses her arms over her chest, deliberately shielding herself from the sun and Bonnie's glare.)
+  set on: nothing in particular
+  right ankle: level 1 of 4 (day 5: better, from rest)
+plans between characters: none
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_za6ptfzs]

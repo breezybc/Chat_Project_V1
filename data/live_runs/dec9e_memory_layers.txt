@@ -1,0 +1,566 @@
+
+>>> [1] *Tuesday afternoon at Cobb Stadium. Eric sets out cones for the first-touch drill while Bonnie and Maddie finish their warm-up. Malik is across campus at the football facility for film study.*
+    (expect: Eric, Bonnie and Maddie on the pitch; Malik at the football facility)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric sets up the drill while Bonnie and Maddie finish warming up.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie wipes sweat from her forehead and glances over her shoulder, testing if the camera crew in the north stand has actually moved.*
+"Oh my God, Eric, you're literally just setting cones while I'm bleeding out on this pitch. Is that part of your new intern role?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Eric sets up the drill while Bonnie and Maddie finish warming up.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie stops tying her left shoe and points her laced boot at the cones.*
+"You think that looks like work while I'm dying? Fine."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [2] *Coach tapes the travel sheet to the fence: the bus to Durham leaves Friday at 7 a.m.* Seven a.m., you two. Don't be late.
+    (expect: a fact about the bus, known by the three at the stadium)
+
+[decision: "leave for Durham on Friday at 7 a.m." is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: "My ankle is fine; obviously.""; regenerating]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: ""Also, babe, if you don't lace up in the next minute, I'll tell Priya you're actually hiding ankle pain under 'toughness' again.""; cut from the reply]
+
+Bonnie:
+*Bonnie kicks the edge of the practice jersey she's holding toward Maddie, her expression brightening as she scans the north stand for Dana Kim.*
+"Oh my God, Eric, stop looking like you're calculating my heart rate and just get on your phone."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Coach informs the players about the early bus departure to Durham.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shrugs off the travel sheet Bonnie kicked and taps her tablet with a manicured nail, pretending to ignore the camera crew humming in the north stand.*
+"If you're going to stare at my vitals like I'm a stock ticker, just tell me which stat matters more: my speed or my GPA?" "Speed, obviously."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [3] *Bonnie's first touch on the last rep bounces off her shin and out of play.* Maddie, honest opinion, and don't be nice about it: how was Bonnie's first touch on that last rep?
+    (expect: Maddie's verdict; if it's a checked jab, Bonnie is hurt by Maddie)
+
+[decision: "ask Maddie to critique Bonnie's performance" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie plants her heel to stop the bounce and grabs Eric's tablet before he can open the app.*
+"Don't lie to me; she dragged that ball out of the air with a left-footed panic attack."
+*She flips the device face-up on the grass and taps the GPS numbers with a red nail.*
+"And if you're going to grade her first touch, tell me which stat is worse: her oxygen debt or your GPA? Speed doesn't matter if you can't calculate it."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie beat_fairly Maddie (public, matters 1) - Bonnie lost control of the ball on her first touch]
+[  evidence (Eric's narration): "Bonnie's first touch on the last rep bounces off her shin and out of play."]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie insulted Bonnie's first touch as a panic attack]
+[  evidence (Maddie): "Don't lie to me; she dragged that ball out of the air with a left-footed panic attack."]
+[  Maddie -> Bonnie: respect +6, tension +6, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth -10, tension +16, familiarity +2]
+
+[mood: Maddie is a little frustrated, because Bonnie lost control of the ball on her first touch]
+
+[mood: Bonnie is stung, because Maddie insulted Bonnie's first touch as a panic attack]
+
+>>> [4] /continue
+    (expect: Bonnie answers; the feeling shows without being named)
+
+[router: Maddie (low, dialogue) - Maddie must answer Eric's direct question about Bonnie's performance.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie snatches her tablet back and taps the GPS readout with a manicured nail.*
+"Your GPA is irrelevant if you can't calculate a player's oxygen debt, but I'll take it."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] Bonnie, you've got that look. What are you going to do about it?
+    (expect: Bonnie says what she's set on)
+
+[decision: "ask Bonnie what she plans to do" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie tucks her phone back into her sports bra, ignoring the dull throb starting low in her right calf.*
+"Don't be dramatic, babe. That was an aerobic sprint, not a panic attack."
+*She kicks a stray water bottle toward Maddie's feet with precise force.*
+"Besides, if your GPA can handle calculus, I bet you can calculate why Coach wants us paired up before the Durham trip."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie's GPA and their pairing]
+[  evidence (Bonnie): "Besides, if your GPA can handle calculus, I bet you can calculate why Coach wants us paired up before the Durham trip."]
+[  Maddie -> Bonnie: warmth +3, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie joked about Maddie's GPA and their pairing; was frustrated]
+
+>>> [6] *I head to the training room to log the GPS numbers.*
+    (expect: scene 1 ends: memory notes, scene review (aim, feelings))
+[perception, Eric: normal | Eric full]
+
+[router: Narrator as Owen Patel (low, action) - Eric moves to a new location to perform a routine task.]
+
+[Turn 5 | Scene: LOW ACTION (auto) | thinking off]
+
+Narrator (as Owen Patel, student trainer):
+*The heavy door to Sam's office clicks shut, sealing out the noise of Cobb Stadium and the hum of the training room cameras. Eric leans against the treatment table, watching the digital readout on his tablet settle as the GPS data from Bonnie and Maddie's sprint finally aligns.*
+"The data is logged," Owen Patel says, adjusting his glasses without looking up from his clipboard. "Both captains requested these splits before breakfast separately."
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+[memory (fact, importance 3): Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 2): Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack. - known by Bonnie, Maddie, Eric]
+
+[feeling: Bonnie hurt by Maddie (strength 4): Maddie insulted Bonnie's first touch as a panic attack]
+
+--- /scene
+Eric (the user character): Hecht Athletic Center / Training Room
+- Bonnie: Cobb Stadium (not with Eric; can answer only if called by name)
+- Maddie: Cobb Stadium (not with Eric; can answer only if called by name)
+- Malik: Carol Soffer Indoor Practice Facility (not with Eric; can answer only if called by name)
+(day 1)
+
+--- /memories Bonnie
+What people know:
+[fact: Eric and Bonnie / schedule, importance 3] Day 1: Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday.
+[fact: Bonnie's first touch / quality, importance 2] Day 1: Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack.
+
+Feelings:
+[Bonnie: hurt by Maddie, open, strength 4] Day 1: Maddie insulted Bonnie's first touch as a panic attack
+
+--- /state Bonnie
+Bonnie:
+  mood: stung (Maddie insulted Bonnie's first touch as a panic attack)
+  set on: nothing in particular
+  right ankle: level 1 of 4
+
+--- /memories Maddie
+What people know:
+[fact: Eric and Bonnie / schedule, importance 3] Day 1: Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday.
+[fact: Bonnie's first touch / quality, importance 2] Day 1: Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack.
+
+--- /state Maddie
+Maddie:
+  mood: a little amused (Bonnie joked about Maddie's GPA and their pairing)
+  set on: nothing in particular
+
+>>> [7] *That evening, Eric walks into the Rat for trivia night. Bonnie, Maddie and Malik have a table near the bar.*
+    (expect: a time skip within the day: a new scene, no new day)
+
+[memory (fact, importance 2): Owen Patel confirmed Bonnie and Maddie requested their sprint splits separately. - known by Eric]
+
+[time skip: same day, evening]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric has arrived at the bar where the three characters are gathered.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie slides into a velvet booth seat, keeping her posture perfect despite the dull ache low in her right calf, and scans the bar for Dana Kim's camera before ordering another cortado.*
+"Relax, babe; Eric is just being boring while I'm already winning this trivia night."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric has arrived at the bar where the three characters are gathered.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans back against the booth, crossing her ankles and glaring at Bonnie's perfect posture with a grin.*
+"Boring? You call calculating the angle of that shot boring while I'm doing the trivia legwork?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie teased Eric for being boring during trivia]
+[  evidence (Bonnie): "Relax, babe; Eric is just being boring while I'm already winning this trivia night."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Eric: familiarity +2]
+
+[mood: Maddie is angry, because Maddie leans back against the booth, crossing her ankles and glaring at Bonnie's perfect posture with a grin.]
+[mood: Maddie has settled]
+
+>>> [8] Malik, settle it for us: who's the better captain, Bonnie or Maddie?
+    (expect: Malik takes a side (a conversation note); Bonnie may take the lead on her own reason after him)
+
+[decision: "ask Malik to judge which captain is better" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back until the booth's leather creaks under his weight, spinning a key on his ring between two fingers with lazy precision.*
+"Don't waste my time with trivia questions I already know the answer to."
+
+"You think that makes me look bad?"
+*He glances at Bonnie, a knowing smirk tugging at the corner of his mouth as he sets the keys down.*
+"She's been calculating angles since before we met."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Malik must choose a side to settle the long-standing captaincy feud.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back against the velvet, her perfect posture slipping just enough to let the dull ache in her calf register as a dull throb she quickly masks with a tight smile.*
+"Malik's keys jingle like a warning signal; I'd rather not be the one explaining why the football team needs my cardio more than his film study."
+
+"Relax, babe; it's just Eric asking questions he can't answer."
+*She spins her water glass on the table with practiced grace, catching Malik's gaze and flashing a smile that doesn't quite reach her eyes.*
+"Besides, if we're talking about angles, did you notice how my stride length increased by two inches since freshman year?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Malik must choose a side to settle the long-standing captaincy feud.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans forward, elbows on the table, and taps her manicured nail against Malik's spinning keys to stop them.*
+"Your keys are louder than my last touch, Warner. Save the smug face for the bus ride."
+
+"You think I'm going to let a football player talk back to your girlfriend while we're at the Rat?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 3 AI responses for a medium scene.]
+
+[relationship event: Malik teased Bonnie (public, matters 1) - Malik teased Bonnie about her obsessive preparation]
+[  evidence (Malik): "She's been calculating angles since before we met."]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie interrupted Malik's gesture to address Bonnie]
+[  evidence (Maddie): "Your keys are louder than my last touch, Warner."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Malik: warmth +3, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+[  Bonnie -> Maddie: warmth +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is amused, because Maddie interrupted Malik's gesture to address Bonnie]
+[mood: Bonnie has settled]
+
+>>> [9] *A text from Coach lights up every phone at the table: the bus now leaves Friday at 9 a.m., not 7.*
+    (expect: the bus fact is updated, and Malik learns it)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - The bus time change disrupts their plans and adds tension before the trip.]
+
+[Turn 8 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Relax, babe; it's just Eric asking questions he can't answer."" (Bonnie); ""Besides, if we're talking about angles, did you notice how my stride length increased by two inches since freshman year?" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie slides her water glass to the edge of the table, watching Malik's smirk fade just enough to make her feel safe.*
+"Oh my God, don't get used to it, babe; that key spin was cute but you're still losing to a girl who wears eyeliner in clinicals."
+*She leans back against the velvet booth, ignoring the dull throb starting low in her right calf.*
+"Also, Coach just bumped our bus departure to 9 a.m., so if you two want to argue about angles, do it while we're sleeping."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - The bus time change disrupts their plans and adds tension before the trip.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks her ankle against the velvet seat, just hard enough to rattle the table but not enough to spill the water.*
+"Nine a.m.? That's four hours of sleep less than Coach thought we needed."
+*She leans forward, elbows on the table, and taps her manicured nail against Malik's spinning keys.*
+"Wait, I'll make it easier."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [10] Maddie, maybe you owe Bonnie an apology for that crack about her first touch?
+    (expect: if Maddie apologises and Bonnie takes it, the feeling may settle)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 9 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie spins her water glass around the table rim so fast it blurs, then slams it down to silence Malik's key-spinning.*
+"Coach changed the departure time because someone's legs are too tired to argue about angles at 9 a.m."
+*She catches Eric's glare with a sharp nod and taps her manicured nail against the glass.*
+"Fine, fine. That was a left-footed panic attack."
+[perception, Maddie: normal, a noise (slam) | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Eric asks Maddie to apologize for her harsh comment about Bonnie's first touch.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie reaches across the polished table to snatch her water glass, ignoring the heat radiating from her ankle and the dull throb starting to pulse there.*
+"Fine, fine," she repeats, her tone dripping with fake sweetness as she taps the condensation on the rim. "You want the apology, Maddie? Take it: I'll let you call my first touch a panic attack in front of Dana Kim's camera next time."
+*She spins her chair away from the group and pulls a compact mirror from her clutch, catching her reflection before fixing her hair with a sharp flick.*
+[perception, Bonnie: whisper to Maddie | Bonnie full, Maddie full, Malik saw, Eric saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie apologized Bonnie (public, matters 1) - Maddie admitted her comment was a mistake]
+[  evidence (Maddie): "Fine, fine. That was a left-footed panic attack."]
+
+[relationship event: Bonnie rejected Maddie (private, matters 2) - Bonnie refused to apologize and mocked Maddie]
+[  evidence (Bonnie): "Fine, fine," she repeats, her tone dripping with fake sweetness as she taps the condensation on the rim. "You want the apology, Maddie? Take it: I'll let you call my first touch a panic attack in f..."]
+[  Bonnie -> Maddie: tension -1, trust +3, familiarity +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, warmth -12, tension +12, familiarity +2]
+
+[memory (fact, importance 3): Coach Reyes changed the bus departure time to 9 a.m. - known by Bonnie, Maddie, Eric, Malik]
+
+[memory (fact, importance 3): Bonnie agreed to let Maddie call her first touch a panic attack in front of Dana Kim's camera next time. - known by Bonnie, Maddie]
+
+[mood: Maddie is very angry, because Maddie spins her water glass around the table rim so fast it blurs, then slams it down to silence Malik's key-spinning.]
+
+>>> [11] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie is reacting to Maddie's acceptance of the apology and her own counter-offer.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie taps her manicured nail against the glass one last time, testing the silence before she slides her chair back toward the wall.*
+"Good enough? Now stop acting like you own my trauma and let Malik tell me what to drink."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): The Rat
+- Bonnie: The Rat (here with Eric)
+- Maddie: The Rat (here with Eric)
+- Malik: The Rat (here with Eric)
+(day 1)
+
+--- /memories Bonnie
+What people know:
+[fact: Eric and Bonnie / schedule, importance 3] Day 1: Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday.
+[fact: Bonnie's first touch / quality, importance 2] Day 1: Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack.
+[fact: Coach Reyes / schedule, importance 3] Day 1: Coach Reyes changed the bus departure time to 9 a.m.
+[fact: Bonnie / apology, importance 3] Day 1: Bonnie agreed to let Maddie call her first touch a panic attack in front of Dana Kim's camera next time.
+
+Feelings:
+[Bonnie: hurt by Maddie, open, strength 4] Day 1: Maddie insulted Bonnie's first touch as a panic attack
+
+--- /state Bonnie
+Bonnie:
+  mood: amused (Maddie interrupted Malik's gesture to address Bonnie)
+  set on: nothing in particular
+  right ankle: level 1 of 4
+
+--- /memories Malik
+What people know:
+[fact: Coach Reyes / schedule, importance 3] Day 1: Coach Reyes changed the bus departure time to 9 a.m.
+
+--- /state Malik
+Malik:
+  mood: settled
+  set on: nothing in particular
+
+>>> [12] *Later that night, Eric is back in his dorm, staring at the ceiling.*
+    (expect: night: who sleeps; only a night out, a plan for tonight or a serious worry keeps someone up (maybe a Meanwhile))
+
+[memory (conversation, importance 2): Bonnie told Maddie to stop acting like she owned Bonnie's trauma. - known by Bonnie, Maddie, Malik, Eric]
+[change noticed: Maddie: Cooling on Bonnie]
+
+[feeling: Maddie shut out by Bonnie (strength 4): Bonnie refused to apologize and mocked Maddie]
+
+[feeling: Bonnie mocking about Maddie (strength 3): She mocks Maddie's first touch and tells her to take the apology conditionally.]
+[feeling settled: Bonnie hurt by Maddie - Maddie apologized]
+[feeling settled: Maddie shut out by Bonnie - Maddie: "Fine, fine. That was a left-footed panic attack."]
+
+[time skip: same day, night; asked the model about Bonnie, Maddie, Malik]
+[  Bonnie: probably Bonnie's Apartment (routine; asleep)]
+[  Maddie: probably Lakeside Village / Maddie's Room (routine; asleep)]
+[  Malik: probably Malik's Apartment (routine; asleep)]
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Eric is alone in his dorm, ending the scene with no immediate interaction.]
+
+--- /scene
+Eric (the user character): Dorm
+- Bonnie: probably Bonnie's Apartment (unavailable)
+- Maddie: probably Lakeside Village / Maddie's Room (unavailable)
+- Malik: probably Malik's Apartment (unavailable)
+(day 1)
+
+>>> [13] *The next morning, Eric is in the film room at Cobb Stadium.* Anyone else up?
+    (expect: day 2: nobody followed Eric; placements shown; the asleep wake)
+
+[time skip: 1 day later, morning]
+[  Bonnie: Bonnie's Apartment (stayed)]
+[  Maddie: Lakeside Village / Maddie's Room (stayed)]
+[  Malik: Malik's Apartment (stayed)]
+[perception, Eric: normal | Eric full]
+
+[Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.]
+
+[The interaction has naturally concluded.]
+[Router: Eric asks if the others are awake in the film room.]
+
+>>> [14] *Eric texts Maddie.* Quick one: when does the bus leave Friday?
+    (expect: 9 a.m., from the updated fact)
+[perception, Eric: text to Maddie | Eric full, Maddie heard]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie checks her phone, sees Eric's text about the bus time change, and immediately stands up to pace the length of her lofted bed.*
+"So Coach moved us to nine? That's four hours of sleep less than he thought we needed, which means he thinks I'm going to win the camp invite by running a marathon while sleeping in a coffin."
+[perception, Maddie: text to Eric | Maddie full, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Film Room
+- Bonnie: probably Bonnie's Apartment (not with Eric; can answer only if called by name)
+- Maddie: probably Lakeside Village / Maddie's Room (not with Eric; can answer only if called by name)
+- Malik: probably Malik's Apartment (not with Eric; can answer only if called by name)
+(day 2)
+
+--- /memories Bonnie
+What happened:
+[conversation, importance 2] Day 1: Bonnie told Maddie to stop acting like she owned Bonnie's trauma.
+
+What people know:
+[fact: Eric and Bonnie / schedule, importance 3] Day 1: Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday.
+[fact: Bonnie's first touch / quality, importance 2] Day 1: Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack.
+[fact: Coach Reyes / schedule, importance 3] Day 1: Coach Reyes changed the bus departure time to 9 a.m.
+[fact: Bonnie / apology, importance 3] Day 1: Bonnie agreed to let Maddie call her first touch a panic attack in front of Dana Kim's camera next time.
+
+Feelings:
+[Bonnie: hurt by Maddie, resolved] Day 1: Maddie insulted Bonnie's first touch as a panic attack. Settled on day 1: Maddie apologized.
+[Bonnie: mocking about Maddie, open, strength 3] Day 1: She mocks Maddie's first touch and tells her to take the apology conditionally.
+
+--- /state Bonnie
+Bonnie:
+  mood: settled
+  set on: nothing in particular
+  right ankle: level 1 of 4
+
+--- /memories Maddie
+What happened:
+[conversation, importance 2] Day 1: Bonnie told Maddie to stop acting like she owned Bonnie's trauma.
+
+What people know:
+[fact: Eric and Bonnie / schedule, importance 3] Day 1: Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday.
+[fact: Bonnie's first touch / quality, importance 2] Day 1: Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack.
+[fact: Coach Reyes / schedule, importance 3] Day 1: Coach Reyes changed the bus departure time to 9 a.m.
+[fact: Bonnie / apology, importance 3] Day 1: Bonnie agreed to let Maddie call her first touch a panic attack in front of Dana Kim's camera next time.
+
+Feelings:
+[Maddie: shut out by Bonnie, resolved] Day 1: Bonnie refused to apologize and mocked Maddie. Settled on day 1: Maddie: "Fine, fine. That was a left-footed panic attack."
+
+--- /state Maddie
+Maddie:
+  mood: settled
+  set on: nothing in particular
+
+--- /memories Malik
+What happened:
+[conversation, importance 2] Day 1: Bonnie told Maddie to stop acting like she owned Bonnie's trauma.
+
+What people know:
+[fact: Coach Reyes / schedule, importance 3] Day 1: Coach Reyes changed the bus departure time to 9 a.m.
+
+--- /state Malik
+Malik:
+  mood: settled
+  set on: nothing in particular
+
+======== /memories (everything)
+What happened:
+[conversation, importance 2] Day 1: Bonnie told Maddie to stop acting like she owned Bonnie's trauma.
+     known by: Bonnie, Maddie, Malik, Eric
+
+What people know:
+[fact: Eric and Bonnie / schedule, importance 3] Day 1: Coach Reyes told Eric and Bonnie they must leave for Durham at 7 a.m. on Friday.
+     known by: Bonnie, Maddie, Eric
+[fact: Bonnie's first touch / quality, importance 2] Day 1: Maddie claimed Bonnie's first touch on the last rep was a left-footed panic attack.
+     known by: Bonnie, Maddie, Eric
+[fact: Bonnie and Maddie / splits request, importance 2] Day 1: Owen Patel confirmed Bonnie and Maddie requested their sprint splits separately.
+     known by: Eric
+[fact: Coach Reyes / schedule, importance 3] Day 1: Coach Reyes changed the bus departure time to 9 a.m.
+     known by: Bonnie, Maddie, Eric, Malik
+[fact: Bonnie / apology, importance 3] Day 1: Bonnie agreed to let Maddie call her first touch a panic attack in front of Dana Kim's camera next time.
+     known by: Bonnie, Maddie
+
+Feelings:
+[Bonnie: hurt by Maddie, resolved] Day 1: Maddie insulted Bonnie's first touch as a panic attack. Settled on day 1: Maddie apologized.
+[Maddie: shut out by Bonnie, resolved] Day 1: Bonnie refused to apologize and mocked Maddie. Settled on day 1: Maddie: "Fine, fine. That was a left-footed panic attack."
+[Bonnie: mocking about Maddie, open, strength 3] Day 1: She mocks Maddie's first touch and tells her to take the apology conditionally.
+
+======== initiative taken in Eric's scene (user turn of each)
+(none)
+
+======== timing
+  memory: 5 call(s), average 6.8 s, longest 13.1 s
+  state: 2 call(s), average 12.0 s, longest 14.5 s
+  time skip: 1 call(s), average 12.7 s, longest 12.7 s
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_pvsmf8ba]

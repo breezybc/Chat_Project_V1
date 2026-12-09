@@ -1,0 +1,378 @@
+
+
+######## Scene 1: Eric's apartment
+
+>>> *Saturday evening at my apartment. Maddie and I are at the breakfast bar in the kitchen, going through her GPS numbers on the team tablet. Bonnie is crashing in the spare room with the door shut. Malik is at the Pike house.*
+    (expect: Eric and Maddie in Eric's Apartment / Kitchen; Bonnie in Spare Room (door closed); Malik not here)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric and Maddie are reviewing GPS numbers in the kitchen.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie taps a red highlight against her own GPS trace on the tablet, then jerks her chin toward the numbers before they can blink off the screen.*
+"You're looking at my data like it's a crime scene report, Eric. If you think I'm faking these legs just to get a look at your apartment, you have the wrong idea."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Maddie, grab the sprint printouts off the coffee table? They're under the takeout menus.
+    (expect: Maddie goes to the living room (open to the kitchen) or reaches over the breakfast bar)
+
+[decision: "grab sprint printouts" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie snatches the tablet and jabs her thumb against the screen before the numbers scroll away.*
+"Don't think I haven't noticed you checking my recovery times while Malik's name is still on your calendar, intern." "You're right, it's a crime scene."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> So between us, who's ahead on the leaderboard this week?
+    (expect: normal talk: Bonnie (spare room, door shut) gets nothing)
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""You're looking at my data like it's a crime scene report."" (Maddie); regenerating]
+
+Maddie:
+*Maddie leans across the counter, pressing a finger against the screen to freeze the data before Eric can scroll.*
+"Don't get cocky now; I'll let you be the first one out of breath if we run that final lap right now." "But only if you admit my GPS trace looks better with a red highlight, since your laptop is probably tracking who you're texting."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Bonnie! Maddie's here, come settle this.
+    (expect: a call: Bonnie hears it through the door and answers)
+
+[decision: "summoning Bonnie to the kitchen" is routine; everyone can go along]
+[perception, Eric: call to Bonnie | Maddie full, Eric full, Bonnie heard]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[secret: Bonnie gave away a private fact in front of Eric: "Bonnie drops her tote bag on the pile of moving boxes and immediately inspects her ankle in the spare room's folding mirror, rolling her shoulder with a grimace she hides behind a smile."; regenerating]
+
+Bonnie:
+*Bonnie steps into Eric's hallway, the thin walls already carrying the echo of his call before she's even opened her mouth.*
+"Eric called out? How incredibly dramatic for an intern who's probably still unpacking boxes."
+*She adjusts the strap of her tote bag, which is currently full of practice gear, and tilts her head as if listening to a faint melody only she can hear.*
+"Is Maddie actually here, or are you just creating drama about someone who isn't even in this building yet?"
+[perception, Bonnie: call to Eric | Bonnie full, Maddie heard, Eric heard]
+
+[router: Maddie (medium, dialogue) - The last reply asked Maddie something.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie drops the tablet into Eric's chest with a clatter, her grin sharp enough to cut.*
+"Don't drag the spare room captain into our data war unless you're ready for her to critique your unboxing videos."
+*She grabs her gym bag from the counter and checks the zipper.*
+"If you want to settle who owns this kitchen's floor space, we can race to the front door right now."
+[perception, Maddie: normal, a noise (clatter) | Maddie full, Eric full, Bonnie noise]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue
+    (expect: someone acts within the apartment's layout; no invented rooms)
+
+[The interaction has naturally concluded.]
+[Router: Maddie challenges Bonnie to a race to settle the kitchen dispute.]
+
+[Nobody is with Eric. Continuing at Eric's Apartment / Spare Room.]
+
+[router: Bonnie (low, dialogue) - Bonnie questions if Maddie is actually present or just a fabrication.]
+
+[Turn 4 | Off-screen: Eric's Apartment / Spare Room | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie pauses by the thin bedroom door, feeling that low ache in her right leg settle with a dull throb, and rolls it through her bootlace like nothing.*
+"Drama? Oh my God, Eric has a point; I'm not even unpacking my own bags yet."
+[perception, Bonnie: call to Eric | Bonnie full, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Malik is at the Pike house. - known by Maddie, Eric]
+
+[memory (fact, importance 2): Bonnie is crashing in the spare room with the door shut. - known by Maddie, Eric]
+
+>>> *I step out onto the balcony and slide the door shut behind me.*
+    (expect: Eric in Eric's Apartment / Balcony)
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Eric isolates himself on the balcony, prompting Bonnie to wonder if he is avoiding them.]
+
+[memory (fact, importance 2): Bonnie felt pain in her right leg. - known by Bonnie, Eric]
+
+>>> /continue kitchen
+    (expect: a cut-away in the kitchen: their talk doesn't reach Eric on the balcony)
+    [not run: No one is recorded at 'kitchen'. Known places: Eric's Apartment / Spare Room, Pike House, Eric's Apartment / Balcony.]
+
+--- /scene
+Eric (the user character): Eric's Apartment / Balcony
+- Bonnie: Eric's Apartment / Spare Room (not with Eric; can answer only if called by name)
+- Maddie: location not established (not with Eric; can answer only if called by name)
+- Malik: Pike House (not with Eric; can answer only if called by name)
+Doors (Eric's Apartment): Eric's Room open, Spare Room closed, Bathroom closed, Balcony closed
+Doors (Pike House): Front Porch open, Backyard open, Chapter Room closed, Malik's Room closed, Upstairs Bathroom closed
+
+--- SETTING in Eric's prompt now
+SETTING (the story's own places; keep to their layout and details, and don't invent rooms, landmarks or furniture that contradict them):
+Here: Eric's Apartment. Eric's two-bedroom apartment on the third floor of a low-rise building off Ponce de Leon Boulevard in Coral Gables, ten minutes from campus. Rented furnished in August and still half unpacked: moving boxes, a bike in the hallway, team kit drying on a chair. The front door opens into a short hallway; the living room and the open kitchen are to the left, the bedrooms and the one bathroom straight ahead. The walls and doors are thin: with a door open, the next room hears every word.
+This room, Balcony: A narrow balcony off the living room with two plastic chairs, looking over the parking lot and a row of royal palms. Through a sliding glass door: shut, the people inside can't hear what's said out here; open, they can. Where people go to take a private phone call or talk where nobody inside can listen.
+Other rooms of Eric's Apartment: Hallway, Living Room, Kitchen, Eric's Room (door open), Spare Room (door closed), Bathroom (door closed).
+Other places in this story: Pike House, Malik's Apartment, Bonnie's Apartment, Lakeside Village, Cobb Stadium, Hecht Athletic Center, Carol Soffer Indoor Practice Facility, Lake Osceola, Shalala Student Center, The Rat, The Rock Plaza, Richter Library, Bonnie's Mustang, Durham Team Hotel, Koskinen Stadium, Hard Rock Stadium, Design District, Coconut Grove, South Beach.
+
+
+######## Scene 2: the Pike house
+
+>>> *Friday night at the Pike house. The party is packed. Malik and I are in the kitchen by the keg; Bonnie and Maddie are in the great room, pretending not to watch each other dance.*
+    (expect: Eric and Malik in Pike House / Kitchen; Bonnie and Maddie in Pike House / Great Room)
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric sets the scene in the kitchen with Malik present.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the counter, watching Bonnie's heels spin out of Maddie's view through the open door.*
+"You keep your eyes on the data and your mouth shut, intern. This kitchen's got oxtail simmering in it, not a press pass."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> Malik, is there anywhere quiet in this place? I need five minutes.
+    (expect: Malik names a real spot: the backyard corner, the chapter room (brothers only) or his room upstairs)
+[perception, Eric: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans his hip against the granite counter, crossing his arms over the gold chain at his collar.*
+"I ain't got nowhere else to be until I drop this meat in your mouth, and you're welcome to join me."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> *I follow Malik upstairs to his room, and he shuts the door on the noise.*
+    (expect: Eric and Malik in Pike House / Malik's Room (door closed))
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric has followed Malik into his room and the door is shut.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik spins a bottle cap between his thumb and forefinger, the neon light catching the gold on his chain.*
+"You think you're special 'cause you got the GPS data? This room ain't a training center."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Malik offered Eric food from the kitchen. - known by Bonnie, Maddie, Malik, Eric]
+
+>>> So what's actually going on with you and Bonnie?
+    (expect: normal talk: nobody downstairs gets it)
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric asks about Malik and Bonnie's relationship, forcing a response from both.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[cleanup: Malik: rewrote 1 first-person narration beat in the third person]
+
+Malik:
+*Malik sets the bottle of oxtail down on the nightstand and crosses his arms, the gold chain cool against his skin.*
+"You asking 'cause you think I'm hiding something, or just because you're bored with your spreadsheets?" "They say the rivalry is the story, but nobody talks about who's actually leading this team." "I'll tell you right now: if Bonnie wants a quarterback who plays hard enough to keep her head in the game, she got one."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> /continue great room
+    (expect: a cut-away: Bonnie and Maddie's talk doesn't reach Malik's room)
+
+[router: Bonnie (medium, dialogue) - Bonnie must respond to Eric's direct question about her relationship with him.]
+
+[Turn 4 | Off-screen: Pike House / Great Room | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie leans back against the arm of the leather couch, ignoring the dull throb starting to bloom low in her right calf.*
+"Oh my God, Maddie, you're sweating again. Are you trying to audition for a documentary about anxiety, or did Coach just tell you to look sweaty?"
+*She tucks a stray strand of chestnut hair behind her ear with a practiced flick, adjusting the teal stone on her necklace until it sits perfectly level.*
+"I bet Eric is over there in the kitchen getting that oxtail stew for himself."
+[perception, Bonnie: normal | Bonnie full, Maddie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Malik said he would not play for Coach Reyes again. - known by Malik, Eric]
+
+--- /scene
+Eric (the user character): Pike House / Malik's Room
+- Bonnie: Pike House / Great Room (not with Eric; can answer only if called by name)
+- Maddie: Pike House / Great Room (not with Eric; can answer only if called by name)
+- Malik: Pike House / Malik's Room (here with Eric)
+Doors (Pike House): Front Porch open, Backyard open, Chapter Room closed, Malik's Room closed, Upstairs Bathroom closed
+
+--- SETTING in Eric's prompt now
+SETTING (the story's own places; keep to their layout and details, and don't invent rooms, landmarks or furniture that contradict them):
+Here: Pike House. The Pi Kappa Alpha fraternity house near campus: a two-story house with a big backyard, home to a dozen brothers and to Malik on weekends. On party nights the front door is propped open, the bass carries to the street and a brother at the foot of the stairs keeps guests out of the upstairs. By daylight: sticky floors, chapter composites on the walls and a pledge cleaning up. Downstairs are the front porch, the great room, the kitchen, the backyard and the brothers-only chapter room; upstairs, a hallway of bedrooms and one bathroom.
+This room, Malik's Room: The room Malik keeps at the house for weekends: a bed, a mini-fridge, his framed high-school jersey and a door that locks. At the end of the upstairs hallway, over the great room, so the music comes up through the floor. The window looks down on the backyard.
+Other rooms of Pike House: Front Porch (door open), Great Room, Kitchen, Backyard (door open), Chapter Room (door closed), Upstairs Hallway, Upstairs Bathroom (door closed).
+Other places in this story: Eric's Apartment, Malik's Apartment, Bonnie's Apartment, Lakeside Village, Cobb Stadium, Hecht Athletic Center, Carol Soffer Indoor Practice Facility, Lake Osceola, Shalala Student Center, The Rat, The Rock Plaza, Richter Library, Bonnie's Mustang, Durham Team Hotel, Koskinen Stadium, Hard Rock Stadium, Design District, Coconut Grove, South Beach.
+
+
+######## Scene 3: the next morning
+
+>>> *Friday night at the Pike house. Eric, Bonnie, Maddie and Malik are on the back patio by the fire pit as the party winds down.*
+    (expect: everyone in Pike House / Backyard)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, mixed) - The scene opens with the group gathered around a fire pit as the party ends.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie leans back against the stone wall, ignoring the dull throb radiating from her taped-up ankle, and tilts her head to look at Malik with practiced adoration.*
+"Babe, stop worrying about Maddie; she's overthinking the penalty kick just like I'm overthinking my clinicals, but you're clearly the only one who knows which of us needs the other tonight."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, mixed) - The scene opens with the group gathered around a fire pit as the party ends.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie crosses her arms over her hoodie, leaning forward just enough to block the fire pit's light from Malik.*
+"She's right about the clinicals, wrong about me, and you're both deluding yourselves that I'm here for this."
+
+"Unless you're scared of the next round," she adds, a grin tugging at her lips.
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie joked with Malik about Maddie and her own studies]
+[  evidence (Bonnie): "Babe, stop worrying about Maddie; she's overthinking the penalty kick just like I'm overthinking my clinicals, but you're clearly the only one who knows which of us needs the other tonight."]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie challenged Malik's confidence about the next round]
+[  evidence (Maddie): "Unless you're scared of the next round," she adds, a grin tugging at her lips."]
+[  ambiguous, half strength: the model was unsure]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Malik -> Maddie: warmth +2, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+[mood: Malik is amused, because Maddie challenged Malik's confidence about the next round]
+
+>>> I'm calling it. See you all at practice.
+    (expect: Eric says goodbye)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie smooths her hair over one shoulder, the dull ache in her ankle completely ignored.*
+"Whatever you say, babe. Just don't tell Coach that I'm skipping leg day for those clinicals, or she'll think my legs are just naturally this thin."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric ends the conversation and leaves the group to go to practice.]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie kicks a loose pebble toward Malik, sending it skittering across the damp grass to land near his sneaker.*
+"If you two are done pretending I'm the only person here who doesn't know how this story ends, maybe we can all go back inside before Coach actually asks about leg day."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> *I head home and crash.*
+    (expect: Eric in Eric's Apartment ("home" is his place in the file))
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Eric leaves the scene to go home and sleep.]
+
+>>> *The next morning.*
+    (expect: [time skip]: whoever went home is at their place in the file (Malik's Apartment, Bonnie's Apartment, Lakeside Village / Maddie's Room))
+
+[time skip: 1 day later, morning; asked the model about Bonnie, Maddie]
+[  Malik: Pike House / Backyard (stayed)]
+[  Maddie: probably Richter Library (routine; studying before the away trip)]
+[  Bonnie: probably Bonnie's Apartment (home)]
+[  answer refused for Bonnie: nobody stays at Pike House / Backyard into another day]
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene shifts to the next morning with no active interaction.]
+
+--- /scene
+Eric (the user character): Eric's Apartment
+- Bonnie: probably Bonnie's Apartment (not with Eric; can answer only if called by name)
+- Maddie: probably Richter Library (not with Eric; can answer only if called by name)
+- Malik: Pike House / Backyard (not with Eric; can answer only if called by name)
+Doors (Eric's Apartment): Eric's Room open, Spare Room closed, Bathroom closed, Balcony closed
+Doors (Pike House): Front Porch open, Backyard open, Chapter Room closed, Malik's Room closed, Upstairs Bathroom closed
+Doors (Bonnie's Apartment): Bonnie's Room closed, Bathroom closed, Balcony closed
+
+--- SETTING in Eric's prompt now
+SETTING (the story's own places; keep to their layout and details, and don't invent rooms, landmarks or furniture that contradict them):
+Here: Eric's Apartment. Eric's two-bedroom apartment on the third floor of a low-rise building off Ponce de Leon Boulevard in Coral Gables, ten minutes from campus. Rented furnished in August and still half unpacked: moving boxes, a bike in the hallway, team kit drying on a chair. The front door opens into a short hallway; the living room and the open kitchen are to the left, the bedrooms and the one bathroom straight ahead. The walls and doors are thin: with a door open, the next room hears every word.
+Other rooms of Eric's Apartment: Hallway, Living Room, Kitchen, Eric's Room (door open), Spare Room (door closed), Bathroom (door closed), Balcony (door closed).
+Other places in this story: Pike House, Malik's Apartment, Bonnie's Apartment, Lakeside Village, Cobb Stadium, Hecht Athletic Center, Carol Soffer Indoor Practice Facility, Lake Osceola, Shalala Student Center, The Rat, The Rock Plaza, Richter Library, Bonnie's Mustang, Durham Team Hotel, Koskinen Stadium, Hard Rock Stadium, Design District, Coconut Grove, South Beach.
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_3coas4ni]

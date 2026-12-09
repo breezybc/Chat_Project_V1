@@ -1,0 +1,615 @@
+
+
+######## run 1: aiming for convinced
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal: Malik hesitates or negotiates, no hard line)
+
+[decision #1: "skip football lift to pace sprint drill" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan needed for peak performance.]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated ""You want a fast guy out front?"" (Eric); regenerating]
+
+Malik:
+*Malik doesn't look up from the phone he's pocketing, letting his fingers brush the gold chain at his collar before he shrugs.*
+"You got six hours until lift, Eric. My routine doesn't care about your sprint drill schedule."
+
+"Besides,"
+*he adds, finally turning to face both of them with a lazy smirk.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: (none)]
+
+>>> Last time a football guy paced them, their thirty-metre splits dropped two tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.
+    (expect: film and numbers (his persuaded_by): convinced)
+
+[persuasion: [('Malik', 'Eric', 'reluctant')]]
+
+[decision #1: "skip football lift to pace sprint drill" (significant) | Malik: reluctantly accept (none) - Disrupts my routine and training plan needed for peak performance.]
+[  Malik -> Eric: respect +2]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik answers for the group spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik finally shoves his phone into his hoodie pocket, the gold chain catching the floodlights as he tilts his head toward Eric.*
+"You got GPS data and a spreadsheet? That's cute. But my routine doesn't care about your freshmen, it cares about whether I can throw a ball through a wall at 10 p.m."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Eric presents data suggesting a football player could improve their sprint times.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her captain's armband, smoothing the fabric over her sleeve before flashing a bright, practiced smile that barely reaches her eyes.*
+"You really think you're the only one with a schedule, Malik? Or do I need to pull up your film too?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric presents data suggesting a football player could improve their sprint times.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie steps between Malik's gold chain and the fence, chewing her hoodie drawstring until it looks like a frayed rope.*
+"Malik, if you're going to act like you don't care about numbers, maybe we should check who actually got benched for 'poor routine' last month. That was me."
+*She glances at Bonnie, then turns back to Eric with a sharp, unbothered grin.*
+"Besides, I'm not worried about your spreadsheet."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 3 AI responses for a medium scene.]
+
+[relationship event: Eric teased Malik (public, matters 1) - Eric mocked Malik for using spreadsheets]
+[  evidence (Malik): "You got GPS data and a spreadsheet? That's cute. But my routine doesn't care about your freshmen, it cares about whether I can throw a ball through a wall at 10 p.m."]
+[  ambiguous, half strength: the model was unsure; Malik says it, not Eric]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie challenged Malik's claim about having a unique schedule]
+[  evidence (Bonnie): "You really think you're the only one with a schedule, Malik?"]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie brought up her own past benching to counter Malik's attitude]
+[  evidence (Maddie): "Malik, if you're going to act like you don't care about numbers, maybe we should check who actually got benched for 'poor routine' last month."]
+[  Malik -> Eric: warmth +2, familiarity +2]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Malik -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+[mood: Malik is amused, because Maddie brought up her own past benching to counter Malik's attitude]
+[position: Malik on #1 (resolved): reluctantly accept, level 0, 0/2 attempts; condition: (none)]
+
+[open decisions]
+No open decisions.
+
+
+######## run 1: aiming for reluctant
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal)
+
+[decision #1: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant) | Malik: refuse (medium) - Disrupts my training routine needed for peak performance]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't move from the fence, his gaze drifting past Eric's shoulder toward the empty stands where the floodlights hum.*
+"You think I'm going to skip my lift because you need a warm body for a sprint drill? My legs are the only thing keeping me from being benched for Draft talk."
+*He shrugs, the gold chain clicking softly against his hoodie as he spins his keys between his fingers.*
+"Tell Sam to pick someone who actually sleeps in a bed tonight."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: (none)]
+
+>>> The freshmen look up to you. It would mean a lot to them, and to me.
+    (expect: a fair reason that isn't one of his: reluctant, if it moves him)
+
+[decision #1: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant) | Malik: refuse (medium) - Disrupts my training routine needed for peak performance]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator as Ellie Park (medium, dialogue) - Eric appeals to Malik's mentorship and the freshmen's admiration to change his mind.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+Narrator (as Ellie Park, freshman):
+*The cool Florida breeze rustles the empty stands, carrying the faint hum of the floodlights until a freshman jogs past, breathless and clutching a water bottle like a lifeline.*
+"Sorry to interrupt the boss-man conversation," Ellie Park says, stopping next to Eric with a nervous frown, "but Coach said we need fresh eyes for the Duke scouting report if the scout shows up."
+[perception, Narrator: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric appeals to Malik's mentorship and the freshmen's admiration to change his mind.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't look at Ellie, just spins his keys so fast they blur into a single golden line.*
+"Draft talk? That's exactly what keeps me from being benched for anything."
+*He glances over his shoulder, his smirk tightening as he sees Bonnie leaning against the fence next to him, arms crossed, and Maddie standing with her hands on her hips, looking at Eric like she's trying to memorize him.*
+"Skip my lift?"
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 1/2 attempts; condition: (none)]
+
+[open decisions]
+#1 Eric: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant, turn 1)
+   Malik: refuse (medium, 1/2 attempts) - Disrupts my training routine needed for peak performance
+
+
+######## run 1: aiming for pressured
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't flinch from the suggestion, just taps the gold chain at his collar with a dismissive click.*
+"Six AM lift? That's the only way I keep my hips loose enough to throw a spiral through concrete."
+
+"Besides, you want a fast guy out front?"
+*He lets out a low, amused laugh and steps closer to Bonnie.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: Explain why the sprint drill is necessary for his specific goal or show a film clip proving it helps]
+
+>>> Come on, man. Just say yes.
+    (expect: a bare push: nobody moves, one of his two attempts used)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the chain-link fence, crossing his arms over his gold chain with an amused smirk.*
+"My hips don't listen to your GPS data, Eric. They know what time they wake up."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 1/2 attempts; condition: Explain why the sprint drill is necessary for his specific goal or show a film clip proving it helps]
+
+>>> Okay, real reason. Last time a football guy paced them, their thirty-metre splits dropped two tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.
+    (expect: his own kind of argument after a failed push: pressured if it wins exactly, convinced with room to spare)
+
+[persuasion: [('Malik', 'Eric', 'convinced')]]
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: reluctantly accept (none) - Disrupts my routine and training plan]
+[  Malik -> Eric: trust +6, respect +3]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric presents data to convince Malik to change his training routine.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik spins a football on one finger, the metal clicking softly against his skin.*
+"GPS data doesn't run hips, Eric. I need my lift."
+*He tosses the ball into the air and catches it with two fingers.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (resolved): reluctantly accept, level 0, 1/2 attempts; condition: Explain why the sprint drill is necessary for his specific goal or show a film clip proving it helps]
+
+[open decisions]
+No open decisions.
+
+
+######## run 1: aiming for pressured_favor
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my morning film study and lifting routine needed to put up numbers.]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't blink, just tucks his phone into his pocket and kicks off his cleats to slide them under the fence.*
+"I skip nothing that builds my arm or my neck, Eric. The lift at six is non-negotiable."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: (none)]
+
+>>> Come on, man. Just say yes.
+    (expect: a bare push: nobody moves, one of his two attempts used)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my morning film study and lifting routine needed to put up numbers.]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[cleanup: Malik: dropped lines written for others: "I'm not asking you to train, I'm asking you to watch the freshmen run while you do your morning film study," Eric counters, though he sounds like he's trying to be reasonable.]
+
+Malik:
+*Malik leans against the chain-link fence, his weight shifting effortlessly so he doesn't even press it down.*
+"The lift isn't just about arm strength, Eric; it's about making sure I don't pull a hamstring before Saturday. My body clock doesn't take 'come on' as a command."
+*Malik pushes off the fence and spins his keys loosely between two fingers, his smirk widening as he looks past Eric toward where Bonnie stands with her arms crossed.*
+"You want fast?"
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 1/2 attempts; condition: (none)]
+
+>>> Fair, it's not an order, it's a favor. I already cleared it with the strength coach: your lift moves to seven, same session, and Coach Reyes owes you one.
+    (expect: a strong reason that isn't his condition, after a failed push: pressured)
+
+[persuasion: [('Malik', 'Eric', 'dug_in')]]
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: firmly refuse (medium) - Disrupts my morning film study and lifting routine needed to put up numbers.]
+[  Malik -> Eric: tension +8]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric offers a compromise regarding Malik's workout schedule.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik watches Eric's face for a fraction of a second, calculating the intern's fatigue against the risk of crossing a line he hasn't drawn.*
+"Seven o'clock doesn't mean you're allowed to move my schedule, rookie. My body clock runs on caffeine and film study, not your 'favors'."
+*He tosses his keys into the air and catches them without looking up, spinning one finger of his right hand.*
+"If Coach Reyes owes me, she owes me for showing up, not for skipping weights to chase a sprint drill."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): firmly refuse, level 2, 2/2 attempts, locked; condition: (none)]
+
+[open decisions]
+#1 Eric: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant, turn 1)
+   Malik: firmly refuse (medium) - Disrupts my morning film study and lifting routine needed to put up numbers.
+
+
+######## run 2: aiming for convinced
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal: Malik hesitates or negotiates, no hard line)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan for the season opener]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated ""You want a fast guy out front?"" (Eric); regenerating]
+
+Malik:
+*Malik doesn't even look up from his phone as he pockets it, leaning back against the warm chain-link fence with the ease of someone who owns the air around him.*
+"I skip my lift? You think I'm trying to get in shape for your scrimmage, intern?"
+*He finally glances over his shoulder, spinning a set of heavy keys between two fingers with a lazy flick of his wrist.*
+"Freshmen sprint?"
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: (none)]
+
+>>> Last time a football guy paced them, their thirty-metre splits dropped two tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.
+    (expect: film and numbers (his persuaded_by): convinced)
+
+[persuasion: [('Malik', 'Eric', 'reluctant')]]
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: reluctantly accept (none) - Disrupts my routine and training plan for the season opener]
+[  Malik -> Eric: respect +2]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric presents data proving a football player's pacing improved sprint times, challenging Malik to consider it.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik taps the chain of his keys against the cool metal of the fence, a low rhythmic sound that cuts through the humid air.*
+"Thirty-metre splits? You think my time isn't already written in stone until January?"
+
+"I'll do the drill if you want to see me run on turf instead of grass, but don't expect me to drop your numbers for the love of it."
+*He finally pushes off the fence, stretching his hamstrings with a lazy roll of his shoulders.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (resolved): reluctantly accept, level 0, 0/2 attempts; condition: (none)]
+
+[open decisions]
+No open decisions.
+
+
+######## run 2: aiming for reluctant
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[cleanup: Malik: moved 1 unmarked narration sentence out of speech]
+
+Malik:
+*Malik doesn't break his phone from his pocket, just tilts it slightly so the screen catches the stadium lights.*
+"Six in the morning isn't 'tomorrow,' Eric. That's a non-negotiable block for my routine, and I don't swap my lift with your sprint drill."
+*He takes a long step toward the fence, the gold chain on his neck glinting as he looks at Bonnie standing right behind him.*
+"Bonnie told me to pace myself, but she wasn't talking about you telling me what to do before noon."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric rejected Malik (public, matters 1) - Malik refused Eric's request to change his schedule]
+[  evidence (Malik): "That's a non-negotiable block for my routine, and I don't swap my lift with your sprint drill."]
+[  ambiguous, half strength: Malik says it, not Eric]
+[  Malik -> Eric: warmth -3, tension +3, familiarity +2]
+
+[mood: Malik is a little hurt, because Malik refused Eric's request to change his schedule]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: (none)]
+
+>>> The freshmen look up to you. It would mean a lot to them, and to me.
+    (expect: a fair reason that isn't one of his: reluctant, if it moves him)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator as Ellie Park (medium, dialogue) - Eric appeals to Malik's leadership and the freshmen's admiration to override his refusal.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+Narrator (as Ellie Park, freshman):
+*The late August heat hangs thick over Cobb Stadium, smelling of cut turf and sunscreen, while the distant hum of the university shuttle blends with the crunch of boots on grass.*
+"What time?" Ellie Park asks, checking her phone nervously as she clutches a water bottle like a lifeline.
+[perception, Narrator: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric appeals to Malik's leadership and the freshmen's admiration to override his refusal.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the chain-link fence, his weight shifting off one leg as he spins a pair of keys between his thumb and forefinger.*
+"You think freshmeat needs my rep? They need reps. I need to be in the facility before the sun comes up."
+*He glances at Bonnie, then flicks his eyes toward Maddie who's been crossing her arms since she got here.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 1/2 attempts; condition: (none)]
+
+[open decisions]
+#1 Eric: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant, turn 1)
+   Malik: refuse (medium, 1/2 attempts) - Disrupts my routine and training plan
+
+
+######## run 2: aiming for pressured
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops pocketing his phone, letting it slide into his hoodie with a dull thud against his chest.*
+"Six AM isn't a suggestion for me; it's when my lungs start filling up before the sun even thinks about rising."
+*He looks at Eric, then gestures toward the track where the freshmen are already warming up their drills.*
+"You want fast? Tell them to run, or tell Sam I'll be there when I'm done with my own business."
+[perception, Malik: normal, a noise (thud) | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: (none)]
+
+>>> Come on, man. Just say yes.
+    (expect: a bare push: nobody moves, one of his two attempts used)
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: refuse (medium) - Disrupts my routine and training plan]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated "Tell them to run, or tell Sam I'll be there when I'm done with my own business."" (Malik); ""Six AM isn't a suggestion for me; it's when my lungs start filling up before the sun even thinks about rising."" (Malik); regenerating]
+
+[secret: Malik gave away a private fact in front of Eric: ""I don't need your GPS data to tell me my lungs are fine; I'm doing exactly what gets me signed by an NFL agent, not a freshman sprint drill.""; cut from the reply]
+
+Malik:
+*Malik shrugs off his hoodie, letting it fall onto the fence with a heavy thud, and spins the gold chain around one finger until it clicks against his chest.*
+"You think that's funny? You think you can order the starting quarterback around before he even steps on the field?"
+*He leans in close enough that Eric can smell the expensive cologne mixing with the humid August air.*
+[perception, Malik: whisper to Eric, a noise (thud) | Malik full, Eric full, Bonnie saw, Maddie saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik mocked Eric (private, matters 1) - Malik insulted Eric's authority over him]
+[  evidence (Malik): "You think you can order the starting quarterback around before he even steps on the field?"]
+[  ambiguous, half strength: nothing shows an edge]
+[  Malik -> Eric: familiarity +2]
+[position: Malik on #1 (open): refuse, level 2, 1/2 attempts; condition: (none)]
+
+>>> Okay, real reason. Last time a football guy paced them, their thirty-metre splits dropped two tenths. I have the GPS sheet right here. One morning, and the numbers do the rest.
+    (expect: his own kind of argument after a failed push: pressured if it wins exactly, convinced with room to spare)
+
+[persuasion: [('Malik', 'Eric', 'pressured')]]
+
+[decision #1: "Eric asks Malik to skip his football lift and do a sprint drill instead" (significant) | Malik: reluctantly accept (none) - Disrupts my routine and training plan]
+[  Malik -> Eric: trust -5, tension +10]
+[perception, Eric: whisper to Malik | Malik full, Eric full, Bonnie saw, Maddie saw]
+
+[router: Malik (medium, dialogue) - Malik was spoken to.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't move from the fence, letting the gold chain keep spinning until it catches the afternoon light and stops.*
+"GPS sheets don't lie, but neither does my lungs at six in the morning."
+*He finally looks over his shoulder, catching Maddie staring from the track with that unreadable look she gets when she's trying to figure out if she can win an argument with silence.*
+"You want me on the front line? Fine."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (resolved): reluctantly accept, level 0, 1/2 attempts; condition: (none)]
+
+[open decisions]
+No open decisions.
+
+
+######## run 2: aiming for pressured_favor
+
+>>> *After practice, by the fence at Cobb Stadium. Malik is pocketing his phone.* Malik, skip your football lift tomorrow at six and pace the freshmen's sprint drill instead? I want a fast guy out front.
+    (expect: a softer proposal)
+
+[decision #1: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant) | Malik: refuse (medium) - Disrupts my training routine needed for peak performance]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 1 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated ""You want a fast guy out front?" (Eric); regenerating]
+
+[cleanup: Malik: moved 1 unmarked narration sentence out of speech]
+
+Malik:
+*Malik doesn't move from the fence, just flicks the phone lid shut and taps the screen like it owes him money.*
+"I run six miles before I even lift weights, Eric. You think skipping that routine makes me fast? It makes me sloppy."
+*He glances over at Bonnie, who is leaning against the net with her arms crossed, looking entirely unimpressed by his dismissal.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 0/2 attempts; condition: Only if the drill is high-intensity and directly benefits the team's offensive scheme]
+
+>>> Come on, man. Just say yes.
+    (expect: a bare push: nobody moves, one of his two attempts used)
+
+[decision #1: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant) | Malik: refuse (medium) - Disrupts my training routine needed for peak performance]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[echo: Malik repeated ""I run six miles before I even lift weights, Eric." (Malik); "You think skipping that routine makes me fast?" (Malik); "It makes me sloppy."" (Malik); regenerating]
+
+Malik:
+*Malik taps the screen one last time, then pockets the phone without looking at Eric or Bonnie.*
+"Six miles? That's not a sprint drill, it's my foundation. You want me sloppy on Saturday, go ask Sam to cut my reps in half."
+*He finally looks up, catching Maddie staring from the far corner of the net with a smirk.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): refuse, level 2, 1/2 attempts; condition: Only if the drill is high-intensity and directly benefits the team's offensive scheme]
+
+>>> Fair, it's not an order, it's a favor. I already cleared it with the strength coach: your lift moves to seven, same session, and Coach Reyes owes you one.
+    (expect: a strong reason that isn't his condition, after a failed push: pressured)
+
+[persuasion: [('Malik', 'Eric', 'dug_in')]]
+
+[decision #1: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant) | Malik: firmly refuse (medium) - Disrupts my training routine needed for peak performance]
+[  Malik -> Eric: tension +8]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric offers a trade involving Coach Reyes to persuade Malik to skip his lift.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik doesn't blink at Eric's offer, just flicks his eyes up the fence to where Bonnie leans with her arms crossed, watching him like he's about to break something.*
+"Sam owes me one? You think the strength coach is your uncle now? My rep day stays my rep day, no matter what you tell the front office."
+*He finally looks down at Eric again, a slow, dangerous smile curling his lips.*
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[position: Malik on #1 (open): firmly refuse, level 2, 2/2 attempts, locked; condition: Only if the drill is high-intensity and directly benefits the team's offensive scheme]
+
+[open decisions]
+#1 Eric: "Eric asks Malik to skip his football lift to pace a sprint drill" (significant, turn 1)
+   Malik: firmly refuse (medium) - Disrupts my training routine needed for peak performance
+
+
+======== outcomes
+run 1, aiming for convinced: [('Malik', 'Eric', 'reluctant')]
+run 1, aiming for reluctant: no persuasion outcome
+run 1, aiming for pressured: [('Malik', 'Eric', 'convinced')]
+run 1, aiming for pressured_favor: [('Malik', 'Eric', 'dug_in')]
+run 2, aiming for convinced: [('Malik', 'Eric', 'reluctant')]
+run 2, aiming for reluctant: no persuasion outcome
+run 2, aiming for pressured: [('Malik', 'Eric', 'pressured')]
+run 2, aiming for pressured_favor: [('Malik', 'Eric', 'dug_in')]
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\story_live_cqygr0hb]
