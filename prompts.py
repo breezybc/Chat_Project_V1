@@ -364,8 +364,17 @@ def build_turn_prompt(
     hearing=None,
     intimate=None,
     narrated=None,
+    state=None,
+    initiative=None,
+    initiative_mode="lead",
+    setting=None,
 ):
-    """`intimate` is the INTIMATE SCENE section for an intimate moment
+    """`state` is the speaker's mood, aim and changes in progress
+    (character_state.block); `initiative` the reason to act (an aim, a
+    promise, a memory or a goal) the speaker takes up: in a Meanwhile
+    cut-away when `offscreen_location` is set; on /continue when nobody else
+    has anything to say (`initiative_mode` "lead"); on a user turn when it
+    bears on the scene ("scene"). `intimate` is the INTIMATE SCENE section for an intimate moment
     (intimacy.section). `narrated` lists narration sentences of a rejected
     draft that stated a private fact (secret_guard.find_narrated_leaks). `overused` lists words recent turns keep coming back to
     (motif_guard.py). `voicing` names the supporting character the narrator speaks for
@@ -378,21 +387,46 @@ def build_turn_prompt(
     `memories` what the speaker remembers from earlier (memory.py), and
     `hearing` who can and can't hear the speaker and how the latest message
     reached them (perception.hearing_note). `scene_state` is the scene as
-    the speaker sees it (scene_manager.describe_for)."""
+    the speaker sees it (scene_manager.describe_for), and `setting` the
+    places around them from the pack's places file (setting.block)."""
     sections = [memories] if memories else []
     sections += [
         f"THE STORY SO FAR:\n{transcript.strip() or '(The story is just beginning.)'}",
         f"CURRENT SCENE STATE:\n{scene_state}",
     ]
+    if setting:
+        sections.append(setting)
     if hearing:
         sections.append(hearing)
     if feelings:
         sections.append(feelings)
+    if state:
+        sections.append(state)
     if offscreen_location:
         sections.append(
             f"OFF-SCREEN SCENE: This scene takes place at {offscreen_location}. "
             f"{user_name} is not here. Do not address {user_name} or describe "
             f"{user_name} as present. The characters here act on their own goals."
+        )
+    if initiative and offscreen_location:
+        sections.append(
+            f"MEANWHILE: {speaker} acts on {speaker}'s own reason ({initiative}). "
+            f"Show {speaker} doing something about it here and now, in this place: "
+            "a step taken, a plan started, someone asked for help. Keep it small and concrete."
+        )
+    elif initiative and initiative_mode == "scene":
+        sections.append(
+            f"INITIATIVE: {speaker} has a reason of {speaker}'s own that bears on this moment "
+            f"({initiative}). After what has just been said, {speaker} brings it up or does "
+            "something about it now, without waiting to be asked, in a way that fits this scene. "
+            "Keep it small and concrete."
+        )
+    elif initiative:
+        sections.append(
+            f"INITIATIVE: Nobody has anything to add, so {speaker} takes the lead from "
+            f"{speaker}'s own reason ({initiative}). {speaker} brings it up or does something "
+            "about it now, in a way that fits this scene, without waiting to be asked. "
+            "Keep it small and concrete."
         )
     if stalled:
         sections.append(

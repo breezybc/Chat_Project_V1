@@ -69,6 +69,10 @@ stories/locked_box/
   - To have a second model write the explicit turns, set the environment variable `STORY_INTIMATE_MODEL` (for example `qwen3.5-9b-heretic-v2`). The Dec 7 tests found the stock model wrote them better, so it's off by default.
 - **memory** (default `true`): when a scene ends, the story writes down what happened and who saw it, and each character's prompt gets the memories they know. Set it to `false` to turn it off. `/memories` shows what's stored.
 - **relationships** (optional): `track` (default `true`) turns relationship tracking on. `pace` is `slow`, `normal` (the default) or `fast`, and sets how quickly feelings move. See [Relationships that change](#relationships-that-change).
+- **character_state** (optional): `{"moods": true, "evolve": true, "initiative": true}`, all on by default. See [How characters change in a playthrough](#how-characters-change-in-a-playthrough-evolve-and-milestones).
+  - `moods`: each character gets a mood from what just happened to them.
+  - `evolve`: the engine keeps a change ledger and suggests changes for `/evolve`.
+  - `initiative`: characters pick up aims from what they say, and on `/continue`, when nobody has anything to say, one may act on their aims, promises, memories or goals, including in Meanwhile cut-aways.
 - **supporting_cast** (optional) lists side characters who live in the story but aren't played, such as a coach, a trainer or a best friend.
   - **Fields:** each has a `name`, optional `aliases` (other names the story uses for them), `pronouns`, a one-line `description`, and optionally `speech_style` and a couple of `voice_lines`. Names and aliases can't match a character's name or each other. Fill in `pronouns`; otherwise the model guesses from the name and the role, and can get it wrong (it once called Coach Reyes "he").
   - **In prompts:** they're listed in every prompt, so the characters know who they are.
@@ -182,6 +186,10 @@ Characters only hear what's said in their room, unless someone calls out, texts 
   "fears": ["What they want to avoid."],
   "hard_lines": ["Things they will never agree to."],
   "persuaded_by": ["What tends to change their mind: evidence, loyalty, a dare..."],
+  "arc": {
+    "can_change": ["What the story may change about them, such as learning to ask for help"],
+    "wont_change": ["What it never will, such as their sense of humor"]
+  },
   "relationships": {
     "Eric": { "trust": 1, "familiarity": 10, "note": "Trusts Eric's judgement more than Alex's." },
     "Alex": { "trust": -1, "warmth": 2, "respect": 1, "familiarity": 90, "note": "Loves Alex like a sibling; trusts Alex's plans not at all." }
@@ -192,6 +200,8 @@ Characters only hear what's said in their room, unless someone calls out, texts 
 Exactly one character has `"is_user": true`; that's you. Only `name` and `personality` are required.
 
 Fill in `pronouns` for every character, yours included; otherwise the model guesses and may switch between replies. `age` (a whole number) isn't sent to the model; it only decides whether an intimate scene can open (see **intimacy** above), so write the age into `description` too if it matters to the story. Good goals give characters something to do when you're quiet: "Find out who sent the letters" drives more story than "Be curious."
+
+**arc** (optional) is what the story may change about the character and what it never will. Take it from the arc in your notes. It's never sent with a turn. The scene review watches for the `can_change` lines, and a suggested change that contradicts a `wont_change` line is dropped before you see it. Keep each line short, and keep secrets out of it: a detail that appears in more places gets raised more.
 
 **voice_lines** are the strongest lever for keeping characters from sounding alike on a small model. The model is told to match their rhythm and attitude but never reuse them, and a reply that copies one is regenerated, so write lines that show a voice rather than lines you want said. **under_stress** is used when the character is scared, cornered or hurt, instead of generic bravery. **appearance** also goes into the narrator's cast list. For your own character only `appearance` is used; the model never writes your lines or feelings.
 
@@ -313,6 +323,13 @@ The app also gives the edited card's size after each edit, and warns above about
 
 **/bake <name> playthrough** also folds in how the character has developed in this playthrough. Every playthrough of the story then starts from that version, so use it only when you want that to be the official character.
 
+**/bake <name>: <change>** changes another character in **this playthrough only**, from the next message on, for example `/bake Bonnie: admits Maddie is faster over 40 yards`.
+
+- The change is filed into the right field like `/add`, and you approve it.
+- It's pinned, so the engine's suggestions can't reword it.
+- `/undo` of your last turn takes it back, and the card file isn't touched.
+- Your own character can't be changed this way, since you decide who they are as you write.
+
 ### How characters change in a playthrough: /evolve and milestones
 
 **/evolve [name]** reviews the story and suggests up to 3 changes per character (or only the one you name). You accept, edit or reject each one. It reads:
@@ -330,7 +347,23 @@ Accepted changes belong to **this playthrough only**:
 - They're tied to the newest message when you accepted them, so `/undo` of that turn, or `/retry` of that batch, takes them back. `/fork` copies them.
 - As in the card file, a later change to the same text updates the earlier entry instead of adding another.
 
-**Milestones.** At a time skip or the end of a chapter (when memory writes a chapter summary), the app offers a review after the batch finishes: answer `y` to run `/evolve` for everyone, or `n` to skip. It only offers once at least 20 messages have passed since the last review. `/milestones off` stops the offers for this conversation.
+**Milestones.** At a time skip or the end of a chapter (when memory writes a chapter summary), the app offers a review after the batch finishes: answer `y` to run `/evolve` for everyone, or `n` to skip. It only offers once at least 20 messages have passed since the last review. `/milestones off` stops the offers for this conversation. With `character_state.evolve` on (the default), the offer appears only when suggested changes are waiting (below).
+
+**The automatic system (built Dec 8).** The engine watches how each character changes, and `/evolve` approves what it suggests:
+
+1. **Noticed.** When a scene ends, one review reads it and reports any character who starts on one of their `arc.can_change` lines, or changes in another lasting way, with the words that show it. A quote only counts if it's the character's own words or narration that names them. A character's view of someone (trust, warmth or respect) moving by 10 or more in one scene is noticed too, as "Warming to Maddie" or "Trusting Malik less".
+2. **Confirmed.** The same change in a second scene, on another day or at another place, confirms it. The character's prompt then lists it as changing lately, not settled, so they start acting on it.
+3. **Suggested.** At a milestone, or once 3 confirmed changes wait, the engine suggests card changes for that character from the confirmed ones and the quotes behind them. Anything that contradicts `arc.wont_change` is dropped. You're told "[Bonnie: 2 suggested changes from how Bonnie has been changing wait for /evolve Bonnie.]"
+4. **Approved.** `/evolve Bonnie` shows each suggestion with the scenes behind it: (a)ccept, (e)dit, (r)eject or leave it for (l)ater. Accepted ones become this playthrough's changes, as above. Rejected ones come back only with new evidence. With nothing waiting, `/evolve` suggests from the confirmed changes, or reads the story as before when there are none.
+
+All of it is saved with each message, so `/undo`, `/retry` and `/fork` keep it exact.
+
+- **Mood.** After each batch, a character can get a mood from what just happened: stung when mocked, triumphant after a fair win, rattled when a rival impresses, or what the narration shows ("Bonnie slams her locker shut"). It costs no extra model call, shows only in that character's own prompt, fades over about 10 messages or with a change of place, and a new story day clears it. Your own narration never decides how someone else feels.
+- **Aims.** When a character says what they're set on ("I'm going to win trivia night"), the scene review records it as their aim for up to 4 story days. It shows in their prompt.
+- **Initiative.** Each character has reasons to act: their aim, promises they made or are waiting on, an important recent memory, and their goals. Nothing extra happens on your own turns. When you type `/continue` and nobody has anything to say about what just happened, the router can pick one character with a reason to act:
+  - someone with you takes the lead and brings it up or does something about it;
+  - someone away gets a cut-away, "[Meanwhile, at the cafe...]", one batch shown in full. Only the people there know what happened. It happens at most twice a story day and 3 of your turns apart. `/meanwhile off` stops cut-aways for this conversation.
+- **`/state [name]`** shows each character's mood, aim and changes in progress. **`/changes <name>`** shows the change ledger with the quotes and days behind each entry.
 
 **/card <name>** shows the character as they are in this playthrough, with pinned text marked, and lists this playthrough's changes and the reason for each. Changes you wrote are marked `[yours, pinned]`.
 
@@ -341,7 +374,7 @@ There are two layers, and every change goes into one of them:
 | | The card file (`characters/<name>.json`) | This playthrough |
 |---|---|---|
 | What it is | Who the character is at the start of **every** playthrough | How they've developed in **this** one |
-| How you change it | Edit the file, or `/add` → (c)ard, then `/reload` | `/evolve`, or `/add` → (p)laythrough |
+| How you change it | Edit the file, or `/add` → (c)ard, then `/reload` | `/evolve`, `/add` → (p)laythrough, or `/bake <name>: <change>` |
 | Where it's stored | The card's `changes` list (or its written fields, after `/bake`) | The database, tied to this conversation |
 | `/undo` | Doesn't touch it | Takes it back with the turn it hangs off |
 | Other playthroughs | Get it too | Never see it |

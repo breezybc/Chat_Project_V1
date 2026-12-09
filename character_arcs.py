@@ -53,7 +53,12 @@ def remembered_lines(memories, name, limit=EVOLVE_MEMORIES):
     known.sort(key=lambda m: (-m.get("importance", 2), -m["id"]))
     lines = []
     for memory in sorted(known[:limit], key=lambda m: m["id"]):
-        lines.append(f"Day {(memory.get('story_day') or 0) + 1}: {memory['text']}")
+        text = memory["text"]
+        if memory.get("layer") == "emotional":
+            # Their own feeling (memory.py's emotional layer): "feels hurt by Maddie: ..."
+            felt = "feels" if memory.get("status") == "open" else "felt"
+            text = f"{felt} {memory.get('attribute') or ''} {memory.get('subject') or ''}: {text}"
+        lines.append(f"Day {(memory.get('story_day') or 0) + 1}: {text}")
     return lines
 
 

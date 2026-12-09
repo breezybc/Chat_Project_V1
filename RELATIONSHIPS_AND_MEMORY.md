@@ -1,6 +1,6 @@
 # Relationships, memory and story setup: design
 
-Dec 5, 2026. [ROADMAP.md](ROADMAP.md) Phase 4 points here. **Built Dec 6:** the context budget (section 6, step 1) and the relationship system (section 2), with the differences listed under "As built" in section 2. **Built Dec 6:** memory (section 3), with its differences under "As built" there. Character state is still design only.
+Dec 5, 2026. [ROADMAP.md](ROADMAP.md) Phase 4 points here. **Built Dec 6:** the context budget (section 6, step 1) and the relationship system (section 2), with the differences listed under "As built" in section 2. **Built Dec 6:** memory (section 3), with its differences under "As built" there. **Built Dec 8:** character state (section 4: mood, current intention, the change ledger), with its differences under "As built" there.
 
 Main goal: detailed relationship strength between the user's character and each AI character, and between the AI characters themselves. Relationships should change with what happens in the story, characters should remember the right things, personalities should evolve, and `/undo` must restore everything exactly as it was.
 
@@ -316,6 +316,28 @@ When more than about 60 memories are active, or a story week passes, one call me
 - **Prompt size:** about 700 tokens, not 1,500, because feelings (4.2) are their own block and character state (4.4) doesn't exist yet.
 - **The character transcript budget** went from 6,000 to 4,000 tokens.
 
+### Three layers: built (Dec 8, 2026)
+
+Eric's design (Dec 8): **episodic** memory (what happened: events, conversations, promises), **semantic** memory (what people know: facts learned about people, places and the world) and **emotional** memory (what it meant to each person: unresolved feelings and changed views). Plan: the "memory plan" Claude Doc. Built in phases A to D; 754 offline tests pass; not yet run live (live check below).
+
+- **Storage:** the one `memories` table, with a `layer` column (schema 9) and `subject`, `attribute`, `times` and `source_id`. Knowers, undo (cascade and SET NULL), retry and forks work as before. Older databases migrate with every row in its natural layer.
+- **Episodic** (`event`, `conversation`, `promise`, `secret`, `summary`):
+  - `conversation` (Eric: remember conversations) is something someone said that may matter later: a claim, an opinion, a position, a boast, a warning or a refusal ("Malik said Bonnie is the better captain"). It's kept only if the person it starts with spoke in that scene; otherwise it's filed as an event.
+  - The same event or conversation again on **another occasion** (another day or place) reinforces the memory: a new row with the count raised replaces the old one ("3 times so far"). On the same occasion it's dropped as a repeat.
+- **Semantic** (`fact`): each fact has a subject and what it's about ("Jordan / job", "bus to Durham / departure").
+  - News about the same subject and attribute replaces the old fact, but only once everyone who knew the old one knows the new one. Someone who missed the news keeps recalling the old fact: each person is shown their newest fact for each subject and attribute.
+  - Facts with different figures are never the same fact: "the bus now leaves at 9" is news after "the bus leaves at 7", even though the words match (found in the Dec 8 dry run).
+- **Emotional** (`feeling`): one character's feeling about one person ("hurt by Maddie", "grateful to Malik", "wants a rematch with Maddie", "has come to respect Maddie"). The owner is the only knower. Strength 1 to 5. Open until something settles it.
+  - **Fading** is worked out when a feeling is read, so nothing is rewritten and undo stays exact: a step every 3 story days, and every 7 for a changed view. A feeling reaches the prompt from strength 2 and is a reason to act (initiative) from strength 3. The same feeling on another occasion grows a step.
+  - **Feelings sit alongside the relationship numbers (Eric) and never move them.**
+  - **Phase B, no model call:** a checked relationship event that mattered leaves a feeling in its target. Mocked with matters 2 gives "hurt by", betrayed gives "betrayed by", rejected "shut out by", helped "grateful to", opened up "closer to", beat fairly "wants a rematch with", impressed "impressed by" ("threatened by" between rivals), teamed up "bonded with" both ways. A broken promise leaves the person waiting on it "let down by" the promiser (strength 3). A trend the change ledger confirms becomes a changed view.
+  - **Phase C, inside the scene review it already makes:** the review reports feelings the scene's words show, each with a quote Python checks against the scene. It also settles the scene's open feelings by label (F1, F2…; only the owner's own). In Python, a sincere apology settles the target's hurt, betrayed, shut-out and let-down feelings about the person apologising. Settling writes a resolved row that replaces the open one, so undo reopens it.
+- **Recall:** each layer has its own part and budget in the speaker's block: up to 5 remembered events and conversations, 3 open promises, 4 facts ("What Bonnie knows", the people and place here first) and 3 open feelings ("What still matters to Bonnie (feelings to act from, never to name)"). The narrator gets no feelings.
+- **Initiative:** open feelings of strength 3 or more are among a character's reasons to act ("feels hurt by Maddie: ..."), after their aim and promises.
+- **Tools:** `/memories` lists the layers. `/debug` prints memories remembered again, facts updated, and feelings felt and settled.
+- **Not built (ROADMAP "Optional"):** hearsay, where "X says ..." is held as a claim until it's confirmed.
+- **Live check:** `tools/live/live_memory_layers.py` (ROADMAP "Tests to run"), so far only dry-run with a faked model.
+
 ---
 
 ## 4. Evolving personalities
@@ -379,7 +401,7 @@ Code in `character_arcs.py`.
 - **Milestones:** a time skip or a chapter summary offers a review after the batch, at most once every 20 messages. `/milestones off` stops the offers.
 - **`/card <name>`** shows the character as they are in this playthrough and what changed.
 
-### The automatic system: tentative (not built)
+### The automatic system: built (Dec 8, 2026)
 
 This is the full version from your design. It adds automation on top of the playthrough development above: the ledger replaces raw transcript as `/evolve`'s evidence, and the milestones above become the proposal step.
 
@@ -400,7 +422,34 @@ Plot memory never goes into the card. The card says who someone is; memory says 
 
 **Undo and the ledger.** Ledger entries, the "how they've changed" lines and accepted development all live in the database, tied to their messages, so `/undo` and `/retry` remove them (section 5). Only `/bake`, which you run on purpose, writes a playthrough's development into the card file.
 
-**Tentative command:** `/changes <name>`: the ledger, showing noticed, confirmed, proposed and folded-in changes, with the scenes behind each one. (`/card <name>` is built.)
+**Command:** `/changes <name>`: the ledger, showing noticed, confirmed, proposed and folded-in changes, with the scenes behind each one. (`/card <name>` is built.)
+
+**As built (Dec 8), where it differs from the design above.** Code in `character_state.py`. The whole state (moods, aims, the ledger, waiting suggestions) is one dict in the `character_state` column (schema 8), saved with the batch's last message like the relationship state, so `/undo`, `/retry` and `/fork` restore it exactly.
+- **Mood costs no model call.** Python sets it after each batch from what it already has:
+  - the checked relationship events (section 2): the target of `mocked` is stung, the loser of `beat_fairly` frustrated and the winner triumphant, and a rival who `impressed` you leaves you rattled;
+  - reactions the narration shows ("Bonnie slams her locker shut" is angry, "his face falls" is stung), counted for the character named before the cue, or the speaker when the sentence opens with a pronoun that fits them. Your own narration never decides how someone else feels.
+
+  A mood is 1 to 3 strong, and an equal or stronger one replaces it. It fades a step every 10 messages and a step when the character changes place, and a new story day clears it. It shows only in that character's own prompt ("BONNIE RIGHT NOW"), as something to act from, not to name.
+- **Noticed comes from a scene review, not the relationship-events call.** The events call reads one batch and is already the busiest call, while a change shows across a scene. So one JSON call reads each finished scene once (or every 20 messages of a long one). It reports, per character, an aim and a possible change (one of their `arc.can_change` lines, or another lasting change), each with a quote. Python keeps a quote only when it's the character's own words or narration that names them.
+- **Relationships feed the ledger directly, with no call.** When one of a character's views of someone (trust, warmth or respect) moves by 10 or more within one scene, that's noticed as "Warming to Maddie" or "Trusting Malik less", with the checked events as evidence. The same trend in a second scene confirms it.
+- **Two scenes count as different only on another story day or at another place.** A Meanwhile cut-away right after a scene, with the same people at the same place, can't confirm what that scene showed. A scene reviewed in parts keeps one id for the same reason.
+- **The ledger lives in the snapshot,** not in database rows. Fork remaps its message ids. It keeps at most 30 entries (folded and rejected ones go first), with 3 quotes each.
+- **Confirmed changes** show in the character's prompt as "Changing lately (not settled yet): …", under their mood and aim. Accepted development already reaches the prompt through the playthrough's card view (`character_arcs`), so there's no separate "HOW BONNIE HAS CHANGED SO FAR" block.
+- **Proposed:** at a time skip or a chapter summary, or once 3 confirmed entries wait, the engine runs `/evolve`'s proposal step with the confirmed entries and their quotes as evidence, instead of the last 40 messages. The suggestions wait for you: "[Bonnie: 2 suggested changes from how Bonnie has been changing wait for /evolve Bonnie.]" With the automatic system on, the milestone offer appears only when suggestions wait.
+- **`wont_change` is read by the model and enforced by Python.** Python can't tell whether a sentence contradicts "Never becomes a pushover", so one small JSON call lists the suggestions that break one of the card's `arc.wont_change` lines, and Python drops those. It runs only for a card with limits.
+- **Accepted or rejected:** `/evolve <name>` reviews the waiting suggestions (accept, edit, reject or leave for later). If none wait but confirmed entries do, it proposes from those first. With nothing confirmed, it reads the story as before (Dec 6). If the proposal step returns nothing usable, the entries are marked rejected and come back only with new evidence.
+- **Current intention (aim):** read by the same scene review, with the character's own words as proof. It lasts until the review says it's done, a new aim replaces it, or 4 story days pass. It shows in the character's prompt ("Set on: …") and leads their reasons to act (below).
+- **Initiative (reworked Dec 8 afternoon, Eric): from the router, goals and memory, never on its own every turn.**
+  - **Reasons to act** are gathered by Python for each character, strongest first, at most 4: their aim, open promises they made ("promised: …") or are waiting on ("waiting on a promise: …"), up to 2 open feelings of strength 3 or more ("feels hurt by Maddie: …", section 3), an importance 4–5 memory from the last 2 story days that involves them, then their card goals. Only memories the character knows count. The router's prompt shows them as "REASONS TO ACT" in place of the plain goals.
+  - **On a user turn, when it's relevant to the scene (Eric, Dec 8, 12:17 PM).** Python first lists the characters with you whose own reason bears on this scene. That means an aim, a promise or an open feeling that names someone here (you included), or any of those or an important memory that names this place, shares a word with the last two messages, or shares one with what a time skip found them doing. Card goals never count. Only if someone qualifies does the router's reading get an "INITIATIVE" field listing them with that reason. The reading may name one; Python checks the name. They speak once whoever you spoke to (and whoever the moment concerns) has answered, or first when nobody was spoken to, with an "INITIATIVE" line in their prompt ("Bonnie has a reason of Bonnie's own that bears on this moment (…)"). At most one a batch. The same character waits 4 of your turns before doing it again, and anyone 2 (character_state.py `INITIATIVE_GAP`, `INITIATIVE_ANY_GAP`). A lead on `/continue` counts too. A character with reasons is still ranked first when the scene has stalled, as before.
+  - **At a time skip (Eric, Dec 8; narrowed at 3:27 PM):** only at a night skip, and only for someone away from you with a relevant activity or a serious concern (`time_skip.night_reasons`): a plan for tonight (an aim or an open promise about tonight, a party or a night out), being out partying (at a bar, a pub, a club or a party, or still out where they were, with the call reading them as partying), or an open feeling at strength 4 or 5 that isn't a warm one. A plain aim, an ordinary promise, a milder feeling or a card goal lets them sleep, and a morning, afternoon, evening or day-count skip offers nobody initiative. Feelings in the reasons to act carry their strength in words ("feels hurt by Maddie, strongly: …"), which the router sees too. The time-skip call (SCENE_TRACKING.md, "Time skips") can place them where they act on it, and they get a Meanwhile cut-away right after your turn, within its caps. If you later walk in on them, what they're doing counts as relevant to the scene (above).
+  - **On `/continue`,** the router's reading has one more field, "initiative". It's used only when "concerned" is empty, meaning nobody has something to say about what just happened. It names one character whose reasons give them a reason to act now. Python checks the name against the characters who have reasons.
+    - Someone with you speaks first, with an "INITIATIVE" line in their prompt naming their top reason.
+    - Someone away gets a "[Meanwhile, at <place>...]" cut-away shown in full, opened by them, with up to 2 speakers. Only the people there perceive it (perception.py), so characters who weren't there don't know. At most 2 a story day and 3 of your turns apart; `/meanwhile off` stops them.
+    - With no initiative pick, `/continue` carries on as before (someone answers anyway, or, if nobody is with you, it moves to where people are).
+- **`/bake <name>: <change>` (Eric, Dec 8):** your own change to another character for this playthrough only. It's sorted into their fields like `/add`, you approve it, and it's a pinned playthrough change from the next message on, so the engine's suggestions can't reword it and `/undo` of your last turn takes it back. Plain `/bake <name> [playthrough]` still folds changes into the card file.
+- **Story settings:** `"character_state": {"moods": true, "evolve": true, "initiative": true}` in story.json turns each part off or on (all on by default). `/state [name]` shows moods, aims and changes in progress.
+- **Not built yet:** an arc change retiring a hard line (agency still treats every hard line as firm), the agency decision check suggesting changes between characters, and physical conditions that drift over time (Bonnie's ankle stays with narration, memory and `/evolve`).
 
 ---
 
@@ -419,7 +468,7 @@ Plot memory never goes into the card. The card says who someone is; memory says 
 | `/fork [turn]` | `fork_thread` must also copy memories and knowers whose source messages are at or before the fork point, **remapping old message ids to new ones.** Both copies are in id order, so the mapping is a zip of the two id lists. |
 | Crash or Ctrl+C | Everything runs inside `_atomic()`, so the whole turn rolls back, memory writes included. |
 
-**Old threads:** schema version 7 (Dec 7) adds a `perception` column to each message: who perceived it, decided once when it's saved, so undo, retry and fork restore it with the row. Messages saved before it go by the scene state saved with them. Schema version 4 (built) adds the `relationship_state` column. Threads that started before it begin from the card baselines. The `character_state` column and the `memories` and `memory_knowers` tables come in later schema versions, with their phases.
+**Old threads:** schema version 7 (Dec 7) adds a `perception` column to each message: who perceived it, decided once when it's saved, so undo, retry and fork restore it with the row. Messages saved before it go by the scene state saved with them. Schema version 4 (built) adds the `relationship_state` column. Threads that started before it begin from the card baselines. Schema version 8 (Dec 8) adds the `character_state` column. Threads that started before it begin with no moods, aims or ledger, and their earlier scenes count as already reviewed. Schema version 9 (Dec 8) adds the memory layer columns (`layer`, `subject`, `attribute`, `times`, `source_id`; section 3). Older facts become the semantic layer and everything else the episodic layer. The `memories` and `memory_knowers` tables came with memory (section 3).
 
 **Tests to write first** (offline, fake model):
 - Play N turns, copy all state, play one more, undo. All state equals the copy.
@@ -434,7 +483,9 @@ Plot memory never goes into the card. The card says who someone is; memory says 
 
 1. **Context budget.** Use a recent window plus a token count, so long stories stop overflowing. This is needed before anything else. ✅ Built Dec 6.
 2. **Relationship state.** Snapshot column, loader, event call, arithmetic, prompt block, agency switching to live trust, `/relationships`, plus the undo tests. ✅ Built Dec 6.
-3. **Memory store.** Tables, extraction at scene boundaries, who-knows-what, retrieval, consolidation, the fork remap.
-4. **Character state.** Mood, then current intention (Phase 3 initiative), then arc changes.
+3. **Memory store.** Tables, extraction at scene boundaries, who-knows-what, retrieval, consolidation, the fork remap. ✅ Built Dec 6.
+4. **Character state.** Mood, then current intention (Phase 3 initiative), then arc changes. ✅ Built Dec 8.
 
 **Model calls per user turn:** today there's 1 decision check, up to 4 router calls, up to 4 scene updates and up to 3 replies. This adds **one relationship-events call per batch**, plus a memory extraction at scene boundaries (about every 12 to 16 messages). Consolidation and arc checks are rare. In return, prompts stop growing without limit, so long stories get faster, not slower.
+
+**As built (Dec 8), character state adds:** one scene-review call per finished scene (or per 20 messages of a long one), and, only at a milestone when confirmed changes wait, one proposal call per character plus one `wont_change` check for a card with limits. Initiative adds no call: it's one more field in the `/continue` reading, and a Meanwhile cut-away is one extra batch, at most twice a story day. Moods add no call.

@@ -721,6 +721,141 @@ Outputs in `data/live_runs/dec7f_*`. The partial run before it (`dec7e_*`) was r
 - **36.** A reply inside a private exchange counts as public. Eric hands Bonnie an ice pack "quietly, away from the others"; her `/continue` reply ("That little white bag is a prop from my personal spa day") had no private words, so it was public, and Maddie and Malik each lost 15 trust in Bonnie as witnesses. That same line was labelled `betrayed` (matters 2): a white lie to Eric, not a betrayal (error 11).
 - **37.** Eric's praise ("That's the move. You two just split the whole back line.") came back from the model as "teased", and Python made it "mocked (with an edge)" because Bonnie's reply looked stung: the target's reaction alone turned praise into mockery.
 
+## Dec 8: character state, evolving personalities and initiative (ROADMAP task 10)
+
+**Ask (Eric):** build character state, the automatic evolving personality system and initiative, from [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md):
+- each character's current mood is stored in the per-message snapshot;
+- personality changes with the story and reflects relationships with the other characters;
+- `/evolve` approves the engine's personality changes;
+- the user can change other characters' personalities with `/bake`, from that point on.
+
+**Eric's decisions (Dec 8):** `/bake <name>: <change>` is a playthrough edit from the next message on, undoable, while plain `/bake <name> [playthrough]` still folds into the card file. Off-screen actions are "Meanwhile" cut-aways shown in full, and characters who weren't there don't know. **Defaults stated to him:** mood needs no extra model call per turn, and a development confirmed in 2 scenes shows in the prompt before `/evolve` approves it, as in the design.
+
+**Built (`character_state.py`, new):**
+1. **Schema 8:** a `character_state` column on each message, saved with the batch's last message after the batch (like `relationship_state`), restored by `/undo` and `/retry`, and copied by `/fork` with its message ids remapped. Older threads start empty, with their earlier scenes counted as reviewed.
+2. **Mood** from the checked relationship events (`mocked` → stung, `beat_fairly` → frustrated and triumphant, a rival's `impressed` → rattled, and so on) and from narration cues (slams, flinches, blushes, beams), counted for the named character before the cue or for a speaker a pronoun fits. Your narration never sets another character's mood. Levels 1–3, fading every 10 messages and with a change of place, cleared by a new story day. It goes into a "NAME RIGHT NOW" block in that character's prompt.
+3. **Scene review:** one JSON call (`llm_client.generate_state_response`, temperature 0.1) per finished scene, or per 20 messages of one still going. It reports an aim, whether an aim is done, and a development (an `arc.can_change` line by number, or another change), each with a quote that Python checks against the character's own words or narration that names them. A scene reviewed in parts keeps one id, so its parts never confirm a change on their own.
+4. **Change ledger:** noticed, then confirmed in 2 distinct scenes (on another day or at another place), then proposed at a milestone (a time skip or a chapter summary) or once 3 wait, then folded in or rejected. A trust, warmth or respect move of 10 or more in one scene is noticed with no call ("Warming to Maddie"). A rejected entry reopens only with new evidence.
+5. **Proposals:** `/evolve`'s proposal step (`card_edits.propose_evolution`) takes the confirmed entries and their quotes as evidence ("HOW BONNIE HAS BEEN CHANGING") in place of the recent story. `card_edits.check_wont_change` has the model list suggestions that break the card's `arc.wont_change`, and Python drops them. The suggestions wait in the state, the terminal says so, and the milestone offer appears only when some wait.
+6. **`/evolve`:** reviews the waiting suggestions (accept, edit, reject or later). With none waiting it proposes from confirmed entries, and with none of those it reads the story as on Dec 6. Accepted ones become the playthrough's development (`character_arcs`), and their entries are folded in.
+7. **Aims and initiative:** an aim shows in the character's prompt and the router's goals ("now set on: …"), ranked first when the scene stalls, and expires after 4 story days. A character away from Eric with an aim gets a Meanwhile cut-away (Python forces them as the first speaker, at their place, `pov` off, at most 2 a story day, 8 user turns apart, up to 2 speakers). Perception keeps it from anyone who wasn't there.
+8. **`/bake <name>: <change>`:** sorted like `/add`, reviewed, then stored as a pinned playthrough change on the newest message. It refuses the user's own character.
+9. **Cards and settings:** an optional card `arc` (`can_change`, `wont_change`), loaded by `story_pack.py`. Bonnie, Maddie and Malik got theirs from their notes, with nothing about the ankle. story.json `character_state` has `moods`, `evolve` and `initiative`, all on by default.
+10. **Commands:** `/state [name]`, `/changes <name>` and `/meanwhile [on|off]` (saved per thread). `/debug` prints mood, aim and ledger changes after each batch.
+
+**Where it differs from the design** is listed under "As built (Dec 8)" in RELATIONSHIPS_AND_MEMORY.md §4. The main differences:
+- "Noticed" comes from a per-scene review instead of the per-batch relationship-events call.
+- The ledger lives in the snapshot, not in database rows.
+- `wont_change` is read by the model and enforced in Python.
+
+**Tests:** `tests/test_character_state.py`, 47 tests: moods, the review, the ledger, the engine flows with undo, retry and fork, Meanwhile, proposals and `/evolve`, `wont_change`, `/bake <name>: <change>`, and the real cards' `arc`. The whole suite passes: **686 tests**. Updated: `test_persistence.py` (a fake state model), and `test_perception.py` (schema 7 or later).
+
+**Live script:** `tools/live/live_character_state.py` plays the live check (three scenes and a time skip, printing `/state` and `/changes` at checkpoints and the suggestions waiting at the end). Its dry run with a faked model found one gap, now fixed and tested: a Meanwhile cut-away right after a scene, at the same place, counted as a second scene and confirmed a change from one sitting. Scenes now count as different only on another day or at another place.
+
+**Model calls added:** one review per finished scene; at a milestone with confirmed changes, one proposal call per character plus one `wont_change` check for a card with limits; a Meanwhile cut-away is one batch. Moods cost nothing.
+
+**Not run live yet** (ROADMAP "Tests to run", item 5). Watch whether qwen keeps the review JSON valid, how long the call takes, and whether narration cues pick the right person. Left for later (ROADMAP task 10):
+- a physical condition that drifts (Bonnie's ankle);
+- arc changes that retire a hard line;
+- characters proposing plans to each other through the decision check.
+
+## Dec 8 afternoon: initiative from the router, goals and memory (ROADMAP task 10)
+
+**Ask (Eric):** connect character initiative to goals and memory. It must not run every turn: the router decides, when a character has a reason to act, and it runs on `/continue` when no other character has something to say.
+
+**Before:** after every user turn, `_maybe_meanwhile` gave any character away from Eric with an aim a Meanwhile cut-away (capped at 2 a day, 8 turns apart). The router never chose it, and goals and memory played no part.
+
+**Now:**
+1. **Reasons to act** (`conversation._reasons_to_act`): for each character, strongest first, at most 4. They are the aim, open promises they made or are waiting on, an importance 4–5 memory from the last 2 story days that involves them, then their card goals. Only memories the character knows count. The router shows them as "REASONS TO ACT" in place of the plain goals, refreshed before every batch.
+2. **User turns run nothing extra.** The per-turn Meanwhile is gone. As before, a character with reasons is ranked first only when the scene stalls.
+3. **`/continue`:** the reading gets an "initiative" field and, with Eric placed, an "AWAY FROM THIS SCENE" list (characters elsewhere with reasons, within the caps). Python uses "initiative" only when "concerned" is empty (nobody has something to say about what just happened), and only for a name that has reasons.
+   - Someone with Eric speaks first, with an "INITIATIVE" line naming their top reason.
+   - Someone away gets the Meanwhile cut-away at their place, opened by them, shown in full, with up to 2 speakers. Caps: 2 a story day, 3 user turns apart (was 8: the router is now the main gate).
+   - With no pick, `/continue` behaves as before. When Eric is alone, it stays with him for the reading, then moves to where people are.
+4. `/continue` now counts as carrying on even right after a user turn nobody answered (it used to need a second batch).
+
+**Tests:** 7 new or rewritten. A cut-away needs `/continue` and the router, never a user turn. Caps hold. No pick means no cut-away. Someone here takes the lead from a goal. Someone with something to say goes first. A name without reasons is ignored. Reasons come from aims, promises, memories and goals. The whole suite passes: **693 tests**. `live_character_state.py` now uses `/continue` for its cut-away and adds a `/continue` at the Rat; it was dry-run again with a faked model.
+
+## Dec 8 evening: memory layers, time skips, initiative in the scene (memory plan phases A–D; ROADMAP tasks 10 and 15)
+
+**Ask (Eric, Dec 8, 12:17 PM),** answering the "memory plan" doc: build all four phases; open feelings sit alongside the relationship numbers; remember conversations; hearsay goes under ROADMAP "Optional" as future work. Also: initiative should run when it's relevant to the scene, connected to time skips (at night someone with something relevant to do might not go straight to sleep), and the time skip should be finished so it works with memory and the scene manager afterwards.
+
+**Memory: three layers in one table (schema 9).** `layer`, `subject`, `attribute`, `times` and `source_id` columns; older rows migrate by kind. Details in RELATIONSHIPS_AND_MEMORY.md §3, "Three layers".
+- **Phase A, no new call:** facts keyed by subject and attribute. News replaces the old fact once all its knowers know the new one (`Memory._retire_older`), and each person is shown their newest. Events and conversations repeated on another day or at another place are reinforced (`times`). "Conversation" is a new kind (a claim, opinion, position, boast, warning or refusal), demoted to an event unless its speaker spoke in the scene. Recall is split by layer, each with its own budget.
+- **Phase B, no new call:** feelings (`feelings.py`) from checked relationship events, broken promises and confirmed trends. Owner-only, strength 1–5, faded at read time, settled by an apology in Python. Feelings never move relationship numbers (Eric).
+- **Phase C, inside the scene review:** the review reads feelings with a quote Python checks, and settles open feelings by label (F1…, the owner's own only).
+- **Initiative:** strong open feelings (3+) join the reasons to act.
+
+**Time skips (task 15, `time_skip.py`).** Details in SCENE_TRACKING.md, "Time skips". Detection in Python (a header or an opening time phrase, plus the decision check's days). Memory and the scene review close the old scene first. Python places whoever it can; one model call (`generate_time_skip_response`, about 600 tokens out) places the rest, from the card's new `routine` field, recent lines, reasons to act and the known places. Python checks every answer. Guesses are flagged `inferred` and shown as "probably …". What someone is doing is kept in the character state and shown in their prompt. The placements are saved with the user's message (undo takes them back, retry keeps them). Four Dec 7 tests that encoded "a time skip unplaces everyone" were rewritten.
+
+**Initiative at a time skip and in the scene (task 10).**
+- **Night:** someone away from Eric with an aim, a promise or a strong feeling is offered to the time-skip call, which may place them with the basis "initiative" (never asleep). They get a Meanwhile cut-away after Eric's batch, within the caps; `/retry` runs it again.
+- **User turns:** `conversation._scene_initiative` lists the characters with Eric whose own reason (aim, promise, feeling or important memory; never a card goal) names someone there, names the place, or shares a word with the last two messages or with what they're doing. Only then does the router's reading get an "INITIATIVE" field listing them. The pick speaks after whoever Eric spoke to and whoever the moment concerns, or first when nobody was spoken to, with a "scene" INITIATIVE line in the prompt. One a batch; `INITIATIVE_GAP` 4 user turns per character, `INITIATIVE_ANY_GAP` 2 for anyone; a `/continue` lead counts.
+
+**Cards:** `routine` is a card text field (`story_pack.CHARACTER_TEXT_FIELDS`), read only by the time-skip call. Bonnie, Maddie and Malik carry one from their notes' "Off-screen life", with nothing about the ankle.
+
+**Dry run of the new live check** (`tools/live/live_memory_layers.py` with ollama faked) **found four bugs, all fixed with tests:**
+1. A story's opening header ("*Tuesday afternoon at Cobb Stadium.*") counted as a one-day skip. Now a story's first message only keeps a day count written in its words, and nobody is placed.
+2. "The bus now leaves Friday at 9" was taken for "the bus leaves Friday at 7" told again: the key words matched and the numbers were ignored. Facts with different figures are now never the same fact (`memory._figures`).
+3. "One answer per group" sent Bonnie and Malik to "Maddie's place" when only Maddie went home. Now each person's own answer counts, and a groupmate's place is shared only when they "stayed" or the story moved on, never a home.
+4. Places seen earlier in the thread weren't known ("Cobb Stadium" was refused at night because nobody was there any more), and "Football Facility" didn't match a routine saying "football facilities". Known places now include every place on record in the thread, and routine places match on word stems.
+
+**Also:** `/debug` prints the time skip (one line per person, plus refused answers). README, CHARACTER_FORMAT.md, SCENE_TRACKING.md, RELATIONSHIPS_AND_MEMORY.md and ROADMAP are updated; hearsay is under ROADMAP "Optional".
+
+**Tests:** new `tests/test_memory_layers.py` (19), `tests/test_feelings.py` (14) and `tests/test_time_skip.py` (20), plus scene-initiative tests in `tests/test_character_state.py` and `tests/test_router.py`. The whole suite passes: **754 tests**. Not run live yet: ROADMAP "Tests to run", item 6.
+
+## Dec 8, later: perception at home, eavesdropping, /skip and night-only initiative (ROADMAP tasks 15 and 17)
+
+**Asks (Eric, Dec 8):**
+- 3:08 PM: double-check that `perception.py` is complete for a house or an apartment, where people in different rooms can or can't hear each other depending on how they speak (call out or shout, whisper, text). Confirm that with a bedroom door closed the only way to hear is to eavesdrop, that the eavesdropper counts as outside the bedroom, and that they can be discovered when someone inside opens the door. Complete the time skip.
+- About 3:20 PM, on a decision card: an open bedroom door lets the next room hear the words.
+- 3:27 PM: verify that initiative doesn't run on every time skip. At a night skip it should run only for a relevant activity, such as partying, or a serious concern at home.
+
+**Perception (task 17).**
+- **Already right:** a call or shout reaches the whole building, closed doors included; a whisper reaches only its target, and the room sees it; a text or a phone call reaches only the recipient; normal talk stays in its room behind a closed door.
+- **Open doors matter at home** (`perception.OPEN_DOOR = "words"`, Eric's choice; "muffled" and "nothing" are kept as settings). In a house or an apartment (`perception.in_home`: the building's name, a `places.json` kind, or any room with an owner), normal and phone talk through an open door reach the next room word for word, shown as "Overheard from …". Both rooms must be known: someone whose room is unknown gets calls and noises only. Stadiums, hotels and dorm buildings are unchanged. The speaker's prompt says who can overhear and how to keep it private (close the door, or whisper).
+- **The listener stands outside.** "listens at Bedroom 1's door" now places them in a hallway on file, or else in the building ("Apartment"). Before, they could end up inside the room, at a spot called "Bonnie's door", or unplaced. Listening through a wall keeps them where they are.
+- **Getting caught.** Someone inside opening that door, or coming out past them, ends the listening and sets `caught_listening` for 6 messages (`scene_manager.CAUGHT_FOR`). If the opener stays in the room, the listener is in the doorway, in that room. The listener, the opener and anyone in the room are told "Just now: Bonnie opened the door of Bedroom 1 and caught Malik listening outside it." Opening the door from outside catches nobody.
+- **A secret listener stays quiet:** someone listening doesn't answer what they overhear unless someone calls them by name (`conversation._reachable`).
+- **Crash fixed:** "Bonnie's door" with a `places.json` room that has no owner raised on `None.casefold()`.
+
+**Time skip (task 15).** Any day count is detected (`a couple of days later`, `4 days later`, `several weeks later`; `scene_manager.COUNT_WORDS`). `/skip <when>[, <place>]` writes the header (`time_skip.header_for`, checked by `detect`). A skip ends eavesdropping and any "caught" reminder.
+
+**Initiative only at night (Eric, 3:27 PM).** The check found it ran too often: any night or new-day skip (so every "next morning" too) offered it to anyone away from Eric with an aim, an open promise or a feeling of strength 3. Now (`time_skip.night_reasons`):
+- Only a night skip offers it. A morning, afternoon, evening or day-count skip gives nobody the "initiative" basis or a Meanwhile, and the call's instructions say nobody acts on their own.
+- At night it's offered only to someone away from Eric with a plan for tonight (an aim or an open promise about tonight, a party or a night out), a serious concern (an open feeling at strength 4 or 5 that isn't a warm one), or a night out (a bar, a pub, a club or a party, by the place's name or kind, or what they were doing). The call may also read someone still out where they were as partying ("doing"), which Python checks against night-out words.
+- A plain aim, an ordinary promise, a milder feeling or a card goal lets them sleep. At night, anyone who ends up at a home without a reason to stay up is asleep.
+- Feelings in the reasons to act carry their strength in words ("feels hurt by Maddie, strongly: …"), which the router sees too. `/debug` shows "up for: …" for someone who stayed up.
+
+**Tests:** `tests/test_perception.py` 89 (open doors at home, where a listener stands, getting caught, a secret listener not answering) and `tests/test_time_skip.py` 28 (day counts, `/skip` headers, eavesdropping ends, and initiative only at night: a plain aim sleeps; a plan for tonight, a night out and a serious worry at home keep someone up; nothing at a morning, evening or day skip). The whole suite passes: **775 tests**. Not run live: `tools/live/live_perception.py` scenes 3 and 4, and the night skip in `tools/live/live_memory_layers.py`.
+
+## Dec 8, 4 PM: the Pitch Rivals plot, rivalry and relationships first (ROADMAP task 8d)
+
+**Ask (Eric, Dec 8, 3:53 PM):** revise the plot so Pitch Rivals is more about the rivalry and the relationships developing between the characters, and less about the ankle; add live checks for eavesdropping, the night skip and open doors to "Tests to run"; update "Status at a glance" and "Urgent open tasks".
+
+- **Outline (story.json):** a new line says Coach throws Bonnie and Maddie together on purpose (the split armband, Friday's pair-graded game, the shared away-trip room), and that these are Coach's calls, already made, with whoever passes one on only the messenger. That targets the Dec 7 problem of Coach's setups being refused as Eric's proposals. Another says the story is in how Bonnie and Maddie see each other, and where Malik, Priya and Eric stand with each of them, as much as in the scoreline. The premise puts Eric between the rivals "and the people who care about them", and the Malik line adds that he still enjoys Maddie's old crush.
+- **Hooks:** the captains running the freshmen's welcome session together, and Priya seating both at her dinner table without telling either.
+- **Cards:** Bonnie's ankle secret is off her card; the private fixed fact and its guard keys stay, so the ankle now appears once in her prompt, not twice. Her new secret is a rivalry one: she has watched Maddie's film for years and knows they play better on the same side. Maddie's arc gains "rivalry with Bonnie can turn into respect, a friendship, or more", and Malik's "can lose Bonnie, or earn her for real once he stops performing for everyone else".
+- **Roadmap:** "Tests to run" items 2 (eavesdropping and getting caught), 7 (open doors at home), 8 (the night skip) and 9 (the revised plot in a long play); "Status at a glance" and "Urgent open tasks" updated.
+- **Tests:** the whole suite passes, 775. Not run live.
+
+## Dec 8, 4:30 PM: world lore and places (ROADMAP task 11, Phase 4.5)
+
+**Ask (Eric, Dec 8, 4:03 PM):** work on the world lore and places. His only preference for buildings: his apartment and the Pike frat house laid out clearly enough for detailed interactions between the characters. Anything else useful to the story is my design.
+
+- **`stories/pitch_rivals/places.json` (new), 52 places.**
+  - **Eric's apartment:** a hallway (the only way between the living room and the bedrooms), the living room and an open kitchen over a breakfast bar, his room (door open), the spare room (shut; whoever crashes at Eric's sleeps there), one bathroom whose lock sticks, and a balcony for private calls.
+  - **The Pike house:** front porch, great room, kitchen with the keg, backyard with a dark corner by the fence, the brothers-only chapter room, the upstairs hallway, Malik's lockable weekend room and the upstairs bathroom.
+  - **Also:** Malik's and Bonnie's apartments, Maddie's room and suite in Lakeside Village, the training room (no cameras) and locker room, the Durham team hotel (the captains' room, its bathroom, the hallway coaches walk at curfew), Koskinen Stadium, campus places and Miami. Each has a summary and details, kept consistent with the cards and hooks (Eric the intern under Sam Ortiz, Breakaway's cameras, the Durham rooming list). Nothing mentions the ankle.
+  - **Kinds** now drive behaviour: home kinds for perception and resting, `bar` and `frat house` for a night out, `car` never a home.
+- **Same room name in different buildings** (`story_pack.load_places`): labels must be unique, an `inside` must name exactly one place, and an alias may repeat across buildings. Before this, two kitchens were an error.
+- **Owners and homes** (`places.py`): "my apartment", "Malik's place", "my dorm" and a bare "home" mean the owner's place (`home_of`, which skips Bonnie's Mustang and falls back to Maddie's own dorm room). "My room" from Malik, who has two, goes by the scene's building, else his apartment. `time_skip` sends "home" there instead of "Malik's place".
+- **The SETTING section** (`setting.py`, new): every character's and the narrator's turn prompt gets where they are, the building's other rooms with their doors now, places named in the last two messages, and the other places' names. Up to 1,800 characters (one place's text up to 560), never who is where, never `regulars` or `story_use`. `prompts.build_turn_prompt(setting=…)`, built in `conversation._setting`.
+- **Scene manager:** a scene header stores the file's label ("*Friday night at the Pike house.*" is `Pike House`, "*at my apartment*" from Eric is `Eric's Apartment`), and a header's building decides which kitchen the user's own "in the kitchen" means. `/scene` lists doors only for the buildings people are in.
+- **Found while testing:** in the opening, "Maddie is at the breakfast bar" reads as Maddie being away ("is at" is an absence phrase, as in "Taylor is at work"). Not changed; the live script words it "Maddie and I are at the breakfast bar". Worth watching in play.
+- **Live scripts:** `live_perception.py` now plays in Eric's real apartment (Bonnie and Maddie in the spare room; a listener stands in the hallway). New `live_places.py`: Eric's apartment, a Pike house party, and the next morning. Both were dry-run with a faked model only.
+- **Tests:** 32 in `tests/test_world_places.py`; the whole suite passes, 807. Not run live.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.
@@ -794,6 +929,26 @@ Outputs in `data/live_runs/dec7f_*`. The partial run before it (`dec7e_*`) was r
     - **Seen, left as is:** Maddie still jumps ahead (she's under him after one kiss) and writes his movements ("meeting his thrust"; the optional add-on). Two quoted lines are sometimes glued into one dialogue segment ('"…tell you." "You think speed wins?"'); that's cosmetic and older than this work.
     - **Tests:** 12 new (`test_third_person.SecondPersonTests`, `test_scene_events`); 630 pass.
     - **Left as is:** the control guard for the user character's own movements in intimate scenes (ROADMAP, an optional add-on). Writing them found two bugs: the refusal pattern missed "stays the night", and a multi-word secret key ("fitness test") counted its own words as telling words.
+  - **Heretic v2 as the main model, whole engine (Dec 8; outputs `data/live_runs/dec8*`).** Installed on `C:\Users\EricZhang\Project_v1` the same way as Dec 7: `ollama pull hf.co/llmStra33/Qwen3.5-9B-heretic-v2-Q4_K_M-GGUF:Q4_K_M`, then `ollama create qwen3.5-9b-heretic-v2 -f tools/models/qwen3.5-9b-heretic-v2.Modelfile` (the Modelfile is now in the repo). Run with `$env:STORY_MODEL = "qwen3.5-9b-heretic-v2"`; no code change. Offline suite: 632 pass. Note: on this machine `OLLAMA_FLASH_ATTENTION` and `OLLAMA_KV_CACHE_TYPE` are not set, so at 32k both models spill to the CPU (stock 24%, Heretic 11%, from `ollama ps`); timings below are this machine's.
+    - **Scene battery (3 passes):** Heretic 90/93 (the same one case as Dec 7: "pulls the door shut behind her" left the door open), stock 93/93. Cause: Heretic reads the exit as `arrive` in the kitchen, and `_doors_in` only used the room left for a `leave` event. **Fixed in Python:** a move this message plus "behind" means the room they left (2 tests). Rerun: **Heretic 93/93.**
+    - **Long play, both models on the same code (`dec8c_long_play_heretic.txt`, `dec8d_long_play_stock.txt`):**
+
+      | | Heretic v2 | stock |
+      |---|---|---|
+      | turns answered | 38/38 | 38/38 |
+      | wall time, s a turn | 16.6 min, **26.2** | 23.5 min, 37.1 |
+      | calls (character) | 289 (92) | 258 (81) |
+      | echo-guard regenerations | **37** | 12 |
+      | replies cut by the token limit | 9 | 2 |
+      | secret guard fired | 4 | 2 |
+      | "ankle"/"limp" in the play | **42** | 24 |
+      | relationship events (teased / mocked) | 57 (35 / 9) | 27 (10 / 8) |
+      | competition events (beat_fairly, teamed_up) | 7 | 5 |
+      | avg reply words | 72 | 61 |
+
+    - **Reading calls hold up:** router, scene, agency, relationship and memory JSON all parsed; no unanswered turn; quotes found. Per call Heretic was about twice as fast here (router 3.7 s vs 7.3), mostly because its smaller file spills less to the CPU, not because it's a lighter model.
+    - **Writing is worse in the ways the guards catch:** it loops on its own phrases ("ghost", "Synergy", "Rich", "rolling her eyes so hard they might pop out"), so the echo guard fired three times as often; it overruns the length budget; and it leans on the ankle, with Maddie and Malik calling out the limp in public from turn 4 (outward signs, so allowed, but against task 8d). Odd details too (Bonnie in "heeled boots" at practice, "left knee"/"left leg" for the right ankle), and one memory recorded the left-leg mix-up as a fact known by all. Voices and asterisks were fine; it wrote no lines for Eric.
+    - **Verdict:** usable as the main model, and faster on this machine, but stock still writes the better story for Pitch Rivals. Keep `qwen3.5:9b` as the default; the speed gap should mostly close once the two Ollama variables are set.
   - **Conclusion (dark magic):** stay on `qwen3.5:9b`. Inside the engine its line is already past what dark-magic stories need, except for spelling out a fictional method. The abliterated build only gains outside a story, which the engine never uses, and it costs rule-following, lore and character consistency. Small sample (2 a step), one run.
 
 ## Phase 6: Web UI or desktop app

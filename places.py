@@ -14,9 +14,10 @@ answers questions about it. No model calls.
 A place's label is its path through "inside": "Apartment / Bedroom 1", the
 label the scene manager stores. "door" is the default for a room's door
 ("open" or "closed"); a room without one has no door (open plan). "owner"
-makes "my room" (from them) and "Bonnie's room" (from anyone) mean it. The
-other LORE_PLACES.md fields (kind, summary, details, regulars, story_use)
-are kept for the later phases and not used here yet.
+makes "my room" (from them) and "Bonnie's room" (from anyone) mean it; on
+a building, "my apartment" and "Malik's place". "kind", "summary" and
+"details" go into the turn prompts (setting.py); "regulars" and "story_use"
+are for the writer and later phases.
 
     Places(entries).canonical(text, speaker=None, near=None, subject=None)
                                the label a place string means, or None
@@ -25,6 +26,9 @@ are kept for the later phases and not used here yet.
                                building lists its rooms and this isn't one
     Places(entries).door_default(label)
     Places(entries).rooms_of(label)
+    Places(entries).home_of(name)
+                               where `name` lives: the building they own,
+                               or their room in a dorm; None if unclear
 """
 
 import re
@@ -33,8 +37,17 @@ from presence import place_parts
 
 DOOR_STATES = ("open", "closed")
 
-# "my room", "her bedroom": words after an owner that mean their room.
-_ROOM_WORDS = ("room", "bedroom")
+# "my room", "her bedroom", "Maddie's dorm": words after an owner that mean
+# their room.
+_ROOM_WORDS = ("room", "bedroom", "dorm")
+# "my apartment", "Malik's place": words after an owner that mean their home
+# (a building with an "owner" in the places file).
+_HOME_WORDS = ("apartment", "place", "flat", "house", "home", "condo")
+# Kinds of place people live in (perception.HOME_KINDS, and dorm). An owned
+# building of another kind (Bonnie's Mustang, a car) isn't anyone's home.
+_LIVED_IN = {"home", "house", "apartment", "flat", "condo", "dorm"}
+# "my room", "her room", "bonnie's bedroom": who (1-3) and what (4).
+_OWNER_PHRASE = re.compile(r"(?:(my)|(her|his|their)|([\w-]+)'s)\s+(?:own\s+)?(\w+)")
 
 
 def _normal(text):
@@ -96,12 +109,16 @@ class Places:
         """The label of the place `text` means, or None: a label or name
         ("bedroom 1" with the apartment nearby), an alias, or an owner's
         room ("my room" from its owner, "her room" when the person going
-        there (`subject`) owns it, "Bonnie's room" from anyone). `near`
+        there (`subject`) owns it, "Bonnie's room" from anyone), or "home"
+        (where `subject`, else `speaker`, lives: home_of). `near`
         (where the scene is) decides between rooms with the same name in
         different buildings."""
         wanted = _normal(text)
         if not wanted or not self.entries:
             return None
+        if wanted == "home":
+            # "heads home": the home of whoever is going (`subject`), else the speaker's
+            return self.home_of(subject or speaker or "")
         entry = self.by_label.get(wanted)
         if entry:
             return entry["label"]
@@ -113,22 +130,71 @@ class Places:
         owned = self._owned(wanted, speaker, subject)
         if owned:
             found += owned
-        return _pick(found, near)
+        choice = _pick(found, near)
+        if choice is None and len(owned) > 1 and len(found) == len(owned):
+            # Two rooms of theirs and the scene doesn't decide (Malik's room
+            # at the frat house and his bedroom at home): the one at home.
+            home = self.home_of(self._owner(wanted, speaker, subject) or "")
+            choice = _pick(owned, home) if home else None
+        return choice
+
+    def _lived_in(self, entry):
+        kind = str(entry.get("kind") or "").casefold()
+        return not kind or kind in _LIVED_IN
+
+    @staticmethod
+    def _owner(wanted, speaker, subject=None):
+        match = _OWNER_PHRASE.fullmatch(wanted)
+        if not match:
+            return None
+        return speaker if match.group(1) else subject if match.group(2) else match.group(3)
 
     def _owned(self, wanted, speaker, subject=None):
-        """Rooms an owner phrase means: "my room" from the owner, "her room"
+        """Places an owner phrase means: "my room" from the owner, "her room"
         for the owner going there, "bonnie's room" or "bonnie's bedroom"
-        from anyone."""
-        match = re.fullmatch(r"(?:(my)|(her|his|their)|([\w-]+)'s)\s+(?:own\s+)?(\w+)", wanted)
-        if not match or match.group(4) not in _ROOM_WORDS:
+        from anyone (a room they own); "my apartment", "malik's place" (a
+        building they own)."""
+        match = _OWNER_PHRASE.fullmatch(wanted)
+        if not match or match.group(4) not in _ROOM_WORDS + _HOME_WORDS:
             return []
-        owner = speaker if match.group(1) else subject if match.group(2) else match.group(3)
+        owner = self._owner(wanted, speaker, subject)
         if not owner:
             return []
         owner = owner.casefold()
-        return [entry["label"] for entry in self.entries
-                if entry.get("owner") and (entry["owner"].casefold() == owner
-                                           or entry["owner"].split()[0].casefold() == owner)]
+        room = match.group(4) in _ROOM_WORDS
+        found = [entry for entry in self.entries
+                 if entry.get("owner") and bool(entry.get("inside")) == room
+                 and (entry["owner"].casefold() == owner or entry["owner"].split()[0].casefold() == owner)]
+        if not room and len(found) > 1:
+            found = [entry for entry in found if self._lived_in(entry)] or found
+        return [entry["label"] for entry in found]
+
+    def home_of(self, name):
+        """Where `name` lives in the places file, or None: the building they
+        own (a home, not a car), else their own room in a building nobody
+        owns that people live in (Maddie's room in her dorm)."""
+        first = name.split()[0].casefold() if name and name.split() else ""
+        if not first:
+            return None
+
+        def theirs(entry):
+            return bool(entry.get("owner")) and entry["owner"].split()[0].casefold() == first
+
+        found = [entry for entry in self.entries if not entry.get("inside") and theirs(entry)]
+        if len(found) > 1:
+            found = [entry for entry in found if self._lived_in(entry)]
+        if len(found) == 1:
+            return found[0]["label"]
+        if found:
+            return None
+        rooms = []
+        for entry in self.entries:
+            if not entry.get("inside") or not theirs(entry):
+                continue
+            building = self._entry(place_parts(entry["label"])[0])
+            if building and not building.get("owner") and building.get("kind") and self._lived_in(building):
+                rooms.append(entry["label"])
+        return rooms[0] if len(rooms) == 1 else None
 
 
 def _pick(found, near):

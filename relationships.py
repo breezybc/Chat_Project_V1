@@ -782,13 +782,16 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
             witnesses = [name for name in seen_by if name in self.profiles]
             made = self.apply_event(event, witnesses)
             changes += made
-            self._log(event, made)
+            # Where in the thread it happened (the message's position, which
+            # undo and forks keep): the scene review finds a scene's events
+            # by it, for the feelings they leave (feelings.py).
+            self._log(event, made, None if at is None else len(earlier) + at)
         for event in dropped:
             event.pop("_at", None)
         self.advance(messages=len(new_messages))
         return {"events": events, "changes": changes, "dropped": dropped}
 
-    def _log(self, event, changes):
+    def _log(self, event, changes, index=None):
         log = self.state.setdefault("log", [])
         log.append({
             "day": self.state["day"] + 1,
@@ -799,7 +802,7 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
             "narrated": bool(event.get("narrated")),
             "relabelled_from": event.get("relabelled_from", ""), "signs": list(event.get("signs") or []),
             "reason": event.get("reason", ""), "target_aware": event.get("target_aware", True),
-            "changed": len(changes),
+            "changed": len(changes), "index": index,
         })
         del log[:-LOG_KEPT]
 

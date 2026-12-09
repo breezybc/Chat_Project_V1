@@ -7,10 +7,18 @@
                           side characters ("supporting_cast"), one-off people
                           ("walk_ons": roles, name pools and plot hooks),
                           intimate scenes ("intimacy": off | fade | explicit,
-                          default fade; see intimacy.py)
+                          default fade; see intimacy.py), character state
+                          ("character_state": {moods, evolve, initiative},
+                          each default true; see character_state.py)
       characters/*.json   one file per character; exactly one has "is_user": true.
                           A card's "changes" list is applied on load and its
-                          "inbox" is sorted by main.py (see card_edits.py)
+                          "inbox" is sorted by main.py (see card_edits.py). An
+                          optional "arc": {"can_change": [...], "wont_change":
+                          [...]} limits how the character may change; only the
+                          change ledger reads it (character_state.py). An
+                          optional "routine" (plain text: where they usually
+                          are, and when) helps a time skip place them
+                          (time_skip.py); only that call reads it
       places.json         places, the rooms inside them and their doors
                           (optional; see load_places and LORE_PLACES.md)
       style.md            the target writing style, in plain words (optional)
@@ -57,11 +65,12 @@ DEFAULT_SETTINGS = {
     "walk_ons": {"roles": [], "hooks": []},
     "places": [],
     "intimacy": "fade",
+    "character_state": {"moods": True, "evolve": True, "initiative": True},
 }
 
 CHARACTER_TEXT_FIELDS = (
     "name", "pronouns", "description", "appearance", "personality", "speech_style",
-    "under_stress",
+    "under_stress", "routine",
 )
 CHARACTER_LIST_FIELDS = (
     "goals", "secrets", "knowledge", "values", "fears", "hard_lines", "persuaded_by",
@@ -79,18 +88,21 @@ RELATIONSHIP_PACES = ("slow", "normal", "fast")
 # "_" are comments and never warned about.
 CARD_KEYS = (
     *CHARACTER_TEXT_FIELDS, *CHARACTER_LIST_FIELDS, "temperament", "relationships",
-    "is_user", "changes", "inbox", "pinned", "age",
+    "is_user", "changes", "inbox", "pinned", "age", "arc",
 )
+ARC_KEYS = ("can_change", "wont_change")
+CHARACTER_STATE_KEYS = ("moods", "evolve", "initiative")
 CARD_RELATIONSHIP_KEYS = ("trust", "note", *RELATIONSHIP_BANDS, *RELATIONSHIP_LEVELS)
 STORY_KEYS = (
     "title", "premise", "narration", "narrator", "plot", "agency", "memory",
-    "relationships", "supporting_cast", "walk_ons", "intimacy",
+    "relationships", "supporting_cast", "walk_ons", "intimacy", "character_state",
 )
 STORY_SUBKEYS = {
     "narration": ("person", "tense"),
     "plot": ("outline", "fixed_facts"),
     "relationships": ("track", "pace"),
     "walk_ons": ("roles", "hooks"),
+    "character_state": CHARACTER_STATE_KEYS,
 }
 FACT_KEYS = ("text", "known_by", "keys")
 PLACE_KEYS = ("name", "aliases", "inside", "owner", "door", "kind", "summary", "details", "regulars", "story_use")
@@ -157,7 +169,37 @@ def story_settings(settings):
     merged["plot"]["fixed_facts"] = [fixed_fact(fact) for fact in merged["plot"]["fixed_facts"]]
     merged["relationships"] = {**DEFAULT_SETTINGS["relationships"], **(merged.get("relationships") or {})}
     merged["walk_ons"] = {**DEFAULT_SETTINGS["walk_ons"], **(merged.get("walk_ons") or {})}
+    merged["character_state"] = {**DEFAULT_SETTINGS["character_state"], **(merged.get("character_state") or {})}
     return merged
+
+
+def _character_state_settings(value, story_file):
+    """story.json "character_state": {"moods", "evolve", "initiative"}, each
+    true or false (default true)."""
+    if value is None:
+        return dict(DEFAULT_SETTINGS["character_state"])
+    if not isinstance(value, dict):
+        raise StoryPackError(f"{story_file}: 'character_state' must be an object.")
+    result = dict(DEFAULT_SETTINGS["character_state"])
+    for key in CHARACTER_STATE_KEYS:
+        if key in value:
+            if not isinstance(value[key], bool):
+                raise StoryPackError(f"{story_file}: character_state.{key} must be true or false.")
+            result[key] = value[key]
+    return result
+
+
+def _load_arc(value, path, warnings=None):
+    """A card's optional "arc": what the story may change about the character
+    and what it never will (character_state.py, card_edits.check_wont_change)."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise StoryPackError(f"{path}: 'arc' must be an object with can_change and wont_change.")
+    if warnings is not None:
+        warnings.extend(unknown_keys(value, ARC_KEYS, f"{path.name} arc"))
+    arc = {key: _string_list(value.get(key), f"{path}: 'arc.{key}'") for key in ARC_KEYS}
+    return arc if any(arc.values()) else {}
 
 
 def _intimacy_setting(value, story_file):
@@ -354,8 +396,11 @@ def load_places(folder, people=None, warnings=None):
     the label the scene manager stores. "door" is the default for the room's
     door ("open" or "closed"); a room without one has no door. "owner" makes
     "my room" (from them) and "Bonnie's room" mean it; `people` maps lowercase
-    names to the cast's names, to check it. The other fields (kind, summary,
-    details, regulars, story_use) are for Phase 4.5 and kept as written."""
+    names to the cast's names, to check it. Two rooms may share a name in
+    different buildings (every house has a kitchen): labels must be unique,
+    and an "inside" must name one place. "kind", "summary" and "details"
+    reach the prompts (setting.py); "regulars" and "story_use" are author
+    notes, kept as written and never sent."""
     path = Path(folder) / "places.json"
     if not path.exists():
         return []
@@ -399,29 +444,39 @@ def load_places(folder, people=None, warnings=None):
 
     by_name = {}
     for entry in entries:
-        key = entry["name"].casefold()
-        if key in by_name:
-            raise StoryPackError(f"{path}: two places are called '{entry['name']}'.")
-        by_name[key] = entry
+        by_name.setdefault(entry["name"].casefold(), []).append(entry)
     for entry in entries:
-        chain, current = [entry["name"]], entry
+        chain, current = [entry], entry
         while current["inside"]:
-            parent = by_name.get(current["inside"].casefold())
-            if parent is None:
+            parents = by_name.get(current["inside"].casefold(), [])
+            if not parents:
                 raise StoryPackError(f"{path}: {current['name']} is inside '{current['inside']}', "
                                      "which isn't in places.json.")
-            if parent["name"] in chain:
+            if len(parents) > 1:
+                raise StoryPackError(f"{path}: {current['name']} is inside '{current['inside']}', and more "
+                                     "than one place has that name. Give the building its own name.")
+            parent = parents[0]
+            if any(parent is link for link in chain):
                 raise StoryPackError(f"{path}: places inside each other in a loop: "
-                                     f"{' / '.join(chain + [parent['name']])}.")
-            chain.append(parent["name"])
+                                     f"{' / '.join([link['name'] for link in chain] + [parent['name']])}.")
+            chain.append(parent)
             current = parent
-        entry["label"] = " / ".join(reversed(chain))
+        entry["label"] = " / ".join(link["name"] for link in reversed(chain))
+    labels = {}
+    for entry in entries:
+        key = entry["label"].casefold()
+        if key in labels:
+            raise StoryPackError(f"{path}: two places are called '{entry['label']}'.")
+        labels[key] = entry
+    # An alias may repeat in different buildings ("the kitchen"): the scene
+    # decides which one is meant (places.Places.canonical, `near`).
     seen = {}
     for entry in entries:
+        building = entry["label"].split(" / ")[0] if entry["inside"] else None
         for alias in entry["aliases"]:
-            other = seen.setdefault(alias.casefold(), entry["name"])
-            if other != entry["name"]:
-                warnings.append(f"{path.name}: alias '{alias}' is used by both {other} and {entry['name']}.")
+            other = seen.setdefault((alias.casefold(), building), entry["label"])
+            if other != entry["label"]:
+                warnings.append(f"{path.name}: alias '{alias}' is used by both {other} and {entry['label']}.")
     return entries
 
 
@@ -469,6 +524,7 @@ def _load_character(path, warnings=None):
     profile["relationships"] = _load_relationships(data.get("relationships"), path)
     profile["is_user"] = bool(data.get("is_user", False))
     profile["pinned"] = pinned
+    profile["arc"] = _load_arc(data.get("arc"), path, warnings)
     # Whole years, or None. Intimate scenes need every person in them to be
     # on record as 18 or over (intimacy.py); a missing age never counts.
     age = data.get("age")
@@ -593,6 +649,7 @@ def load_pack(folder):
         "supporting_cast": _load_supporting_cast(story.get("supporting_cast"), story_file),
         "walk_ons": _load_walk_ons(story.get("walk_ons"), story_file),
         "intimacy": _intimacy_setting(story.get("intimacy"), story_file),
+        "character_state": _character_state_settings(story.get("character_state"), story_file),
     }
 
     style_file = folder / "style.md"

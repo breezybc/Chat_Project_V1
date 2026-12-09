@@ -21,6 +21,41 @@ CHARACTER_THINKING = False   # startup default; toggle at runtime with /think
 THINKING_TOKEN_ALLOWANCE = 6000
 
 
+def installed_models():
+    """The model names Ollama has installed (":latest" dropped)."""
+    names = []
+    for entry in ollama.list().models:
+        name = entry.model or ""
+        names.append(name[:-len(":latest")] if name.endswith(":latest") else name)
+    return names
+
+
+def resolve_model(name):
+    """The installed model `name` means (exact, or with ":latest"), or None."""
+    installed = installed_models()
+    wanted = name[:-len(":latest")] if name.endswith(":latest") else name
+    return next((model for model in installed if model.casefold() == wanted.casefold()), None)
+
+
+def preload(model):
+    """Load `model` now, at the context size every call uses (a different
+    num_ctx makes Ollama reload it), so the next turn doesn't pay for the
+    load. Ollama unloads the previous model when the GPU needs the room."""
+    ollama.chat(model=model, messages=[], options={"num_ctx": NUM_CTX})
+
+
+def set_model(model):
+    """/model: every call from now on uses `model` (this run only)."""
+    global MODEL
+    MODEL = model
+
+
+def set_intimate_model(model):
+    """/model intimate: explicit turns use `model`; None sends them to MODEL."""
+    global INTIMATE_MODEL
+    INTIMATE_MODEL = model
+
+
 def _chat(system_prompt, conversation_prompt, *, think, json_mode, temperature, num_predict, label, model=None):
     response = ollama.chat(
         model=model or MODEL,
@@ -113,6 +148,21 @@ def generate_memory_response(system_prompt: str, conversation_prompt: str) -> st
     """Write down what a scene leaves behind, or merge old memories (memory.py)."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
                  temperature=0.1, num_predict=900, label="memory")
+
+
+def generate_state_response(system_prompt: str, conversation_prompt: str) -> str:
+    """The scene review at a scene's end: each character's aim, any start
+    of a lasting change and (memory on) the feelings the scene leaves, with
+    the words that show them (character_state.py). Python checks the quotes."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.1, num_predict=800, label="state")
+
+
+def generate_time_skip_response(system_prompt: str, conversation_prompt: str) -> str:
+    """Where the people Python can't place are after a time skip, and who is
+    up to something (time_skip.py). Python checks every answer."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.2, num_predict=600, label="time_skip")
 
 
 def generate_scene_update(system_prompt: str, conversation_prompt: str) -> str:

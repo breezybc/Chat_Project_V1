@@ -70,10 +70,13 @@ _TIME_SKIP = re.compile(
 # a header. A weekday at the start of a header moves the clock on.
 _WEEKDAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)"
 _DAYPART = r"(?:morning|afternoon|evening|night|midnight|noon|dawn|dusk|lunch(?:time)?|half-?time)"
+# How many hours or days pass ("two days later", "10 days later"): the same
+# counts text_utils.time_skip_days reads.
+COUNT_WORDS = r"(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|a\s+couple\s+of|a\s+few|several|some|\d{1,3})"
 _HEADER_TIME = re.compile(
     rf"^(?:(?:the|on|by|at|that|this|next|following|same|early|late|mid|later)\s+)*"
     rf"(?:{_WEEKDAY}(?:\s+{_DAYPART})?|{_DAYPART}|day|week|weekend|later|tomorrow|"
-    rf"(?:(?:an?|one|two|three|four|a\s+few|several)\s+)?(?:minutes?|hours?|days?|weeks?)\s+later|"
+    rf"(?:{COUNT_WORDS}\s+)?(?:minutes?|hours?|days?|weeks?|months?)\s+later|"
     rf"(?:after|before)\s+(?:the\s+)?(?:practice|training|class|school|work|game|match|dinner|lunch|breakfast|shoot)|"
     rf"(?:first|second)\s+half)$",
     re.IGNORECASE,
@@ -228,6 +231,12 @@ _STOP_LISTENING = re.compile(
     r"(?:step|pull|back|move|creep|tiptoe|draw|straighten)\w*\s+(?:away|back)\s+from\s+the\s+(?:door|wall))",
     re.IGNORECASE,
 )
+# A hallway, where someone listening at a door stands when the places file
+# has one ("Apartment / Hallway").
+_HALL = re.compile(r"\b(?:hall|hallway|corridor|landing|passage)\b", re.IGNORECASE)
+# How many messages the people involved are reminded that someone was caught
+# listening at a door (scene state "caught_listening").
+CAUGHT_FOR = 6
 # A bare room word: "bedroom 2", "the kitchen", "Bonnie's room".
 _ROOM_WORD = re.compile(
     r"^(?:the\s+)?(?:kitchen|bedroom|bathroom|living\s+room|dining\s+room|hallway|hall|study|balcony|"
@@ -605,6 +614,8 @@ List only the scene events this message narrates.
         if info[field] == value:
             return
         info[field] = value
+        if field == "location":
+            info.pop("inferred", None)      # a message placed them (time_skip.py guessed before)
         for change in applied:
             if change["character"] == name:
                 change[field] = value
@@ -652,13 +663,24 @@ List only the scene events this message narrates.
             own = self.state["characters"].get(speaker, {}).get("location")
             return own or self.active_location()
 
+        # A header naming a building of the places file decides which
+        # kitchen the user's own "in the kitchen" means: "*Saturday at my
+        # apartment. Maddie and I are in the kitchen.*" (every house has one).
+        header_here = self._header_building(segments) if speaker == user and fixed_here is None else None
+
+        def own_here():
+            now = scene_here()
+            if header_here and not (now and perception.same_building(now, header_here)):
+                return header_here
+            return now
+
         # The speaker's own events first, then (for the user) the scene
         # header, so "here" in everyone else's events is where the speaker
         # is now: "*Next morning, the film room. The two of them are already
         # stretching when I get there.*"
         for name, event in resolved:
             if name == speaker:
-                self._apply(name, event, scene_here(), narration, applied)
+                self._apply(name, event, own_here(), narration, applied)
         if speaker == user:
             places = [event["place"] for name, event in resolved
                       if name != speaker and event["kind"] in ("arrive", "leave") and event["place"]]
@@ -675,7 +697,7 @@ List only the scene events this message narrates.
         if not moved_self and join:
             self._join(speaker, scene_here(), applied)
         if self.strict:
-            self._follow_doors(speaker, narration, before, resolved, frozen)
+            self._follow_doors(speaker, narration, before, resolved, frozen, applied)
         return applied
 
     @staticmethod
@@ -885,18 +907,25 @@ List only the scene events this message narrates.
 
     # ----- doors and eavesdropping (perception.py) ---------------------------
 
-    def _follow_doors(self, speaker, narration, before, resolved, frozen):
+    def _follow_doors(self, speaker, narration, before, resolved, frozen, applied):
         """Doors opened or closed, and eavesdropping, from the narration's own
         words. A door's state goes in "rooms"; someone listening at a door
         gets "listening" (that room), which ends when they move, stop, or
-        are in that room. None of it goes in `applied` (those are moves):
-        the notes are in self.room_changes, for /debug."""
+        are in that room. A listener stands outside the room (Eric, Dec 8),
+        and someone inside opening the door catches them ("caught_listening").
+        Door notes are in self.room_changes, for /debug; the only moves here
+        (a listener kept outside, a caught one in the doorway) go in `applied`."""
         people = self.state["characters"]
         for name, info in people.items():
+            moved = (before["characters"].get(name) or {}).get("location") != info.get("location")
+            caught = info.get("caught_listening")
+            if caught:
+                caught["left"] = int(caught.get("left") or 1) - 1
+                if caught["left"] <= 0 or moved:
+                    info.pop("caught_listening", None)
             spot = info.get("listening")
             if not spot:
                 continue
-            moved = (before["characters"].get(name) or {}).get("location") != info.get("location")
             if moved or (info.get("location") and perception.same_room(info["location"], spot)):
                 info.pop("listening", None)
                 self.room_changes.append(f"{name} stops listening at {perception.room_name(spot)}")
@@ -905,8 +934,8 @@ List only the scene events this message narrates.
         leavers = {name for name, event in resolved if event["kind"] == "leave"}
         for sentence in (part.strip() for part in _SENTENCE.split(narration)):
             if sentence:
-                self._doors_in(sentence, speaker, before, leavers)
-                self._listening_in(sentence, speaker, frozen)
+                self._doors_in(sentence, speaker, before, leavers, applied)
+                self._listening_in(sentence, speaker, frozen, before, applied)
 
     @staticmethod
     def _negated(sentence, start):
@@ -967,7 +996,7 @@ List only the scene events this message narrates.
                                  re.IGNORECASE) for label in self._labels(name)):
                 continue
             owned = [label for label in rooms
-                     if ((self.places.entry(label) if self.places else None) or {}).get("owner", "").casefold()
+                     if (((self.places.entry(label) if self.places else None) or {}).get("owner") or "").casefold()
                      in {name.casefold(), name.split()[0].casefold()}]
             location = self.state["characters"][name]["location"]
             if not owned and location and any(perception.same_room(location, label) for label in rooms):
@@ -1022,7 +1051,7 @@ List only the scene events this message narrates.
                        for label in self._labels(name)):
                 continue
             owned = [label for label in rooms
-                     if ((self.places.entry(label) if self.places else None) or {}).get("owner", "").casefold()
+                     if (((self.places.entry(label) if self.places else None) or {}).get("owner") or "").casefold()
                      in {name.casefold(), name.split()[0].casefold()}]
             location = self.state["characters"][name]["location"]
             if not owned and location:
@@ -1041,11 +1070,12 @@ List only the scene events this message narrates.
             return self.places.checked(room) == room and self.places.door_default(room) is not None
         return True
 
-    def _doors_in(self, sentence, speaker, before, leavers):
+    def _doors_in(self, sentence, speaker, before, leavers, applied):
         """Door changes in one sentence of narration. The door is the one the
         sentence names ("Bedroom 1's door"), or else the actor's: the room
         they left when they leave ("eases the door shut behind her"),
-        otherwise the room they're in."""
+        otherwise the room they're in. Someone inside opening a door catches
+        whoever is listening at it (_caught)."""
         found = []
         for state, pattern in (("closed", _DOOR_SHUT), ("open", _DOOR_OPEN)):
             for match in pattern.finditer(sentence):
@@ -1059,9 +1089,16 @@ List only the scene events this message narrates.
             near = now or was or self.active_location()
             room = self._door_named(sentence, near) if near else None
             if room is None:
-                room = was if (actor in leavers and was) else (now or was)
+                # The room they left: a "leave" event, or (whatever kind the
+                # model gave the move, e.g. "arrive" in the kitchen) a move
+                # this message with the door shut "behind" them.
+                moved = bool(was) and now != was
+                behind = moved and re.search(r"\bbehind\b", sentence, re.IGNORECASE)
+                room = was if (was and (actor in leavers or behind)) else (now or was)
             if self._has_door(room):
                 self._set_door(room, state)
+                if state == "open" and actor and was and perception.same_room(was, room):
+                    self._caught(room, actor, applied)
 
     def _set_door(self, room, state):
         rooms = self.state.setdefault("rooms", {})
@@ -1071,10 +1108,33 @@ List only the scene events this message narrates.
         rooms.setdefault(key, {})["door"] = state
         self.room_changes.append(f"{perception.room_name(room)} door {state}")
 
-    def _listening_in(self, sentence, speaker, frozen):
+    def _caught(self, room, opener, applied):
+        """Someone inside `room` (`opener`) opened its door: whoever was
+        listening at it is caught (Eric, Dec 8). They stop listening, and
+        everyone involved is told for a few messages (describe_for). If the
+        opener stays in the room, the listener is face to face with them in
+        the doorway, so they count as in the room from now on; if the opener
+        came out past them, they stay where they were."""
+        people = self.state["characters"]
+        for name, info in people.items():
+            if name == opener or not info.get("listening") or not perception.same_room(info["listening"], room):
+                continue
+            info.pop("listening", None)
+            where = people[opener]["location"]
+            if where and perception.same_room(where, room):
+                self._set(name, "location", where, applied)
+            info["caught_listening"] = {"room": room, "by": opener, "left": CAUGHT_FOR}
+            self.room_changes.append(f"{opener} opens the door of {perception.room_name(room)} "
+                                     f"and catches {name} listening")
+
+    def _listening_in(self, sentence, speaker, frozen, before, applied):
         """Someone starting or stopping to listen at a door in one sentence.
         The room is the one the sentence names, or the room of the people it
-        names, or the only other room of the building with anyone in it."""
+        names, or the only other room of the building with anyone in it.
+        The listener is outside that room (Eric, Dec 8), whatever the scene
+        call made of the words: "presses his ear to Bonnie's door" can come
+        back as going in, as a place called "Bonnie's door", or as leaving
+        (_listening_spot)."""
         people = self.state["characters"]
         user = self.user_character_name
         for match in _STOP_LISTENING.finditer(sentence):
@@ -1087,12 +1147,18 @@ List only the scene events this message narrates.
             actor = self._actor(sentence, match.start(), speaker)
             if not actor or actor in frozen or (actor == user and speaker != user):
                 continue
-            place = people[actor]["location"]
+            now = people[actor]["location"]
+            was = (before["characters"].get(actor) or {}).get("location")
+            # Where they were is the best guide to the building: where the
+            # scene call put them may be the room itself, "Bonnie's door", or nowhere.
+            place = next((spot for spot in (was, now) if spot and self._rooms_near(spot)), None) or was or now
             if not place:
                 continue
+            own = was or now
             others = lambda label: (perception.same_building(label, place)
-                                    and not perception.same_room(label, place))
-            named = [self._door_named(sentence, place), self._room_in(sentence[match.start():], place)]
+                                    and not perception.same_room(label, own))
+            named = [self._door_named(sentence, place), self._room_in(sentence[match.start():], place),
+                     self._room_in(sentence, place)]     # "creeps up to Bedroom 1 and listens at the door"
             target = next((room for room in named if room and others(room)), None)
             if target is None:
                 rooms = []
@@ -1109,21 +1175,54 @@ List only the scene events this message narrates.
                 if len({tuple(self._location_parts(room)) for room in rooms}) == 1:
                     target = rooms[0]
             if target and others(target):
+                spot = self._listening_spot(target, now, was, sentence)
+                if spot != now:
+                    self._set(actor, "location", spot, applied)
                 if people[actor].get("listening") != target:
                     people[actor]["listening"] = target
                     self.room_changes.append(f"{actor} listening at {perception.room_name(target)}")
 
+    def _listening_spot(self, target, now, was, sentence):
+        """Where someone listening at `target`'s door stands: outside it, in
+        its building. Another room of the building the narration just took
+        them to (a hallway on file) stands; listening through a wall (no door
+        named) is from where they are; at the door, it's the building's
+        hallway on file, or the building with the room unknown ("Apartment")."""
+        def outside(spot):
+            return bool(spot) and len(self._location_parts(spot)) > 1 \
+                and perception.same_building(spot, target) and not perception.same_room(spot, target)
+
+        if now != was and outside(now):
+            return now
+        if not re.search(r"\bdoor\b", sentence, re.IGNORECASE):
+            for spot in (now, was):
+                if outside(spot):
+                    return spot
+        hall = next((room for room in self._rooms_near(target)
+                     if _HALL.search(perception.room_name(room)) and outside(room)), None)
+        return hall or target.split("/")[0].strip()
+
     def rooms_summary(self):
         """Door states and who is listening at a door, for /scene. "" before
-        rooms (scene state version 2) or when there is nothing to say."""
+        rooms (scene state version 2) or when there is nothing to say. Only
+        the buildings someone is in: a story's places file can list a dozen
+        bathrooms."""
         if not self.strict:
             return ""
         lines = []
-        rooms = sorted(dict.fromkeys([*self.state.get("rooms", {}), *self.places.labels()]))
-        doors = [f"{perception.room_name(room)} {perception.door(room, self.state, self.places)}"
-                 for room in rooms if perception.door(room, self.state, self.places)]
-        if doors:
-            lines.append("Doors: " + ", ".join(doors))
+        occupied = {self._location_parts(info["location"])[0].casefold()
+                    for info in self.state["characters"].values()
+                    if info.get("location") and self._location_parts(info["location"])}
+        doors = {}
+        for room in dict.fromkeys([*self.places.labels(), *sorted(self.state.get("rooms", {}))]):
+            parts = self._location_parts(room)
+            state = perception.door(room, self.state, self.places)
+            if state and parts and parts[0].casefold() in occupied:
+                building = room.split("/")[0].strip()
+                doors.setdefault(building.casefold(), (building, []))[1].append(
+                    f"{perception.room_name(room)} {state}")
+        for building, listed in doors.values():
+            lines.append(f"Doors ({building}): " + ", ".join(listed))
         for name, info in self.state["characters"].items():
             if info.get("listening"):
                 lines.append(f"{name} is listening at the door of {info['listening']}")
@@ -1170,7 +1269,28 @@ List only the scene events this message narrates.
             else:
                 status = f"not with {you}; can answer only if called by name"
             lines.append(f"- {label}: {status}")
+        lines += self._caught_lines(viewer, place, together, you)
         return "\n".join(lines)
+
+    def _caught_lines(self, viewer, place, together, you):
+        """Who was just caught listening at a door, for the people involved:
+        the listener, whoever opened the door, and anyone in that room."""
+        people = self.state["characters"]
+        lines = []
+        for name in self.all_character_names:
+            caught = (people.get(name) or {}).get("caught_listening")
+            if not caught:
+                continue
+            room, by = caught.get("room"), caught.get("by")
+            involved = viewer in (name, by) or together \
+                or bool(place and room and perception.same_room(place, room))
+            if not involved:
+                continue
+            who = you if viewer == name and you else name
+            opener = you if viewer == by and you else by
+            lines.append(f"Just now: {opener} opened the door of {perception.room_name(room)} "
+                         f"and caught {who} listening outside it.")
+        return lines
 
     @staticmethod
     def _parse_header(header):
@@ -1205,6 +1325,32 @@ List only the scene events this message narrates.
                 place = label if any(c.isupper() for c in label) else label.title()
         return place, skip
 
+    def _scene_header(self, segments):
+        """(header sentence, (place, time skip)) when a message opens with a
+        scene header, else None."""
+        first = segments[0] if segments else {}
+        if first.get("type") != "narration":
+            return None
+        header = re.split(r"(?<=[.!?])\s", first["text"].strip(), maxsplit=1)[0]
+        names = [name.casefold() for name in self.all_character_names]
+        if any(re.search(rf"\b{re.escape(name)}\b", header.casefold()) for name in names):
+            return None  # "Jordan steps outside…" is an action, not a header
+        if re.search(r"\b(?:i|we|he|she|they)\b", header, re.IGNORECASE):
+            return None  # "She storms out to the parking lot." is an action too
+        parsed = self._parse_header(header)
+        if parsed is None:
+            return None  # "The two of them head to the locker room." is a beat
+        return header, parsed
+
+    def _header_building(self, segments):
+        """The building of the places file a scene header names ("*Saturday
+        at my apartment.*" from Eric: "Eric's Apartment"), or None."""
+        found = self._scene_header(segments) if self.places else None
+        if not found or not found[1][0]:
+            return None
+        listed = self.places.canonical(found[1][0], speaker=self.user_character_name)
+        return listed.split("/")[0].strip() if listed else None
+
     def _follow_scene_header(self, segments, applied, frozen, places=()):
         """The user narrates their own scene. A message that opens with a
         scene header ("*That evening at The Rat, the campus bar.*", "*Next
@@ -1215,21 +1361,14 @@ List only the scene events this message narrates.
         Who comes along: the characters the message names (not "without
         Taylor"), or, when it names nobody, with "both of them", "they" or
         "everyone", the people who were with the user. Nobody else follows the user to a new place.
-        After a time skip ("next morning", "that evening", a weekday),
-        anyone the message doesn't place has no known location, so they're
-        not in the new scene until they arrive or are called."""
-        first = segments[0] if segments else {}
-        if first.get("type") != "narration":
+        After a time skip ("next morning", "that evening", a weekday) the
+        others keep their places here; time_skip.py then places them
+        plausibly (ROADMAP task 15, which replaced the Dec 7 rule that
+        unplaced them)."""
+        found = self._scene_header(segments)
+        if found is None:
             return []
-        header = re.split(r"(?<=[.!?])\s", first["text"].strip(), maxsplit=1)[0]
-        names = [name.casefold() for name in self.all_character_names]
-        if any(re.search(rf"\b{re.escape(name)}\b", header.casefold()) for name in names):
-            return []  # "Jordan steps outside…" is an action, not a header
-        if re.search(r"\b(?:i|we|he|she|they)\b", header, re.IGNORECASE):
-            return []  # "She storms out to the parking lot." is an action too
-        parsed = self._parse_header(header)
-        if parsed is None:
-            return []  # "The two of them head to the locker room." is a beat
+        header, parsed = found
         candidates = [c["location"] for c in applied if c.get("location")] + list(places)
         place = next((label for label in candidates if self._named_in(label, header)), None)
         if place is None:
@@ -1242,10 +1381,17 @@ List only the scene events this message narrates.
         user = self.user_character_name
         moved = {c["character"] for c in applied if c.get("location")}
         was_at = self.state["characters"][user]["location"]
-        if user not in moved:
+        # A place of the story's places file by its label ("*Saturday at my
+        # apartment.*" from Eric is "Eric's Apartment", "the Pike house" is
+        # "Pike House"), else the recorded label it means.
+        listed = self.places.canonical(place, speaker=user, near=was_at) if self.places else None
+        if listed:
+            place = self.places.checked(listed)
+        elif user not in moved:
             place = self.resolve_location(place, near=was_at)
         if user not in moved and not self._scene_same(self.state["characters"][user]["location"] or "", place):
             self.state["characters"][user]["location"] = place
+            self.state["characters"][user].pop("inferred", None)
             changes.append({"character": user, "location": place})
 
         narration = " ".join(s["text"] for s in segments if s.get("type") == "narration")
@@ -1267,16 +1413,27 @@ List only the scene events this message narrates.
             if info["location"] is not None and self._scene_same(info["location"], place):
                 continue
             info["location"] = place
+            info.pop("inferred", None)
             changes.append({"character": name, "location": place})
-
-        if _TIME_SKIP.search(header) or parsed[1]:
-            for name in self.character_names:
-                location = self.state["characters"][name]["location"]
-                if name in moved or name in frozen or location is None or self._same_place(location, place):
-                    continue
-                self.state["characters"][name]["location"] = None
-                changes.append({"character": name, "location": None})
         return changes
+
+    def place(self, name, location, inferred=False):
+        """Put `name` at `location` (None: not established). `inferred`
+        marks a place time_skip.py guessed rather than one a message showed:
+        "probably" in describe(), until a message places them."""
+        info = self.state["characters"][name]
+        info["location"] = location
+        if inferred and location:
+            info["inferred"] = True
+        else:
+            info.pop("inferred", None)
+
+    def set_participation(self, name, value):
+        if value in PARTICIPATION_STATES:
+            self.state["characters"][name]["participation"] = value
+
+    def inferred(self, name):
+        return bool(self.state["characters"][name].get("inferred"))
 
     def _said_absent(self, name, narration):
         """Whether the narration names someone only to say they're not here:
@@ -1414,6 +1571,8 @@ List only the scene events this message narrates.
             else:
                 where = location or "location not established"
                 status = f"not with {user}; can answer only if called by name"
+            if location and info.get("inferred"):
+                where = f"probably {location}"      # guessed at a time skip (time_skip.py)
             if info["participation"] == "unavailable":
                 status = "unavailable"
             elif info["participation"] == "silent":

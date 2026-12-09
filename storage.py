@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "stories.db"
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 9
 
 # Millisecond timestamps, so "most recently used thread" is unambiguous.
 NOW = "(strftime('%Y-%m-%d %H:%M:%f', 'now'))"
@@ -68,23 +68,76 @@ CREATE TABLE messages (
     agency_state TEXT,                               -- JSON snapshot of open decisions after this message
     relationship_state TEXT,                         -- JSON snapshot of relationship changes after this message
     memory_state TEXT,                               -- JSON: messages covered by memories, story day
-    perception   TEXT                                -- JSON: who perceived it and how (perception.py)
+    perception   TEXT,                               -- JSON: who perceived it and how (perception.py)
+    character_state TEXT                             -- JSON snapshot of moods, aims and the change ledger (character_state.py)
 );
 CREATE INDEX messages_by_thread ON messages(thread_id, id);
 """.replace("{NOW}", NOW)
 
 # Memories (memory.py). Every row hangs off the newest message it came from,
-# so deleting that message (undo, retry) deletes the memory too. A summary
-# or a resolved promise marks the rows it replaces; deleting it clears the
-# mark (SET NULL), so they come back. Knowing something hangs off the message
-# where the character learned it, so undoing a telling takes it back.
-MEMORY_SCHEMA = """
+# so deleting that message (undo, retry) deletes the memory too. A summary,
+# a resolved promise, a fact that supersedes an older one, a repeat and a
+# settled feeling mark the rows they replace; deleting the new row clears the
+# mark (SET NULL), so the old ones come back. Knowing something hangs off the
+# message where the character learned it, so undoing a telling takes it back.
+#
+# Three layers (schema 9, Eric, Dec 8):
+#   episodic   what happened: events, conversations (things said), promises,
+#              secrets and chapter summaries; "times" counts a repeat
+#   semantic   what people know: facts, with "subject" (who or what it is
+#              about) and "attribute" (what about them: "position")
+#   emotional  what it meant to one person: a feeling or a changed view,
+#              known only by its owner, about "subject", with the feeling in
+#              "attribute", its strength in "importance", "open" or
+#              "resolved", and "source_id": the episodic memory behind it
+MEMORY_TABLE = """
+CREATE TABLE {table} (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id        INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
+    kind             TEXT NOT NULL CHECK (kind IN ('event', 'conversation', 'fact', 'promise', 'secret',
+                                                  'summary', 'feeling', 'arc_change')),
+    layer            TEXT NOT NULL DEFAULT 'episodic' CHECK (layer IN ('episodic', 'semantic', 'emotional')),
+    text             TEXT NOT NULL,
+    participants     TEXT NOT NULL DEFAULT '[]',      -- JSON list of names
+    subject          TEXT,
+    attribute        TEXT,
+    location         TEXT,
+    story_day        INTEGER NOT NULL DEFAULT 0,
+    importance       INTEGER NOT NULL DEFAULT 2 CHECK (importance BETWEEN 1 AND 5),
+    status           TEXT CHECK (status IN ('open', 'kept', 'broken', 'resolved')),
+    times            INTEGER NOT NULL DEFAULT 1,
+    source_id        INTEGER REFERENCES memories(id) ON DELETE SET NULL,
+    first_message_id INTEGER,
+    last_message_id  INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    replaced_by      INTEGER REFERENCES memories(id) ON DELETE SET NULL
+);
+"""
+MEMORY_INDEXES = """
+CREATE INDEX memories_by_thread ON memories(thread_id, id);
+CREATE INDEX memories_by_message ON memories(last_message_id);
+CREATE INDEX memories_by_replacement ON memories(replaced_by);
+CREATE INDEX memories_by_source ON memories(source_id);
+"""
+KNOWERS_SCHEMA = """
+CREATE TABLE memory_knowers (
+    memory_id      INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+    character      TEXT NOT NULL,
+    via_message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    PRIMARY KEY (memory_id, character)
+);
+CREATE INDEX knowers_by_message ON memory_knowers(via_message_id);
+"""
+MEMORY_SCHEMA = MEMORY_TABLE.format(table="memories") + MEMORY_INDEXES + KNOWERS_SCHEMA
+
+# The memories table as schema 4 created it (one layer), for upgrading old
+# databases step by step.
+MEMORY_SCHEMA_V4 = """
 CREATE TABLE memories (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     thread_id        INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
     kind             TEXT NOT NULL CHECK (kind IN ('event', 'fact', 'promise', 'secret', 'summary', 'arc_change')),
     text             TEXT NOT NULL,
-    participants     TEXT NOT NULL DEFAULT '[]',      -- JSON list of names
+    participants     TEXT NOT NULL DEFAULT '[]',
     location         TEXT,
     story_day        INTEGER NOT NULL DEFAULT 0,
     importance       INTEGER NOT NULL DEFAULT 2 CHECK (importance BETWEEN 1 AND 5),
@@ -96,15 +149,21 @@ CREATE TABLE memories (
 CREATE INDEX memories_by_thread ON memories(thread_id, id);
 CREATE INDEX memories_by_message ON memories(last_message_id);
 CREATE INDEX memories_by_replacement ON memories(replaced_by);
+""" + KNOWERS_SCHEMA
 
-CREATE TABLE memory_knowers (
-    memory_id      INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
-    character      TEXT NOT NULL,
-    via_message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
-    PRIMARY KEY (memory_id, character)
-);
-CREATE INDEX knowers_by_message ON memory_knowers(via_message_id);
-"""
+# Schema 8 to 9: SQLite can't change a CHECK, so the memories table is
+# rebuilt (with foreign keys off, see Store._migrate) and every row keeps
+# its id, so the knowers still point at it. Facts become the semantic layer.
+MEMORY_LAYERS_MIGRATION = MEMORY_TABLE.format(table="memories_v9") + """
+INSERT INTO memories_v9 (id, thread_id, kind, layer, text, participants, location, story_day,
+                         importance, status, first_message_id, last_message_id, replaced_by)
+    SELECT id, thread_id, kind, CASE kind WHEN 'fact' THEN 'semantic' ELSE 'episodic' END,
+           text, participants, location, story_day, importance, status, first_message_id,
+           last_message_id, replaced_by
+    FROM memories;
+DROP TABLE memories;
+ALTER TABLE memories_v9 RENAME TO memories;
+""" + MEMORY_INDEXES
 
 SCHEMA += MEMORY_SCHEMA
 
@@ -133,9 +192,11 @@ MIGRATIONS = {
     1: "ALTER TABLE messages ADD COLUMN focus_location TEXT;",
     2: "ALTER TABLE messages ADD COLUMN agency_state TEXT;",
     3: "ALTER TABLE messages ADD COLUMN relationship_state TEXT;",
-    4: "ALTER TABLE messages ADD COLUMN memory_state TEXT;" + MEMORY_SCHEMA,
+    4: "ALTER TABLE messages ADD COLUMN memory_state TEXT;" + MEMORY_SCHEMA_V4,
     5: ARC_SCHEMA,
     6: "ALTER TABLE messages ADD COLUMN perception TEXT;",
+    7: "ALTER TABLE messages ADD COLUMN character_state TEXT;",
+    8: MEMORY_LAYERS_MIGRATION,
 }
 
 
@@ -174,14 +235,22 @@ class Store:
                 f"Database schema version {version} is not supported "
                 f"(expected {SCHEMA_VERSION}). Is the app older than the database?"
             )
-        with self.transaction():
-            if version == 0:
-                self.conn.executescript(SCHEMA)
-            else:
-                while version < SCHEMA_VERSION:
-                    self.conn.executescript(MIGRATIONS[version])
-                    version += 1
-            self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        # Rebuilding a table (schema 9) drops the old one, which with foreign
+        # keys on would delete every row that points at it. Foreign keys can
+        # only be switched outside a transaction. Rows keep their ids, so
+        # every reference still holds afterwards.
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            with self.transaction():
+                if version == 0:
+                    self.conn.executescript(SCHEMA)
+                else:
+                    while version < SCHEMA_VERSION:
+                        self.conn.executescript(MIGRATIONS[version])
+                        version += 1
+                self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        finally:
+            self.conn.execute("PRAGMA foreign_keys = ON")
 
     @contextmanager
     def transaction(self):
@@ -378,10 +447,10 @@ class Store:
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, created_at,
                                       focus_location, agency_state, relationship_state,
-                                      memory_state, perception)
+                                      memory_state, perception, character_state)
                 SELECT ?, turn, batch, speaker, message_type,
                        segments, tier, scene_state, created_at, focus_location,
-                       agency_state, relationship_state, memory_state, perception
+                       agency_state, relationship_state, memory_state, perception, character_state
                 FROM messages
                 WHERE thread_id = ? AND turn <= ?
                 ORDER BY id
@@ -390,6 +459,7 @@ class Store:
             )
             self._copy_memories(thread_id, new_id)
             self._copy_arcs(thread_id, new_id)
+            self._remap_character_state(thread_id, new_id)
         return new_id
 
     def _message_map(self, old_thread, new_thread):
@@ -398,6 +468,32 @@ class Store:
             return [row[0] for row in self.conn.execute(
                 "SELECT id FROM messages WHERE thread_id = ? ORDER BY id", (thread,))]
         return dict(zip(ids(old_thread), ids(new_thread)))
+
+    def _remap_character_state(self, old_thread, new_thread):
+        """Point the change ledger's evidence (character_state.py) at the copied
+        messages: their message ids, and scene labels made from them."""
+        message_map = self._message_map(old_thread, new_thread)
+
+        def scene(label):
+            if isinstance(label, str) and label[1:].isdigit() and int(label[1:]) in message_map:
+                return f"s{message_map[int(label[1:])]}"
+            return label
+
+        rows = self.conn.execute(
+            "SELECT id, character_state FROM messages WHERE thread_id = ? AND character_state IS NOT NULL",
+            (new_thread,),
+        ).fetchall()
+        for row in rows:
+            state = json.loads(row["character_state"])
+            for entry in state.get("ledger") or []:
+                for proof in entry.get("evidence") or []:
+                    if proof.get("message") in message_map:
+                        proof["message"] = message_map[proof["message"]]
+                    proof["scene"] = scene(proof.get("scene"))
+            if isinstance(state.get("scene"), dict):
+                state["scene"]["id"] = scene(state["scene"].get("id"))
+            self.conn.execute("UPDATE messages SET character_state = ? WHERE id = ?",
+                              (_dumps(state), row["id"]))
 
     def _copy_arcs(self, old_thread, new_thread):
         """Copy character development whose message was copied."""
@@ -450,21 +546,24 @@ class Store:
                 continue
             memory_map[row["id"]] = self.conn.execute(
                 """
-                INSERT INTO memories (thread_id, kind, text, participants, location, story_day,
-                                      importance, status, first_message_id, last_message_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO memories (thread_id, kind, layer, text, participants, subject, attribute,
+                                      location, story_day, importance, status, times,
+                                      first_message_id, last_message_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (new_thread, row["kind"], row["text"], row["participants"], row["location"],
-                 row["story_day"], row["importance"], row["status"],
-                 message_map.get(row["first_message_id"]), last),
+                (new_thread, row["kind"], row["layer"], row["text"], row["participants"], row["subject"],
+                 row["attribute"], row["location"], row["story_day"], row["importance"], row["status"],
+                 row["times"], message_map.get(row["first_message_id"]), last),
             ).lastrowid
             if row["replaced_by"] is not None:
-                replaced.append((row["id"], row["replaced_by"]))
-        for old_id, old_replacement in replaced:
-            if old_replacement in memory_map:
+                replaced.append((row["id"], "replaced_by", row["replaced_by"]))
+            if row["source_id"] is not None:
+                replaced.append((row["id"], "source_id", row["source_id"]))
+        for old_id, column, old_target in replaced:
+            if old_target in memory_map:
                 self.conn.execute(
-                    "UPDATE memories SET replaced_by = ? WHERE id = ?",
-                    (memory_map[old_replacement], memory_map[old_id]),
+                    f"UPDATE memories SET {column} = ? WHERE id = ?",
+                    (memory_map[old_target], memory_map[old_id]),
                 )
         for old_id, new_memory in memory_map.items():
             for knower in self.conn.execute(
@@ -499,6 +598,7 @@ class Store:
                 "relationship_state": _loads(row["relationship_state"], None),
                 "memory_state": _loads(row["memory_state"], None),
                 "perception": _loads(row["perception"], None),
+                "character_state": _loads(row["character_state"], None),
             }
             for row in rows
         ]
@@ -506,7 +606,7 @@ class Store:
     def add_message(self, thread_id, turn, batch, speaker, message_type,
                     segments, scene_state, tier=None, focus_location=None,
                     agency_state=None, relationship_state=None, memory_state=None,
-                    perception=None):
+                    perception=None, character_state=None):
         def optional(value):
             return None if value is None else _dumps(value)
 
@@ -515,13 +615,14 @@ class Store:
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
                                       segments, tier, scene_state, focus_location,
-                                      agency_state, relationship_state, memory_state, perception)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                      agency_state, relationship_state, memory_state, perception,
+                                      character_state)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (thread_id, turn, batch, speaker, message_type,
                  _dumps(segments), tier, _dumps(scene_state), focus_location,
                  optional(agency_state), optional(relationship_state), optional(memory_state),
-                 optional(perception)),
+                 optional(perception), optional(character_state)),
             ).lastrowid
             self.touch_thread(thread_id)
         return message_id
@@ -532,6 +633,25 @@ class Store:
         self.conn.execute(
             "UPDATE messages SET relationship_state = ? WHERE id = ?",
             (_dumps(relationship_state), message_id),
+        )
+
+    def update_character_state(self, message_id, character_state):
+        """Replace a message's character-state snapshot (character_state.py).
+        Used after a batch's moods, aims and ledger are updated, on the
+        batch's last message, and when /evolve settles proposals, on the
+        newest message."""
+        self.conn.execute(
+            "UPDATE messages SET character_state = ? WHERE id = ?",
+            (_dumps(character_state), message_id),
+        )
+
+    def update_scene_state(self, message_id, scene_state):
+        """Replace a message's scene snapshot. Used once, after a time skip
+        places people (time_skip.py), on the user message that skipped, so
+        undo and retry keep the placements with it."""
+        self.conn.execute(
+            "UPDATE messages SET scene_state = ? WHERE id = ?",
+            (_dumps(scene_state), message_id),
         )
 
     def update_perception(self, message_id, perception):
@@ -557,22 +677,37 @@ class Store:
 
     def add_memory(self, thread_id, kind, text, last_message_id, knowers=(), *,
                    participants=(), location=None, story_day=0, importance=2,
-                   status=None, first_message_id=None, via_message_id=None):
+                   status=None, first_message_id=None, via_message_id=None,
+                   layer=None, subject=None, attribute=None, times=1, source_id=None):
         """Add one memory and who knows it (learned at `via_message_id`,
-        default the memory's own last message). Returns the memory id."""
+        default the memory's own last message). `knowers` may also hold
+        (name, via message id) pairs, for a row that carries an older row's
+        knowers forward. The layer follows the kind unless given: facts are
+        semantic, feelings emotional, the rest episodic. Returns the memory id."""
+        layer = layer or {"fact": "semantic", "feeling": "emotional"}.get(kind, "episodic")
         with self.transaction():
             memory_id = self.conn.execute(
                 """
-                INSERT INTO memories (thread_id, kind, text, participants, location, story_day,
-                                      importance, status, first_message_id, last_message_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO memories (thread_id, kind, layer, text, participants, subject, attribute,
+                                      location, story_day, importance, status, times, source_id,
+                                      first_message_id, last_message_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (thread_id, kind, text, _dumps(list(participants)), location, story_day,
-                 importance, status, first_message_id, last_message_id),
+                (thread_id, kind, layer, text, _dumps(list(participants)), subject, attribute,
+                 location, story_day, importance, status, times, source_id,
+                 first_message_id, last_message_id),
             ).lastrowid
-            for name in knowers:
-                self.add_knower(memory_id, name, via_message_id or last_message_id)
+            for item in knowers:
+                name, via = item if isinstance(item, (tuple, list)) else (item, None)
+                self.add_knower(memory_id, name, via or via_message_id or last_message_id)
         return memory_id
+
+    def memory_knowers(self, memory_id):
+        """[(character, message id where they learned it)] for one memory."""
+        return [(row["character"], row["via_message_id"]) for row in self.conn.execute(
+            "SELECT character, via_message_id FROM memory_knowers WHERE memory_id = ? ORDER BY rowid",
+            (memory_id,),
+        )]
 
     def add_knower(self, memory_id, character, via_message_id):
         """`character` learns a memory at `via_message_id`. Knowing it

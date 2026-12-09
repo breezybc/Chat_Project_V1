@@ -26,8 +26,11 @@ from card_edits import (
     write_card,
 )
 from character_arcs import describe_changes
+from character_state import LEVEL_WORDS
 from conversation import Conversation
+import llm_client
 import perception
+import time_skip
 from length_profiles import LENGTH_MODES
 from storage import DEFAULT_DB_PATH, Store
 from story_pack import STORIES_DIR, load_all_packs
@@ -41,17 +44,23 @@ INVISIBLE_CHARACTERS = dict.fromkeys(map(ord, "﻿​‌‍⁠"))
 HELP = f"""
 Commands:
 /continue [place] - let the characters carry on; with a place, run an off-screen scene there
+/skip <when>[, <place>] - jump ahead in time, as if you narrated the scene header: night,
+                    evening, next morning, tomorrow night, 2 days, a week, Saturday...
+                    (/skip next morning, the film room). Everyone is placed plausibly.
 /retry            - regenerate the latest AI replies, keeping your message
 /undo             - permanently delete your last turn and every reply to it
 /scene            - show where everyone is and who is with you
 /decisions        - show open decisions and where each character stands
 /relationships [name] - how each AI character feels about everyone, and why
-/memories [name]  - what the story remembers and who knows it (or what one person knows)
+/memories [name]  - what the story remembers, by layer: what happened, what people know,
+                    and feelings (each person's own); with a name, what they know and feel
 /think [on|off]   - toggle thinking
 /length <mode>    - auto | low | medium | high  (aliases: /auto, /brief, /long)
 /narrator [on|off]- toggle narration beats (side characters still answer)
 /pov [on|off]     - show only what your character perceives (on), or every message;
                     /continue at another place always shows everything
+/model [name]     - show the models, or switch every call to an installed Ollama model
+                    (this run only); /model intimate <name|off> for explicit turns
 /stories          - list stories
 /story <id|title> - switch to a story (resumes its latest conversation)
 /threads          - list saved conversations
@@ -62,10 +71,17 @@ Commands:
                     list what changed, and sort any notes in the cards' "inbox"
 /add <name>: <note> - add something to a character, in the card (every playthrough)
                     or this playthrough only; you approve where it goes
-/evolve [name]    - suggest how characters have changed in this playthrough; you
-                    accept, edit or reject each change (it applies here only)
+/evolve [name]    - review the changes the engine suggests from how characters have
+                    been changing (or, with none waiting, from the recent story);
+                    you accept, edit or reject each one (it applies here only)
 /milestones [on|off] - offer /evolve at time skips and chapter ends
+/state [name]     - each character's mood, what they're set on, and how they're changing
+/changes <name>   - the change ledger: what was noticed, confirmed, suggested and accepted
+/meanwhile [on|off] - on /continue, when nobody with you has anything to say, let a
+                    character away from you act on their reasons in a short cut-away
 /card <name>      - show a character as they are in this playthrough, and what changed
+/bake <name>: <change> - change a character in this playthrough, from the next message
+                    on (earlier messages keep who they were; /undo takes it back)
 /bake <name> [playthrough] - fold a card's changes into its written fields; with
                     "playthrough", this playthrough's changes too (every
                     playthrough then starts from that version)
@@ -106,6 +122,7 @@ class Renderer:
     def __init__(self):
         self.debug = False
         self.milestone = None  # the latest milestone, until it's offered
+        self.muffled = set()   # muffled voices shown since the last message heard or seen
 
     def __call__(self, event):
         kind = event["type"]
@@ -113,9 +130,19 @@ class Renderer:
             self.milestone = event["reason"]
         elif kind == "message":
             if event.get("pov") and not self.debug:
-                if event.get("view"):
-                    print_segments(event["view"]["speaker"], event["view"]["segments"])
+                view = event.get("view")
+                muffled = (view or {}).get("muffled")
+                if muffled:
+                    # Voices through an open door: once per voice, not once a message.
+                    key = (muffled["place"], tuple(muffled["voices"]))
+                    if key not in self.muffled:
+                        self.muffled.add(key)
+                        print_segments(view["speaker"], view["segments"])
+                elif view:
+                    self.muffled = set()
+                    print_segments(view["speaker"], view["segments"])
             else:
+                self.muffled = set()
                 print_segments(event["speaker"], event["segments"])
             if self.debug:
                 print_perception(event["speaker"], event.get("perception"))
@@ -204,6 +231,20 @@ class Renderer:
                     by_pair.setdefault(key, []).append(f"{change['dimension']} {change['change']:+d}")
                 for key, parts in by_pair.items():
                     print(f"[  {key}: {', '.join(parts)}]")
+        elif kind == "state":
+            if self.debug:
+                print_state_event(event)
+        elif kind == "proposals":
+            counts = {}
+            for item in event["proposals"]:
+                counts[item["who"]] = counts.get(item["who"], 0) + 1
+            for name, count in counts.items():
+                print(f"\n[{name}: {plural(count, 'suggested change')} from how {name} has been changing "
+                      f"{'waits' if count == 1 else 'wait'} for /evolve {name}.]")
+        elif kind == "meanwhile":
+            print(f"\n[Meanwhile, at {event['location']}...]")
+            if self.debug:
+                print(f"[initiative: {event['speaker']} acts on: {event['aim']}]")
         elif kind == "memory":
             if self.debug:
                 for item in event["added"]:
@@ -213,8 +254,38 @@ class Renderer:
                     print(f"[promise {item['status']}: {item['text']}]")
                 for item in event["shared"]:
                     print(f"[{', '.join(item['with'])} learned: {item['text']}]")
+                for item in event.get("reinforced") or []:
+                    print(f"[remembered again ({item['times']} times so far): {item['text']}]")
+                for item in event.get("updated") or []:
+                    print(f"[fact updated: {item['old']} -> {item['new']}]")
                 if event["summary"]:
                     print(f"[chapter summary of {event['summary']['merged']} memories: {event['summary']['text']}]")
+        elif kind == "feelings":
+            if self.debug:
+                for item in event.get("felt") or []:
+                    again = f", {item['times']} times" if item.get("times", 1) > 1 else ""
+                    print(f"\n[feeling: {item['owner']} {item['feeling']} {item['about']} "
+                          f"(strength {item['strength']}{again}): {item['text']}]")
+                for item in event.get("settled") or []:
+                    print(f"[feeling settled: {item['owner']} {item['feeling']} {item['about']} - {item['how']}]")
+        elif kind == "time_skip":
+            if self.debug:
+                when = f"{plural(event['days'], 'day')} later" if event["days"] else "same day"
+                if event.get("part"):
+                    when += f", {event['part']}"
+                asked = f"; asked the model about {', '.join(event['asked'])}" if event.get("asked") else ""
+                print(f"\n[time skip: {when}{asked}]")
+                for name, item in event["placements"].items():
+                    where = item["location"] or "not placed"
+                    if item["location"] and item.get("inferred"):
+                        where = f"probably {where}"
+                    notes = [item["basis"]] + (["asleep"] if item.get("asleep") else
+                                               [item["doing"]] if item.get("doing") else []) \
+                        + ([f"up for: {item['acting_on']}"] if item.get("acting_on") else [])
+                    notes = f" ({'; '.join(notes)})" if item["location"] else ""
+                    print(f"[  {name}: {where}{notes}]")
+                for name, why in event.get("dropped") or []:
+                    print(f"[  answer refused{' for ' + name if name else ''}: {why}]")
         elif kind == "cleanup":
             if self.debug:
                 parts = []
@@ -228,6 +299,26 @@ class Renderer:
                     parts.append(f"rewrote \"you\" in {plural(event['second_person'], 'narration beat')} "
                                  "as your character")
                 print(f"\n[cleanup: {event['speaker']}: {', '.join(parts)}]")
+
+
+def print_state_event(event):
+    """/debug: what a batch changed in the characters' state (character_state.py)."""
+    for name, before, after in event.get("moods") or []:
+        was = f"; was {before['mood']}" if before and before["mood"] != after["mood"] else ""
+        print(f"\n[mood: {name} is {LEVEL_WORDS.get(after['level'], '')}{after['mood']}, "
+              f"because {after['cause']}{was}]")
+    for name in event.get("ended") or []:
+        print(f"[mood: {name} has settled]")
+    for name, aim in event.get("aims") or []:
+        print(f"[aim: {name} is set on: {aim}]")
+    for name in event.get("done") or []:
+        print(f"[aim: {name}'s aim is done or dropped]")
+    confirmed = {entry["id"] for entry in event.get("confirmed") or []}
+    for entry in event.get("noticed") or []:
+        what = "confirmed" if entry["id"] in confirmed else entry["status"]
+        print(f"[change {what}: {entry['who']}: {entry['text']}]")
+    for name, what, why in event.get("dropped") or []:
+        print(f"[scene review dropped, {name}: {what} ({why})]")
 
 
 def print_decision_event(event):
@@ -533,7 +624,10 @@ def find_character(conversation, name):
 
 def handle_evolve(conversation, argument):
     """/evolve [name]: changes to the characters in this playthrough only.
-    Returns True if anyone changed."""
+    The engine's waiting suggestions (from the change ledger,
+    character_state.py) come first; with none, confirmed ledger entries are
+    turned into suggestions now; with none of those either, the recent
+    story is reviewed. Returns True if anyone changed."""
     if not conversation.history:
         print("\nThere is no story yet to learn from.")
         return False
@@ -562,6 +656,59 @@ def handle_evolve(conversation, argument):
 
 
 def evolve_one(conversation, name):
+    state = conversation.character_state
+    if conversation.track_changes and not state.proposals(name) and state.waiting(name):
+        print(f"\n[Suggesting changes to {name} from how {name} has been changing...]")
+        conversation.propose_now(name)
+    waiting = state.proposals(name)
+    if waiting:
+        return review_proposals(conversation, name, waiting)
+    return evolve_from_story(conversation, name)
+
+
+def review_proposals(conversation, name, waiting):
+    """Review the engine's waiting suggestions for `name`: accept, edit,
+    reject, or leave one for later. Returns True if `name` changed."""
+    entries = {entry["id"]: entry for entry in conversation.character_state.ledger(name)}
+    answers = []
+    try:
+        for item in waiting:
+            change = dict(item["change"])
+            print(f"\n{name} (suggested from how {name} has been changing):")
+            show_change(change)
+            for entry_id in item["entries"]:
+                entry = entries.get(entry_id)
+                if entry:
+                    scenes = conversation.character_state.occasions(entry)
+                    print(f"    seen in {plural(scenes, 'scene')}: {entry['text']}")
+            # A suggestion with something to check defaults to reject.
+            default = "r" if change.get("cautions") else "a"
+            choice = ask_choice("  (a)ccept, (e)dit text, (r)eject, (l)ater", ["a", "e", "r", "l"], default)
+            if choice == "l":
+                continue
+            if choice == "e":
+                edit_texts([change])
+            answers.append((item["id"], {**change, "by": "engine", "pinned": False} if choice != "r" else None))
+    except (EOFError, KeyboardInterrupt):
+        print("\n[Stopped reviewing. The rest still wait for /evolve.]")
+    if not answers:
+        return False
+    conversation.settle_proposals(name, answers)
+    accepted = sum(1 for _, change in answers if change)
+    if accepted:
+        print(
+            f"\n[{name} has changed in this playthrough, from the next message on. "
+            "/undo of your last turn takes it back; other playthroughs and the card "
+            f"file are unchanged. /card {name} shows the result.]"
+        )
+    if len(answers) > accepted:
+        print(f"[{plural(len(answers) - accepted, 'suggestion')} rejected. The engine won't suggest "
+              "it again unless new evidence comes.]")
+    return accepted > 0
+
+
+def evolve_from_story(conversation, name):
+    """The review of the recent story (no ledger entries to go on)."""
     card = conversation.card_profile(name)
     current = conversation.profile(name)
     cast = conversation.character_names + [conversation.user_character["name"]]
@@ -610,9 +757,27 @@ def evolve_one(conversation, name):
 
 
 def offer_milestone(conversation, renderer):
-    """After a turn that reached a milestone, offer a character review."""
+    """After a turn that reached a milestone, offer a character review: of the
+    changes the engine suggested from the change ledger (character_state.py),
+    or, in a story with the ledger off, of the recent story."""
     reason, renderer.milestone = renderer.milestone, None
     if not reason or not conversation.milestones:
+        return
+    if conversation.track_changes:
+        waiting = conversation.character_state.proposals()
+        if not waiting:
+            return
+        names = [name for name in conversation.character_names if any(p["who"] == name for p in waiting)]
+        print(f"\n[Milestone: {reason}. {plural(len(waiting), 'suggested change')} for "
+              f"{', '.join(names)} {'waits' if len(waiting) == 1 else 'wait'} for your review.]")
+        try:
+            choice = ask_choice("Review now? (y)es, (n)ot now", ["y", "n"], "y")
+        except (EOFError, KeyboardInterrupt):
+            choice = "n"
+        if choice == "y":
+            run_engine_action(lambda: handle_evolve(conversation, ""))
+        else:
+            print("[They'll wait. /evolve any time; /milestones off stops these offers.]")
         return
     if conversation.messages_since_review < EVOLVE_MIN_MESSAGES:
         return
@@ -663,7 +828,11 @@ def show_card(conversation, argument):
 
 
 def handle_bake(packs, conversation, argument):
-    """/bake <name> [playthrough]. Returns True if the card file changed."""
+    """/bake <name>: <change> changes an AI character in this playthrough
+    (Eric, Dec 8); /bake <name> [playthrough] folds a card's changes into its
+    written fields. Returns True if the card file changed."""
+    if ":" in argument:
+        return bake_playthrough(packs, conversation, argument)
     words = argument.split()
     with_playthrough = bool(words) and words[-1].lower() == "playthrough"
     name_text = " ".join(words[:-1] if with_playthrough else words)
@@ -704,6 +873,41 @@ def handle_bake(packs, conversation, argument):
     return True
 
 
+def bake_playthrough(packs, conversation, argument):
+    """/bake <name>: <change>. The change is filed into the character's fields
+    (you approve it, as with /add) and becomes part of them in this
+    playthrough from the next message on: earlier messages keep who they
+    were, and /undo of your last turn takes it back. Your change is pinned,
+    so the engine's suggestions can't reword it. Returns False (no card file
+    changes)."""
+    name_text, _, change = argument.partition(":")
+    change = change.strip()
+    user = conversation.user_character["name"]
+    if name_text.strip().casefold() == user.casefold():
+        print(f"\n{user} is your character: you decide who {user} is as you write.")
+        return False
+    name = find_character(conversation, name_text) if name_text.strip() else None
+    if not name or not change:
+        print("\nUsage: /bake <name>: <change>   e.g. /bake Bonnie: admits Maddie is faster over 40 yards")
+        return False
+    if not conversation.history:
+        print(f"\n[The story hasn't started yet. /add {name}: <note> changes the card instead.]")
+        return False
+    pack = find_pack(packs, conversation)
+    cast = cast_names(pack) if pack else conversation.character_names + [user]
+    print(f"\n[Working your change into {name} as they are in this playthrough...]")
+    result = sort_notes(conversation.profile(name), [change], cast)[0]
+    accepted, _ = review_note(name, result, from_inbox=False)
+    if accepted:
+        conversation.accept_arc_changes(name, accepted)
+        print(
+            f"\n[{name} has changed in this playthrough, from the next message on; earlier messages "
+            f"keep who {name} was. /undo of your last turn takes it back, and /card {name} lists it. "
+            f"/bake {name} playthrough would write it into the card for every playthrough.]"
+        )
+    return False
+
+
 def run_engine_action(action):
     """Run an engine call, reporting cancellation and errors."""
     try:
@@ -724,6 +928,53 @@ def parse_toggle(argument, current):
     if argument in ("on", "off"):
         return argument == "on"
     return None
+
+
+def handle_model_command(argument):
+    """/model: show or switch the main model, or the explicit-turn model.
+    Takes effect from the next call. The new model is loaded right away, so
+    the wait (and any error) comes now rather than mid-turn."""
+    words = argument.split()
+    intimate = bool(words) and words[0].lower() == "intimate"
+    if intimate:
+        words = words[1:]
+    try:
+        installed = llm_client.installed_models()
+    except Exception as error:  # Ollama not running, etc.
+        print(f"\nCan't reach Ollama: {error}")
+        return
+    if not words:
+        explicit = llm_client.INTIMATE_MODEL or f"same as main ({llm_client.MODEL})"
+        print(f"\n[model {llm_client.MODEL} | explicit turns: {explicit}]")
+        print("Installed: " + ", ".join(installed))
+        print("Usage: /model <name>  |  /model intimate <name|off>")
+        return
+    if len(words) > 1:
+        print("\nUsage: /model <name>  |  /model intimate <name|off>")
+        return
+    if intimate and words[0].lower() in ("off", "none"):
+        llm_client.set_intimate_model(None)
+        print(f"\n[explicit turns: same as main ({llm_client.MODEL})]")
+        return
+    model = llm_client.resolve_model(words[0])
+    if model is None:
+        print(f"\nNo installed model called '{words[0]}'. Installed: {', '.join(installed)}")
+        return
+    if intimate:
+        # Not preloaded: that would push the main model out of the GPU, and
+        # this one loads by itself at the next explicit turn.
+        llm_client.set_intimate_model(model)
+        print(f"\n[explicit turns: {model}; everything else stays on {llm_client.MODEL}]")
+        print("Each explicit turn swaps models in the GPU, which adds a load each way.")
+        return
+    print(f"\nLoading {model}...")
+    try:
+        llm_client.preload(model)
+    except Exception as error:
+        print(f"Couldn't load {model}: {error}. Nothing changed.")
+        return
+    llm_client.set_model(model)
+    print(f"[model {model}]")
 
 
 def handle_length_command(conversation, argument):
@@ -826,6 +1077,17 @@ def main():
             elif result:
                 offer_milestone(conversation, renderer)
             renderer.milestone = None
+        elif command == "/skip":
+            header = time_skip.header_for(argument)
+            if not header:
+                print("\nUsage: /skip <when>[, <place>]  (night, evening, next morning, tomorrow night, "
+                      "2 days, a week, Saturday...; e.g. /skip next morning, the film room)")
+            else:
+                text = f"*{header}.*"
+                print(f"\n{text}")
+                if run_engine_action(lambda: conversation.user_message(text, think_once=think_once)):
+                    offer_milestone(conversation, renderer)
+                renderer.milestone = None
         elif command == "/retry":
             if run_engine_action(lambda: conversation.retry(think_once=think_once)) is False:
                 print("\nThere is nothing to retry yet.")
@@ -889,6 +1151,8 @@ def main():
             else:
                 conversation.set_pov(value)
                 print_settings(conversation)
+        elif command == "/model":
+            handle_model_command(argument)
         elif command == "/length":
             handle_length_command(conversation, argument.lower())
         elif command in LENGTH_ALIASES:
@@ -921,6 +1185,25 @@ def main():
             run_engine_action(lambda: handle_evolve(conversation, argument))
         elif command == "/card":
             show_card(conversation, argument)
+        elif command == "/state":
+            name = find_character(conversation, argument) if argument else None
+            if argument and not name:
+                print(f"\nNo AI character called '{argument}'. Try: {', '.join(conversation.character_names)}.")
+            else:
+                print(f"\n{conversation.character_state.describe(name)}")
+        elif command == "/changes":
+            name = find_character(conversation, argument) if argument else None
+            if not name:
+                print(f"\nUsage: /changes <name>  ({', '.join(conversation.character_names)})")
+            else:
+                print(f"\n{conversation.character_state.describe_ledger(name)}")
+        elif command == "/meanwhile":
+            value = parse_toggle(argument.lower(), conversation.meanwhile)
+            if value is None:
+                print("\nUsage: /meanwhile [on|off]")
+            else:
+                conversation.set_meanwhile(value)
+                print(f"\n[Meanwhile cut-aways {'on' if value else 'off'}.]")
         elif command == "/milestones":
             value = parse_toggle(argument.lower(), conversation.milestones)
             if value is None:

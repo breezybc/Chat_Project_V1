@@ -61,9 +61,13 @@ Status: **Live** means `story_pack.py` and `prompts.py` use the field. Every fie
     "Name": { "trust": 0, "note": "" }
   },
   "secrets": [""],
-  "knowledge": [""]
+  "knowledge": [""],
+  "routine": "",
+  "arc": { "can_change": [""], "wont_change": [""] }
 }
 ```
+
+`arc` and `routine` (both optional, Dec 8) are the two fields not sent with each turn. `arc` is read by the character-state review and the check on suggested changes; `routine` by the time-skip call (section 7).
 
 ### Formulas, field by field
 
@@ -86,6 +90,7 @@ Status: **Live** means `story_pack.py` and `prompts.py` use the field. Every fie
 | `relationships.note` | Live | **"[Feeling] because [event]; [tension]; wants [thing] from them."** Set `trust` to match the note | "Adores Alex and quietly covers Alex's tab; knows about the arcade debt and is waiting for Alex to confess." |
 | `secrets` | Live | **"[Secret]; [cost if it comes out]; would admit it only if [trigger]."** | See section 3 |
 | `knowledge` | Live | A clue + where it leads. Clues, not trivia | "The stranger who argued with Mr. Hale paid in old round pound coins, the kind the pier arcade still takes." |
+| `routine` | Live (time skips only) | One line from the notes' off-screen life: **places by name, with when**. A time skip may put them only at a place on record, their own home, or a place this line names | "Opens the café at 7 on Saturdays and Sundays; sketches boats from the flat's window seat on weekdays; walks the sea wall at dusk." |
 
 ### Rules that make a card strong
 
@@ -227,8 +232,8 @@ What changed and why:
 | **Value ranking** | All values in order, plus tie-breaks between pairs | Top 2 → `values`, written as "[A], even over [B]" |
 | **Pressure answers** | Their answer to a threat, a temptation and a dilemma, in 2 or 3 lines each | Find which card field would make each answer predictable. If none does, the card is missing something |
 | **Tells** | How they lie, show fear, show affection and show anger without saying so | Strongest 2 → `speech_style` and `under_stress`; one shows up in a voice line |
-| **Arc and breaking points** | What can change, what can't, what makes them crack | Breaking point → last rung of `under_stress` |
-| **Off-screen life** | Where they go and what they do when nothing is happening | Later → `routine` field (readiness guide, section 4) |
+| **Arc and breaking points** | What can change, what can't, what makes them crack | Breaking point → last rung of `under_stress`. Can change and won't change → `arc` |
+| **Off-screen life** | Where they go and what they do when nothing is happening | → `routine`, one line with places by name and when |
 | **Cast contrast** | One row per character for temperament, stress response and `persuaded_by` | Fix any two cells that match |
 | **Lore candidates** | Facts that only matter when mentioned, with specific keys | Later → keyword lore (ROADMAP Phase 4) |
 
@@ -318,5 +323,9 @@ All three newer fields are loaded and used:
 | `voice_lines` | A `HOW {NAME} SOUNDS` list, labelled as samples to match, never to reuse | Not shown: the model never writes the user's lines |
 
 The engine also checks every reply against the character's own `voice_lines`. A reply that copies a voice line word for word is regenerated, the same as one that repeats a recent line (see "Echo guard" in [STORY_PACKS.md](STORY_PACKS.md)). So write voice lines that show a voice, not lines you want said in the story.
+
+**`routine`** (Dec 8): one line of where the character usually is, and when. It's never in a turn prompt. At a time skip, the one call that places people Python can't (time_skip.py) reads it, and a place it names counts as a plausible place for them ("Lifts at Cobb Stadium early in the morning" lets a morning skip put them there). Without it, a time skip can still keep them where they were, send them home, or leave them unplaced. Keep secrets out of it.
+
+**`arc`** (Dec 8): `{"can_change": [...], "wont_change": [...]}`, short lines from the notes' arc. It's never in a turn prompt. The scene review watches for a character starting on a `can_change` line, and a suggested change that contradicts a `wont_change` line is dropped before `/evolve` shows it (see "How characters change in a playthrough" in [STORY_PACKS.md](STORY_PACKS.md)). Keep secrets out of it.
 
 The readiness guide's other changes (warn on unknown keys, hide `fixed_facts` from characters, a `speaker:` line on examples) also make cards in this format work better.

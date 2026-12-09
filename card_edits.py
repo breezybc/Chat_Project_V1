@@ -675,6 +675,58 @@ Reply with JSON only:
 {{"changes": [{{"field": "personality", "action": "add|replace|remove", "old": "", "text": "...", "reason": "..."}}]}}"""
 
 
+def _arc_section(name, arc):
+    """The card's "arc" limits as a prompt section, or ""."""
+    arc = arc or {}
+    can, wont = list(arc.get("can_change") or []), list(arc.get("wont_change") or [])
+    if not can and not wont:
+        return ""
+    lines = [f"HOW {name.upper()} MAY CHANGE (the author's limits):"]
+    if can:
+        lines.append("Can change:\n" + "\n".join(f"- {line}" for line in can))
+    if wont:
+        lines.append("Won't change (never suggest anything against these):\n"
+                     + "\n".join(f"- {line}" for line in wont))
+    return "\n".join(lines)
+
+
+WONT_SYSTEM = """You check suggested changes to a story character against the author's limits:
+things about the character that must never change.
+
+For each numbered suggestion, decide whether it contradicts a limit: whether it would make
+the character stop being something a limit says they always are, or become its opposite.
+A change that leaves every limit true does not contradict it, even if it touches the same
+subject.
+
+Reply with JSON only, listing the numbers of the suggestions that contradict a limit:
+{"contradicts": []}"""
+
+
+def check_wont_change(name, proposals, limits, ask=None):
+    """The numbers (0-based) of `proposals` that contradict the card's
+    arc.wont_change `limits`. The model reads; the caller drops them."""
+    ask = ask or _ask_model
+    limits = [line for line in limits or [] if str(line).strip()]
+    if not proposals or not limits:
+        return set()
+    numbered = []
+    for n, proposal in enumerate(proposals, 1):
+        old = f"\"{proposal['old']}\" -> " if proposal.get("old") else ""
+        numbered.append(f"{n}. {proposal['field']} ({proposal['action']}): {old}\"{proposal.get('text', '')}\"")
+    prompt = (f"CHARACTER: {name}\nLIMITS (never change):\n" + "\n".join(f"- {line}" for line in limits)
+              + "\n\nSUGGESTIONS:\n" + "\n".join(numbered))
+    reply = _json_object(ask(WONT_SYSTEM, prompt))
+    found = set()
+    for item in reply.get("contradicts") or []:
+        try:
+            index = int(item) - 1
+        except (TypeError, ValueError):
+            continue
+        if 0 <= index < len(proposals):
+            found.add(index)
+    return found
+
+
 def render_transcript(messages):
     """One line per message. A side character's lines are labelled as
     theirs, so /evolve doesn't credit them to the narrator."""
@@ -722,13 +774,17 @@ def evolve_cautions(name, proposal, messages, cast_names, facts=(), known=()):
 
 
 def propose_evolution(card, protected, messages, cast_names=(), ask=None, *,
-                      original=None, memories=(), facts=(), known=()):
+                      original=None, memories=(), facts=(), known=(), evidence=None, arc=None):
     """Ask the model for evidence-based card updates from recent messages.
     `card` is the character as they are now; `original`, if it differs, is
     the card as written, shown as an anchor against drift. `memories` are
     lines the character remembers from earlier in the story (memory.py).
     `facts` (the story's fixed facts) and `known` (memories) feed
     evolve_cautions.
+    `evidence`, from the change ledger (character_state.py), replaces the
+    recent story: confirmed developments, each with the words that showed
+    it, and `messages` are then only the moments behind them. `arc` is the
+    card's {"can_change", "wont_change"}, the author's limits.
     Returns proposals with field, action, old, text, reason, problem and
     cautions."""
     ask = ask or _ask_model
@@ -744,10 +800,20 @@ def propose_evolution(card, protected, messages, cast_names=(), ask=None, *,
         f"CURRENT CARD:\n{_card_view(card)}",
         f"PINNED (the author's own changes; never alter these):\n{pinned}",
     ]
+    limits = _arc_section(name, arc)
+    if limits:
+        sections.append(limits)
     if memories:
         sections.append(f"WHAT {name.upper()} REMEMBERS FROM EARLIER:\n"
                         + "\n".join(f"- {line}" for line in memories))
-    sections.append(f"RECENT STORY:\n{render_transcript(messages[-EVOLVE_MESSAGES:])}")
+    if evidence:
+        sections.append(
+            f"HOW {name.upper()} HAS BEEN CHANGING (each seen in at least two scenes; base every "
+            "change on these):\n" + "\n".join(f"- {line}" for line in evidence))
+        if messages:
+            sections.append(f"THE MOMENTS BEHIND THEM:\n{render_transcript(messages[-EVOLVE_MESSAGES:])}")
+    else:
+        sections.append(f"RECENT STORY:\n{render_transcript(messages[-EVOLVE_MESSAGES:])}")
     prompt = "\n\n".join(sections)
     reply = _json_object(ask(EVOLVE_SYSTEM, prompt))
     allowed = tuple(f for f in SORT_FIELDS if f not in ENGINE_LOCKED_FIELDS)

@@ -179,16 +179,38 @@ class TurnRouter:
         """`characters` are the AI characters' profiles (card dicts)."""
         self.character_names = [profile["name"] for profile in characters]
         self.goals = {profile["name"]: list(profile.get("goals") or []) for profile in characters}
+        # What each character is set on right now (character_state.py); set
+        # by the conversation. Shown first among their goals, and when the
+        # story goes quiet a character with one is picked first (initiative).
+        self.aims = {}
+        # Each character's reasons to act, strongest first (conversation.py:
+        # their aim, open promises and important memories, then card goals).
+        # Shown in place of the goals when set.
+        self.reasons = {}
         self.reading = {}      # the latest reading of the moment
         self._group = []       # people the user spoke to together this batch
 
     def _goals_section(self, names):
-        lines = [
-            f"- {name}: {'; '.join(self.goals[name])}"
-            for name in names
-            if self.goals.get(name)
-        ]
-        return "CHARACTER GOALS:\n" + "\n".join(lines) if lines else ""
+        lines = []
+        for name in names:
+            if self.reasons.get(name):
+                parts = list(self.reasons[name])
+            else:
+                parts = [f"now set on: {self.aims[name]}"] if self.aims.get(name) else []
+                parts += list(self.goals.get(name) or [])
+            if parts:
+                lines.append(f"- {name}: {'; '.join(parts)}")
+        if not lines:
+            return ""
+        title = ("REASONS TO ACT (each character's own aims, promises, memories and goals, strongest first)"
+                 if any(self.reasons.get(name) for name in names) else "CHARACTER GOALS")
+        return f"{title}:\n" + "\n".join(lines)
+
+    def _away_section(self, away):
+        lines = [f"- {name} (at {info['place']}): {'; '.join(info['reasons'])}"
+                 for name, info in away.items()]
+        return ("AWAY FROM THIS SCENE (they can't speak here, but one of them may act where they are, "
+                "through \"initiative\"):\n" + "\n".join(lines)) if lines else ""
 
     def _cast_name(self, label, names):
         """The character in `names` that `label` means (full or first name)."""
@@ -223,6 +245,8 @@ class TurnRouter:
         last_reply="",
         think=False,
         reuse_reading=False,
+        away=None,
+        relevant=None,
     ):
         """Return the next speaker (a character, the Narrator, or END) plus
         two ratings used to size replies: intensity (low/medium/high) and
@@ -241,15 +265,18 @@ class TurnRouter:
            two": the people here), or a walk-on role (`walk_on_roles`).
         3. The people the moment concerns, in the model's order. "Narrator"
            counts when `narrator_available`.
-        4. If the user said something nobody has answered, typed /continue
+        4. Initiative (below): on /continue, someone with a reason to act; on
+           a user turn, someone whose own reason bears on the scene.
+        5. If the user said something nobody has answered, typed /continue
            (`carry_on`), or the story has stalled, someone answers anyway:
            whoever the moment concerns most, then who spoke least lately
            (`recent_speakers`, oldest first).
-        5. Otherwise END.
+        6. Otherwise END.
 
         Later picks: the rest of a group the user spoke to, then anyone the
         last reply (`last_reply`, its spoken words) asks by name, then the
-        others the moment concerns; otherwise END.
+        others the moment concerns, then (a user turn) someone whose own
+        reason bears on the scene; otherwise END.
 
         `eligible_names` are normally in the active scene. `addressable_names`
         may also include characters outside the scene or marked silent; they
@@ -263,6 +290,24 @@ class TurnRouter:
         `reuse_reading` picks again from the last reading, with no model
         call: conversation.py does this when the reading's "delivery" changed
         who caught the user's words (perception.py).
+
+        Initiative (Eric, Dec 8): on /continue (`carry_on`), when the reading
+        finds nobody with something to say about what just happened, its
+        "initiative" may name one character with a reason to act (their
+        REASONS TO ACT: aim, promises, memories, goals). Someone here speaks
+        first, with "initiative" set in the result. Someone in `away`
+        ({name: {"place", "reasons"}}, the characters elsewhere who may act
+        now) ends this batch with "meanwhile" set: conversation.py runs a
+        Meanwhile cut-away at their place. Only then does the old rule pick
+        someone anyway.
+
+        Initiative when it's relevant to the scene (Eric, Dec 8): on a user
+        turn, `relevant` ({name: reason}) lists the characters here whose
+        own reason to act bears on the scene (Python's check:
+        conversation._scene_initiative). The reading may name one of them in
+        "initiative"; they speak once whoever the user spoke to and whoever
+        the moment concerns have, with "initiative" set in the result. At
+        most one a batch.
         """
         addressable_names = addressable_names or eligible_names
         used = set(used_this_batch)
@@ -284,12 +329,19 @@ class TurnRouter:
         voices = [] if NARRATOR_NAME in used else list(voices or [])
         roles = [] if NARRATOR_NAME in used else list(walk_on_roles or [])
 
-        if not eligible and not addressable_only and not voices and not roles:
+        away = dict(away or {}) if carry_on and not used_this_batch else {}
+        if not eligible and not addressable_only and not voices and not roles and not away:
             return self._result(
                 END_INTERACTION, "No characters are currently eligible to participate."
             )
 
         first = not used_this_batch
+        if first:
+            self._led = False
+        # Initiative on a user turn: the characters here (not yet picked)
+        # whose own reason bears on the scene, until one has taken the lead.
+        relevant = {} if carry_on or getattr(self, "_led", False) else {
+            name: reason for name, reason in (relevant or {}).items() if name in eligible}
         if (first or think) and not (reuse_reading and hasattr(self, "reading")):
             self.reading = self._read(
                 transcript, user_character_name, used_this_batch, latest_user_message, last_reply,
@@ -299,7 +351,8 @@ class TurnRouter:
                     voices=voices, roles=roles, hint=walk_on_hint if roles else None,
                     user_character_name=user_character_name, scene_state=scene_state,
                     user_present=user_present, quiet_messages=quiet_messages, stalled=stalled,
-                    decision_note=decision_note,
+                    decision_note=decision_note, away=away, initiative=carry_on and first,
+                    relevant=relevant,
                 ),
             )
         reading = self.reading
@@ -321,6 +374,13 @@ class TurnRouter:
                 if pick:
                     return pick
             pick = self._concerned_pick(concerned, eligible, narrator, result, note)
+            if pick:
+                return pick
+            if carry_on:
+                pick = self._initiative_pick(reading.get("initiative"), eligible, away, result)
+                if pick:
+                    return pick
+            pick = self._scene_pick(reading.get("initiative"), relevant, result)
             if pick:
                 return pick
             owed = user_present and not already_responded and _has_speech(latest_user_message)
@@ -351,6 +411,9 @@ class TurnRouter:
                 return result(NARRATOR_NAME, note or "Someone outside the cast was spoken to.",
                               walk_on=role, walk_on_name=reading.get("walk_on_name"))
         pick = self._concerned_pick(concerned, eligible, narrator, result, note)
+        if pick:
+            return pick
+        pick = self._scene_pick(reading.get("initiative"), relevant, result)
         if pick:
             return pick
         return result(END_INTERACTION, "Nobody else needs to answer.")
@@ -414,9 +477,38 @@ class TurnRouter:
                 return result(name, note or f"The moment concerns {name}.")
         return None
 
+    def _initiative_pick(self, label, eligible, away, result):
+        """The reading's "initiative", checked: a character here with reasons
+        to act speaks first; one away gets a Meanwhile cut-away. None if the
+        name is nobody who may act now."""
+        if isinstance(label, list):
+            label = label[0] if label else ""
+        here = [name for name in eligible if self.reasons.get(name) or self.goals.get(name)]
+        name = self._cast_name(label, here)
+        if name:
+            return result(name, f"Nobody had anything to add; {name} acts on their own reasons.",
+                          initiative=True)
+        name = self._cast_name(label, list(away))
+        if name:
+            return result(END_INTERACTION, f"Nobody here had anything to add; {name} acts elsewhere.",
+                          meanwhile=name)
+        return None
+
+    def _scene_pick(self, label, relevant, result):
+        """The reading's "initiative" on a user turn, checked: one of the
+        characters here whose own reason bears on the scene (`relevant`).
+        None if it names nobody there."""
+        if isinstance(label, list):
+            label = label[0] if label else ""
+        name = self._cast_name(label, list(relevant))
+        if not name:
+            return None
+        self._led = True
+        return result(name, f"{name} acts on a reason of their own that bears on this scene.", initiative=True)
+
     def _rank(self, name, concerned, recent_speakers, prefer_goals=False):
-        """Lower ranks go first: concerned by the moment, (when stalled) has
-        goals, then spoke longest ago, then card order."""
+        """Lower ranks go first: concerned by the moment, (when stalled) set
+        on an aim, then has goals, then spoke longest ago, then card order."""
         labels = [label.casefold() for label in concerned]
         try:
             concern = labels.index(name.casefold())
@@ -424,7 +516,11 @@ class TurnRouter:
             concern = len(labels)
         recent = list(recent_speakers or [])
         last = max((i for i, who in enumerate(recent) if who == name), default=-1)
-        goals = 0 if (not prefer_goals or self.goals.get(name)) else 1
+        if not prefer_goals:
+            goals = 0
+        else:
+            has_reasons = bool(self.reasons.get(name) or self.goals.get(name))
+            goals = 0 if self.aims.get(name) else 1 if has_reasons else 2
         return (concern, goals, last, self.character_names.index(name))
 
     def _rotation(self, eligible, concerned, recent_speakers, prefer_goals=False):
@@ -451,13 +547,16 @@ Read the latest moment.
             user_prompt += (
                 f"\n{user_character_name} typed /continue: they want the characters to carry on "
                 "from what just happened, even if their latest message has already been "
-                "answered. Put whoever has a reason to act or speak now in \"concerned\".\n"
+                "answered. Put whoever has something to say about what just happened in "
+                "\"concerned\". If nobody does, leave it empty and name in \"initiative\" the one "
+                "character whose REASONS TO ACT give them a reason to do something now.\n"
             )
         return parse_reading(generate_router_response(self._system_prompt(**context), user_prompt))
 
     def _system_prompt(self, eligible, addressable_only, narrator, *, user_character_name,
                        scene_state, user_present, quiet_messages, stalled,
-                       decision_note="", voices=(), roles=(), hint=None):
+                       decision_note="", voices=(), roles=(), hint=None, away=None, initiative=False,
+                       relevant=None):
         sections = [f"""You read scenes for a fictional multi-character storytelling app.
 Your ONLY task is to describe the latest moment: what kind of event it is, who
 it speaks to, who it concerns, and how much it needs. You do not choose who
@@ -535,6 +634,22 @@ recently; they are not AI characters, and the narrator speaks for them):
         goals = self._goals_section(eligible)
         if goals:
             sections.append(goals)
+        if initiative:
+            if away:
+                sections.append(self._away_section(away))
+            sections.append(f"""INITIATIVE:
+- "initiative": only when "concerned" is empty because nobody has something
+  to say about what just happened: the one character{' (here or away)' if away else ''} whose
+  REASONS TO ACT give them a reason to do something now. Empty ("") if nobody
+  has. Never {user_character_name}.""")
+        elif relevant:
+            lines = "\n".join(f"  - {name}: {reason}" for name, reason in relevant.items())
+            sections.append(f"""INITIATIVE:
+- "initiative": one of these characters, only if their reason bears on this
+  moment so much that they would bring it up or act on it now, on their own,
+  once anyone answering {user_character_name} has. Empty ("") if not; most
+  moments, nobody does. Never {user_character_name}.
+{lines}""")
 
         if decision_note:
             sections.append(decision_note)
@@ -566,7 +681,7 @@ Rate what kind of moment it is ("focus"):
 
 OUTPUT:
 Return valid JSON only, with exactly these keys:
-{{"event": "{'|'.join(EVENT_TYPES)}", "addressed": ["as written"], "concerned": ["names, most reason first"], "intensity": "low|medium|high", "focus": "dialogue|action|mixed|intimate", "delivery": "normal|whisper|call|text|phone", "to": ["as written"], "reason": "one short sentence, at most 20 words"{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}""")
+{{"event": "{'|'.join(EVENT_TYPES)}", "addressed": ["as written"], "concerned": ["names, most reason first"], "intensity": "low|medium|high", "focus": "dialogue|action|mixed|intimate", "delivery": "normal|whisper|call|text|phone", "to": ["as written"]{', "initiative": "name or empty"' if initiative or relevant else ''}, "reason": "one short sentence, at most 20 words"{', "walk_on": "role or null", "walk_on_name": "name from the message or null"' if roles else ''}}}""")
 
         return "\n\n".join(sections)
 

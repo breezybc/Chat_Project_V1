@@ -63,9 +63,18 @@ has no door. A scene state without "rooms" (saved before version 3) treats
 the whole building as one room. While the user's own location is unknown,
 everyone is together (presence.py), so everyone gets everything.
 
-In the strict version of the table the two "other room" columns are the
-same: door state only matters once a muffled tier is added, which is one
-more column (see the guide).
+Doors (Eric, Dec 8). A closed door lets nothing said inside out but a
+shout or a call: the only way to hear normal talk through it is to listen
+at it, and the listener stands outside the room (scene_manager.py), where
+someone inside opening the door catches them. Inside a house or an
+apartment (in_home), normal talk through an open door (or between rooms
+with no door) is overheard word for word by the rest of the home, as
+"heard" (Eric's choice on the card, Dec 8; OPEN_DOOR). Whispers and texts
+still reach only the person they're meant for, and narration is seen only
+in the room. The other answers on the card are kept as settings: "muffled"
+(who is talking in there, not the words: level "noise", told as "Bonnie's
+voice comes from Bedroom 1, too muffled to make out the words.") and
+"nothing" (only shouts carry).
 """
 
 import re
@@ -104,6 +113,19 @@ NARRATION = {
 # Someone listening at the door of the speaker's room: the words of normal
 # talk, calls and the speaker's side of a phone call; not a whisper or a text.
 EAVESDROP = {NORMAL: HEARD, WHISPER: None, CALL: HEARD, TEXT: None, PHONE: HEARD}
+
+# Normal talk through an open door, inside a house or an apartment (Eric's
+# card, Dec 8: "What should an open bedroom door let the next room hear?"):
+# he chose "words" (overheard, as at the door). The other answers were
+# "muffled" voices (who is talking in there, not the words; level "noise")
+# and "nothing" (only shouts carry).
+OPEN_DOOR = "words"
+MUFFLED = (NORMAL, PHONE)     # said out loud at a speaking voice (a phone call: the speaker's side)
+# A building that is someone's home: rooms close enough to hear voices through an open door.
+# A stadium's rooms are too far apart, and a hotel's or a dorm's rooms are separate homes.
+_HOME = re.compile(r"\b(?:home|house|apartment|apt|flat|condo|townhouse|duplex|cottage|cabin|loft|place)\b",
+                   re.IGNORECASE)
+HOME_KINDS = {"home", "house", "apartment", "flat", "condo"}
 
 # Who a noise heard from elsewhere is credited to in a transcript.
 NOISE_SPEAKER = "Narrator"
@@ -207,6 +229,43 @@ def room_name(label):
     """A label's last part as written ("Kitchen" for "Apartment / Kitchen")."""
     parts = [" ".join(part.split()) for part in str(label or "").split("/") if part.strip()]
     return parts[-1] if parts else ""
+
+
+def in_home(label, places=None):
+    """Whether `label` is in a house or an apartment: its building's name
+    ("Apartment", "Pike House", "Bonnie's Place"), or the places file (a
+    home kind, or a room with an owner)."""
+    building = str(label or "").split("/")[0].strip()
+    if not building:
+        return False
+    if places:
+        entry = places.entry(building)
+        if entry and str(entry.get("kind") or "").casefold() in HOME_KINDS:
+            return True
+        if any((places.entry(room) or {}).get("owner") for room in places.rooms_of(building)):
+            return True
+    return bool(_HOME.search(building))
+
+
+def talk_reaches(origin, place, scene_state, places=None):
+    """What someone at `place` gets of normal talk said at `origin`: FULL
+    (the same room), HEARD or NOISE (through an open door at home,
+    OPEN_DOOR), or None."""
+    spot = column(place, origin, scene_state, places)
+    if spot == SAME:
+        return FULL
+    if spot == OPEN and _overhears(origin, place, places):
+        return HEARD if OPEN_DOOR == "words" else NOISE
+    return None
+
+
+def _overhears(origin, place, places=None):
+    """Whether normal talk at `origin` carries to `place`, another room of
+    the same home with no closed door between them (the caller checks the
+    doors): both rooms known (someone whose room is unknown might be behind
+    any door), the building a home, and OPEN_DOOR not "nothing"."""
+    return (OPEN_DOOR != "nothing" and len(place_parts(place)) > 1 and len(place_parts(origin)) > 1
+            and in_home(origin, places))
 
 
 def door(label, scene_state, places=None):
@@ -592,6 +651,13 @@ def audience(entry, scene_state, delivery=NORMAL, to=(), *, user_name, noise="",
         else:
             words = RULES[delivery][spot][0 if name in targets else 1] if has_words else None
             sight = sight_row[spot]
+            if spot == OPEN and has_words and words is None and delivery in MUFFLED \
+                    and _overhears(origin, place, places):
+                # Talk through an open door at home: voices, or with "words" the words.
+                if OPEN_DOOR == "words":
+                    words = HEARD
+                elif sight is None:
+                    sight = NOISE
         level = _combine(words, sight, has_words)
         if level:
             result[name] = level
@@ -689,12 +755,22 @@ def _as_perceived(entry, level):
             CALL: f"Called out from {place}, out of sight",
             TEXT: f"A text from {who}",
             PHONE: f"{who}, on the phone",
-        }.get(delivery, f"Overheard from {place}, through the door")
+        }.get(delivery, f"Overheard from {place}, out of sight")
         return {**entry, "segments": [{"type": "narration", "text": lead}] + dialogue}
-    phrase = _NOISE_PHRASES.get(str(record.get("noise") or "").split()[0] if record.get("noise") else "",
-                                "A loud noise")
+    if not record.get("noise"):
+        # Talk through an open door at home: whose voice, not the words.
+        return {**entry, "speaker": NOISE_SPEAKER, "message_type": "character",
+                "muffled": {"place": place, "voices": [who]},
+                "segments": [{"type": "narration", "text": _voices_line([who], place)}]}
+    phrase = _NOISE_PHRASES.get(str(record.get("noise") or "").split()[0], "A loud noise")
     return {**entry, "speaker": NOISE_SPEAKER, "message_type": "character",
             "segments": [{"type": "narration", "text": f"{phrase} comes from {place}."}]}
+
+
+def _voices_line(voices, place):
+    if len(voices) == 1:
+        return f"{voices[0]}'s voice comes from {place}, too muffled to make out the words."
+    return f"Voices come from {place} ({_joined(voices)}), too muffled to make out the words."
 
 
 def view_for(history, viewer, *, user_name):
@@ -719,7 +795,16 @@ def view_for(history, viewer, *, user_name):
         if level == FULL:
             seen.append(entry)
         elif level:
-            seen.append(_as_perceived(entry, level))
+            told = _as_perceived(entry, level)
+            last = seen[-1].get("muffled") if seen else None
+            if told.get("muffled") and last and last["place"] == told["muffled"]["place"]:
+                # One line for a muffled conversation, not one per message.
+                voices = list(dict.fromkeys(last["voices"] + told["muffled"]["voices"]))
+                told = {**told, "muffled": {"place": last["place"], "voices": voices},
+                        "segments": [{"type": "narration", "text": _voices_line(voices, last["place"])}]}
+                seen[-1] = told
+            else:
+                seen.append(told)
     return seen
 
 
@@ -740,12 +825,26 @@ def hearing_note(viewer, scene_state, *, user_name, places=None, latest=None):
         elsewhere = [name for name in around
                      if same_building(people[name]["location"], me) and not same_room(people[name]["location"], me)]
         here = [name for name in around if same_room(people[name]["location"], me)]
-        if elsewhere:
-            building = room_name(str(me).split("/")[0])
+        reach = {name: talk_reaches(me, people[name]["location"], scene_state, places) for name in elsewhere}
+        deaf = [name for name in elsewhere if reach[name] is None]
+        overhear = [name for name in elsewhere if reach[name] == HEARD]
+        voices = [name for name in elsewhere if reach[name] == NOISE]
+        building = room_name(str(me).split("/")[0])
+        if deaf:
             lines.append(
-                f"{_joined(elsewhere)} {'is' if len(elsewhere) == 1 else 'are'} elsewhere in {building} and "
+                f"{_joined(deaf)} {'is' if len(deaf) == 1 else 'are'} elsewhere in {building} and "
                 f"can't hear you talk normally. To reach them, call out in narration (*{viewer} calls out "
-                f"to {elsewhere[0]}*) or go to them."
+                f"to {deaf[0]}*) or go to them."
+            )
+        if overhear:
+            lines.append(
+                f"{_joined(overhear)} {'is' if len(overhear) == 1 else 'are'} elsewhere in {building} but "
+                f"can overhear what you say through the open door. To talk privately, close the door "
+                f"(in narration) or whisper."
+            )
+        if voices:
+            lines.append(
+                f"{_joined(voices)} can hear voices from your room through the open door, not the words."
             )
         if len(here) > 1:
             lines.append(f"A whisper in narration (*{viewer} whispers to {here[0]}*) reaches only that person.")
