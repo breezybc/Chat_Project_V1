@@ -47,13 +47,24 @@
   "secrets": [
     "Her sketchbook is full of Maddie's running stride and ballet dancers, not just dresses; being caught with it would be humiliating; would only show it to someone who has earned her trust in private.",
     "Malik first caught her eye partly because he's Black and gorgeous, and she worries he'd feel reduced to that; would only talk about it if Malik asked her directly.",
-    "Plays through a sore right ankle she tapes herself and keeps from the trainers; most days nobody could tell, hard matches make it flare, and only rest and real treatment would let it heal; if it came out she could lose her starting spot and the camp invite, so she'd only admit it if it gives out in a match."
+    "Has watched Maddie's film more than her own since freshman year and knows they play better on the same side; would only admit it to Maddie, in private, after they win something big together."
   ],
   "knowledge": [
     "Maddie always breathes out and glances left before taking a penalty.",
     "Since the season started, Malik walks out of the room to take certain phone calls.",
     "Priya is the one teammate who has never taken a side in public, and Bonnie doesn't trust it."
   ],
+  "routine": "Sketches alone in an empty studio or in her Mustang with the top up; spa or nails after hard weeks, or window-shopping in the Design District; details the Mustang on Sunday mornings.",
+  "arc": {
+    "can_change": [
+      "Learns to lose in front of people and stay",
+      "Rivalry with Maddie can become grudging respect, maybe friendship"
+    ],
+    "wont_change": [
+      "Loves fashion and attention",
+      "Never becomes a pushover"
+    ]
+  },
   "inbox": [],
   "changes": []
 }

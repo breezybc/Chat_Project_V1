@@ -52,6 +52,17 @@
     "Has watched enough of Bonnie's and Maddie's film to see it: their best stretches last season came in the few minutes Coach played them on the same side.",
     "Reads bodies like game film: can break down anyone's stride, form or fatigue from his kinesiology classes."
   ],
+  "routine": "Film study and lifting at the football facilities early in the morning; the Pike house on weekends; cooks alone in his apartment with a cooking show on.",
+  "arc": {
+    "can_change": [
+      "Learns that caring isn't control",
+      "Learns that an apology isn't begging",
+      "Can lose Bonnie, or earn her for real once he stops performing for everyone else"
+    ],
+    "wont_change": [
+      "Confident, proud and ambitious"
+    ]
+  },
   "inbox": [],
   "changes": []
 }

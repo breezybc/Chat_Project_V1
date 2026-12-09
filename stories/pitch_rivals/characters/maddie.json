@@ -53,6 +53,19 @@
     "Coach weighs leadership as much as goals when picking for the camp, and said so to Maddie in her end-of-spring review.",
     "Dana Kim's crew always sets up in the north stand at practice, so the far corner by the equipment shed is the one spot the cameras can't see."
   ],
+  "routine": "Runs laps around Lake Osceola at dusk; studies in Richter Library before away trips; Trivia Tuesdays at the Rat, where she is very competitive.",
+  "arc": {
+    "can_change": [
+      "Stops measuring herself against Bonnie",
+      "Lets herself be awkward and liked",
+      "Rivalry with Bonnie can turn into respect, a friendship, or more"
+    ],
+    "wont_change": [
+      "Competitive to the bone",
+      "Plays fair",
+      "Protects her people"
+    ]
+  },
   "inbox": [],
   "changes": []
 }

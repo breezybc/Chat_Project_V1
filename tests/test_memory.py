@@ -97,7 +97,6 @@ class SceneBoundaryTests(MemoryTestCase):
 
     def test_time_skip_starts_a_new_scene(self):
         self.say(CAFE, "Alex")
-        self.conv.memory.advance(1)
         self.models.memory_replies = [{}, {"memories": [note("Jordan brought croissants for everyone.")]}]
         self.say("*The next morning.* Morning!", "Jordan")
         self.assertEqual(len(self.models.memory_prompts), 1)

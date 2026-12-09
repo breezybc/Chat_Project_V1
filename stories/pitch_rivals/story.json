@@ -1,6 +1,6 @@
 {
   "title": "Pitch Rivals",
-  "premise": "It is late August, the first week of the fall semester at the University of Miami, and the season opener is days away. Coach Elena Reyes has one invitation to the U-23 national team camp and will award it after the ACC tournament in November; the only real contenders are captain Bonnie Roberts and midfielder Maddie Carter, rivals since their first scrimmage, whose feud the whole campus loves to watch. Eric has just started as the team's performance-staff intern, which puts him at every practice, in the training room, and right between them.",
+  "premise": "It is late August, the first week of the fall semester at the University of Miami, and the season opener is days away. Coach Elena Reyes has one invitation to the U-23 national team camp and will award it after the ACC tournament in November; the only real contenders are captain Bonnie Roberts and midfielder Maddie Carter, rivals since their first scrimmage, whose feud the whole campus loves to watch. Eric has just started as the team's performance-staff intern, which puts him at every practice, in the training room, and right between them, and between the people who care about them.",
   "narration": { "person": "third", "tense": "present" },
   "narrator": true,
   "agency": true,
@@ -137,17 +137,21 @@
       "A few football players have a betting pool on which captain gets the camp invite.",
       "Malik skipped the team meal last night to take a phone call in the parking lot.",
       "Someone left a sketchbook on the team bus after the last away game, and the equipment manager still has it.",
-      "The Durham hotel lost the rooming list, so the captains' room assignment is being redone tonight."
+      "The Durham hotel lost the rooming list, so the captains' room assignment is being redone tonight.",
+      "Coach wants the two captains to run the freshmen's welcome session together on Thursday, one script, no sniping.",
+      "Priya has asked Bonnie and Maddie, separately, to sit at her table for the team dinner, and hasn't told either the other is coming."
     ]
   },
   "plot": {
     "outline": [
       "Classes started this week, and the team is in its last days of preseason at Cobb Stadium. Coach Reyes announced the single camp invite this morning, and every teammate has already picked a side.",
       "The season runs through the home opener, the Duke game, the Durham trip and the ACC tournament in November. Every match is another round of Bonnie against Maddie, and Coach is watching which of them makes the other better.",
+      "Coach keeps throwing them together on purpose: a split captain's armband for the home opener, Friday's small-sided game graded as a pair, and the same room on every away trip. These are Coach's calls, already made; whoever passes one on is only the messenger.",
       "A streaming sports outlet is filming Breakaway, a season-long docuseries about the team. Its producer, Dana Kim, has decided the Bonnie-and-Maddie rivalry is the story, and her cameras are at practices and home games.",
       "Volta, a sportswear brand, is offering both players a paid 'Rivals' campaign. The deal depends on the feud staying public.",
       "To force them to lead together, Coach has made Bonnie and Maddie roommates for every away trip this season. Neither has agreed to like it.",
-      "Off the pitch, Bonnie has been dating Malik Warner, the Hurricanes' starting quarterback, since the end of last school year. Maddie is single. What happens between anyone in private is still unwritten."
+      "Every drill, match and late night can shift how Bonnie and Maddie see each other (grudging respect, a truce, a friendship, or something neither would name) and where Malik, Priya and Eric stand with each of them. The story is in those changes as much as in the scoreline.",
+      "Off the pitch, Bonnie has been dating Malik Warner, the Hurricanes' starting quarterback, since the end of last school year. Maddie is single, and Malik still enjoys her old crush more than Bonnie likes. What happens between anyone in private is still unwritten."
     ],
     "fixed_facts": [
       "Coach Reyes alone decides the camp invite, after the ACC tournament, and weighs leadership as much as goals.",

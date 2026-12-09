@@ -107,10 +107,12 @@ class RulesTableTests(unittest.TestCase):
         self.assertEqual(perception.NARRATION["noise"], {SAME: FULL, OPEN: NOISE, CLOSED: NOISE, OUTSIDE: None})
         self.assertEqual(perception.NARRATION["silent"], {SAME: FULL, OPEN: None, CLOSED: None, OUTSIDE: None})
 
-    def test_strict_table_doors_make_no_difference_yet(self):
-        # The guide's muffled tier would be the one column that differs.
+    def test_the_table_itself_treats_doors_alike(self):
+        # Doors differ only through the muffled voices at home (audience),
+        # and the eavesdroppers at closed doors (Eric, Dec 8).
         for delivery, row in perception.RULES.items():
             self.assertEqual(row[OPEN], row[CLOSED], delivery)
+        self.assertEqual(perception.OPEN_DOOR, "words")      # Eric's choice on the card, Dec 8
 
 
 class PlaceTests(unittest.TestCase):
@@ -181,10 +183,78 @@ class DoorTests(unittest.TestCase):
         entry = message("Bonnie", '"Did you see what Coach posted?"', scene)
         self.assertEqual(audience(entry), {"Bonnie": FULL, "Maddie": FULL})
 
-    def test_open_door_normal_talk_still_reaches_nobody(self):
+    def test_open_door_normal_talk_is_overheard_at_home(self):
+        # Eric, Dec 8 (the card): in a house or an apartment, normal talk
+        # through an open door is overheard word for word.
         scene = state(doors={B1: "open"}, **self.where)
         entry = message("Bonnie", '"Did you see what Coach posted?"', scene)
-        self.assertEqual(audience(entry), {"Bonnie": FULL, "Maddie": FULL})
+        self.assertEqual(audience(entry), {"Bonnie": FULL, "Maddie": FULL, "Malik": HEARD, "Eric": HEARD})
+        seen = perception.view_for([entry], USER, user_name=USER)
+        self.assertEqual(seen[0]["segments"][0]["text"], "Overheard from Bedroom 1, out of sight")
+        self.assertIn("Coach", json.dumps(seen))
+        # What happens in there isn't seen: narration stays in the room.
+        self.assertNotIn("Eric", audience(message("Bonnie", "*Bonnie hides the brace.*", scene)))
+        # A whisper or a text still reaches only the one person.
+        whisper = message("Bonnie", '*Bonnie whispers to Maddie.* "Later."', scene)
+        self.assertEqual(audience(whisper), {"Bonnie": FULL, "Maddie": FULL})
+        # Either door shut keeps the words in: Bonnie's, or Eric's own.
+        self.assertNotIn("Eric", audience(message("Bonnie", '"Did you see it?"', state(doors={B1: "closed"}, **self.where))))
+        shut = state(doors={B1: "open", B2: "closed"}, **{**self.where, "Eric": B2})
+        self.assertNotIn("Eric", audience(message("Bonnie", '"Did you see it?"', shut)))
+        # Someone whose room is unknown might be behind any door: calls only.
+        unknown = state(doors={B1: "open"}, **{**self.where, "Eric": "Apartment"})
+        self.assertNotIn("Eric", audience(message("Bonnie", '"Did you see it?"', unknown)))
+
+    def test_overheard_talk_is_known_and_can_be_answered(self):
+        scene = state(doors={B1: "open"}, **self.where)
+        entry = message("Bonnie", '"Coach is starting me Saturday."', scene)
+        memory = Memory(None, 1, [{"name": name} for name in CAST], {"name": USER}, private_facts=[])
+        raw = [{"kind": "fact", "text": "Coach is starting Bonnie on Saturday", "known_by": []}]
+        notes = memory._validate(raw, ["Bonnie", "Maddie", "Malik", "Eric"], [], [entry])
+        self.assertIn("Eric", notes[0]["knowers"])
+        note = perception.hearing_note("Bonnie", scene, user_name=USER, places=PLACES)
+        self.assertIn("can overhear what you say through the open door", note)
+        self.assertIn("close the door", note)
+
+    def test_muffled_voices_are_one_line_per_conversation(self):
+        patch = mock.patch.object(perception, "OPEN_DOOR", "muffled")
+        patch.start()
+        self.addCleanup(patch.stop)
+        scene = state(doors={B1: "open"}, **self.where)
+        lines = [message("Bonnie", '"Did you see it?"', scene), message("Maddie", '"Saw it."', scene),
+                 message("Bonnie", '"And?"', scene)]
+        seen = perception.view_for(lines, USER, user_name=USER)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0]["segments"][0]["text"],
+                         "Voices come from Bedroom 1 (Bonnie and Maddie), too muffled to make out the words.")
+        # Something Eric hears or sees in between starts a new line.
+        mine = message(USER, '"Malik, pass the salt."', state(doors={B1: "open"}, **{**self.where, "Malik": LIVING}))
+        seen = perception.view_for(lines[:1] + [mine] + lines[1:2], USER, user_name=USER)
+        self.assertEqual(len(seen), 3)
+
+    def test_muffled_voices_only_in_a_home(self):
+        self.assertTrue(perception.in_home(B1, PLACES))
+        self.assertTrue(perception.in_home("Pike House / Kitchen"))
+        self.assertTrue(perception.in_home("Bonnie's Place / Bedroom"))
+        self.assertFalse(perception.in_home("Cobb Stadium / Locker Room"))
+        self.assertFalse(perception.in_home("Team Hotel / Room 214"))
+        scene = state(Eric="Cobb Stadium / Field", Bonnie="Cobb Stadium / Locker Room",
+                      Maddie="Cobb Stadium / Locker Room")
+        self.assertEqual(audience(message("Bonnie", '"Tape?"', scene)), {"Bonnie": FULL, "Maddie": FULL})
+
+    def test_the_other_answers_on_the_card_are_settings(self):
+        scene = state(doors={B1: "open"}, **self.where)
+        with mock.patch.object(perception, "OPEN_DOOR", "nothing"):
+            self.assertEqual(audience(message("Bonnie", '"Did you see it?"', scene)), {"Bonnie": FULL, "Maddie": FULL})
+        with mock.patch.object(perception, "OPEN_DOOR", "muffled"):
+            entry = message("Bonnie", '"Did you see what Coach posted?"', scene)
+            self.assertEqual(audience(entry)["Eric"], NOISE)
+            seen = perception.view_for([entry], USER, user_name=USER)
+            self.assertEqual(seen[0]["segments"][0]["text"],
+                             "Bonnie's voice comes from Bedroom 1, too muffled to make out the words.")
+            self.assertNotIn("Coach", json.dumps(seen))
+            note = perception.hearing_note("Bonnie", scene, user_name=USER, places=PLACES)
+            self.assertIn("can hear voices from your room through the open door, not the words", note)
 
     def test_eavesdropper_hears_and_nobody_inside_knows(self):
         manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
@@ -209,7 +279,7 @@ class DoorTests(unittest.TestCase):
         self.assertNotIn("door", note)
         # Malik's transcript has the words, from behind the door.
         seen = perception.view_for([talk], "Malik", user_name=USER)
-        self.assertIn("through the door", seen[0]["segments"][0]["text"])
+        self.assertEqual("Overheard from Bedroom 1, out of sight", seen[0]["segments"][0]["text"])
 
         # Walking away ends it.
         with mock.patch.object(scene_manager, "generate_scene_update", return_value='{"events": []}'):
@@ -293,15 +363,136 @@ class DoorTests(unittest.TestCase):
         later = message("Maddie", '"You have to tell her."', opened)
         # Records are kept as they were decided: the earlier line stays private.
         self.assertEqual(audience(early), {"Bonnie": FULL, "Maddie": FULL})
-        # Strict table: an open door alone doesn't carry normal talk.
-        self.assertEqual(audience(later), {"Bonnie": FULL, "Maddie": FULL})
-        # Walking in through it does: only what comes after reaches Malik.
+        # Once the door is open, the rest of the apartment overhears (Eric, Dec 8).
+        self.assertEqual(audience(later), {"Bonnie": FULL, "Maddie": FULL, "Malik": HEARD, "Eric": HEARD})
+        # Walking in through it: what comes after reaches Malik in full.
         joined = state(doors={B1: "open"}, **{**self.where, "Malik": B1})
         after = message("Maddie", '"Malik, back me up here."', joined)
         self.assertEqual(audience(after)["Malik"], FULL)
         seen = perception.view_for([early, later, after], "Malik", user_name=USER)
-        self.assertEqual([entry["speaker"] for entry in seen], ["Maddie"])
-        self.assertEqual(seen[0]["segments"], after["segments"])
+        self.assertEqual([entry["speaker"] for entry in seen], ["Maddie", "Maddie"])
+        self.assertEqual(seen[0]["segments"][0]["text"], "Overheard from Bedroom 1, out of sight")
+        self.assertNotIn("not telling Coach", json.dumps(seen))
+        self.assertEqual(seen[1]["segments"], after["segments"])
+
+
+class EavesdropTests(unittest.TestCase):
+    """Eric, Dec 8: behind a closed bedroom door, the only way to hear is to
+    listen at it; the listener is outside the bedroom, and someone inside
+    opening the door catches them."""
+
+    WHERE = dict(Eric=LIVING, Malik=KITCHEN, Bonnie=B1, Maddie=B1, Taylor=LIBRARY)
+
+    def manager(self, places=PLACES, doors=None, **where):
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=places)
+        for name, place in {**self.WHERE, **where}.items():
+            manager.state["characters"][name]["location"] = place
+        for room, value in (doors or {B1: "closed"}).items():
+            manager.state["rooms"][room] = {"door": value}
+        return manager
+
+    @staticmethod
+    def say(manager, speaker, text, events=()):
+        reply = json.dumps({"events": list(events)})
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=reply):
+            return manager.process_message(speaker, parse_segments(text))
+
+    def test_listener_stays_outside_whatever_the_scene_call_says(self):
+        text = "*Malik pads down the hall and presses his ear to Bonnie's door.*"
+        quote = "pads down the hall and presses his ear to Bonnie's door"
+        readings = [[], [{"who": "Malik", "kind": "arrive", "place": "Bonnie's door", "quote": quote}],
+                    [{"who": "Malik", "kind": "arrive", "place": "Bedroom 1", "quote": quote}],
+                    [{"who": "Malik", "kind": "arrive", "place": "Bonnie's room", "quote": "pads down the hall"}],
+                    [{"who": "Malik", "kind": "leave", "place": "", "quote": "pads down the hall"}]]
+        for events in readings:
+            with self.subTest(events=events):
+                manager = self.manager()
+                self.say(manager, "Malik", text, events)
+                malik = manager.state["characters"]["Malik"]
+                self.assertEqual(malik.get("listening"), B1)
+                self.assertEqual(malik["location"], "Apartment")     # at the door: in the apartment, not the room
+        manager = self.manager()
+        self.say(manager, "Malik", "*Malik creeps up to Bedroom 1 and listens at the door.*",
+                 [{"who": "Malik", "kind": "arrive", "place": "Bedroom 1", "quote": "creeps up to Bedroom 1"}])
+        self.assertEqual(manager.state["characters"]["Malik"].get("listening"), B1)
+        self.assertEqual(manager.state["characters"]["Malik"]["location"], "Apartment")
+
+    def test_what_a_listener_gets(self):
+        manager = self.manager()
+        self.say(manager, "Malik", "*Malik presses his ear to Bonnie's door.*")
+        scene = manager.snapshot()
+        talk = message("Bonnie", '"Coach is starting me over Maddie."', scene)
+        self.assertEqual(audience(talk), {"Bonnie": FULL, "Maddie": FULL, "Malik": HEARD})
+        self.assertNotIn("Malik", audience(message("Bonnie", '*Bonnie whispers to Maddie.* "Ankle."', scene)))
+        self.assertNotIn("Malik", audience(message("Bonnie", "*Bonnie hides the brace under her pillow.*", scene)))
+        # Eric, in the living room with Bonnie's door closed, gets nothing.
+        self.assertNotIn("Eric", audience(talk))
+
+    def test_listening_through_a_wall_is_from_where_they_are(self):
+        manager = self.manager()
+        self.say(manager, "Malik", "*Malik, in the kitchen, strains to hear what Bonnie is saying in Bedroom 1.*")
+        self.assertEqual(manager.state["characters"]["Malik"].get("listening"), B1)
+        self.assertEqual(manager.state["characters"]["Malik"]["location"], KITCHEN)
+
+    def test_a_hallway_on_file_is_where_a_listener_stands(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = {"places": APARTMENT["places"] + [{"name": "Hallway", "inside": "Apartment"}]}
+            Path(folder, "places.json").write_text(json.dumps(data), encoding="utf-8")
+            places = Places(load_places(folder, {name.casefold(): name for name in CAST + [USER]}))
+        manager = self.manager(places=places)
+        self.say(manager, "Malik", "*Malik pads down the hall and presses his ear to Bonnie's door.*")
+        self.assertEqual(manager.state["characters"]["Malik"]["location"], "Apartment / Hallway")
+        self.assertEqual(manager.state["characters"]["Malik"].get("listening"), B1)
+
+    def test_opening_the_door_from_inside_catches_the_listener(self):
+        manager = self.manager()
+        self.say(manager, "Malik", "*Malik presses his ear to Bonnie's door.*")
+        applied = self.say(manager, "Bonnie", '"Someone is out there." *Bonnie yanks the door open.*')
+        malik = manager.state["characters"]["Malik"]
+        self.assertNotIn("listening", malik)
+        self.assertEqual(malik["location"], B1)      # face to face in the doorway
+        self.assertEqual(malik["caught_listening"]["by"], "Bonnie")
+        self.assertIn({"character": "Malik", "location": B1}, applied)
+        self.assertEqual(perception.door(B1, manager.state, PLACES), "open")
+        self.assertIn("Just now: you opened the door of Bedroom 1 and caught Malik listening outside it.",
+                      manager.describe_for("Bonnie"))
+        self.assertIn("caught you listening", manager.describe_for("Malik"))
+        self.assertIn("caught Malik listening", manager.describe_for("Maddie"))
+        self.assertNotIn("caught", manager.describe_for(USER))      # Eric is in the living room
+        # The message that opened the door is seen by Malik, now in the doorway.
+        opened = message("Bonnie", '*Bonnie yanks the door open.*', manager.snapshot())
+        self.assertEqual(audience(opened)["Malik"], FULL)
+        # The reminder lasts a few messages.
+        for _ in range(scene_manager.CAUGHT_FOR):
+            self.say(manager, "Maddie", '"Malik. Seriously?"')
+        self.assertNotIn("caught_listening", manager.state["characters"]["Malik"])
+
+    def test_coming_out_past_the_listener_or_opening_from_outside(self):
+        manager = self.manager()
+        self.say(manager, "Malik", "*Malik presses his ear to Bonnie's door.*")
+        self.say(manager, "Bonnie", "*Bonnie flings the door open and storms out to the kitchen.*",
+                 [{"who": "Bonnie", "kind": "leave", "place": "Kitchen", "quote": "storms out to the kitchen"}])
+        malik = manager.state["characters"]["Malik"]
+        self.assertEqual(manager.state["characters"]["Bonnie"]["location"], KITCHEN)
+        self.assertEqual(malik["location"], "Apartment")     # still outside, but caught
+        self.assertEqual(malik["caught_listening"]["by"], "Bonnie")
+        # Opened by someone outside the room: nobody inside catches anyone.
+        manager = self.manager(Eric="Apartment")
+        self.say(manager, "Malik", "*Malik presses his ear to Bonnie's door.*")
+        self.say(manager, USER, "*I push Bonnie's door open.*")
+        self.assertNotIn("caught_listening", manager.state["characters"]["Malik"])
+
+    def test_the_user_listening_is_caught_too(self):
+        manager = self.manager()
+        self.say(manager, USER, "*I press my ear to Bonnie's door.*")
+        self.assertEqual(manager.state["characters"][USER].get("listening"), B1)
+        self.assertEqual(manager.state["characters"][USER]["location"], "Apartment")
+        talk = message("Maddie", '"Tell him tonight."', manager.snapshot())
+        self.assertEqual(audience(talk)[USER], HEARD)
+        self.say(manager, "Maddie", "*Maddie opens the door.*")
+        self.assertEqual(manager.state["characters"][USER]["location"], B1)
+        self.assertIn("Just now: Maddie opened the door of Bedroom 1 and caught Eric listening outside it.",
+                      manager.describe_for(USER))
 
 
 class SameRoomTests(unittest.TestCase):
@@ -354,7 +545,8 @@ class SameRoomTests(unittest.TestCase):
     def test_normal_talk_reaches_the_room(self):
         scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=KITCHEN, Taylor=LIBRARY)
         entry = message(USER, '"Who wants pizza?"', scene)
-        self.assertEqual(audience(entry), {"Eric": FULL, "Bonnie": FULL, "Maddie": FULL})
+        # Malik in the open-plan kitchen overhears it (Eric, Dec 8).
+        self.assertEqual(audience(entry), {"Eric": FULL, "Bonnie": FULL, "Maddie": FULL, "Malik": HEARD})
 
     def test_asleep_people_get_nothing(self):
         scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, asleep=("Maddie",))
@@ -445,8 +637,9 @@ class KnowledgeTests(unittest.TestCase):
         self.assertCountEqual(notes[0]["knowers"], ["Bonnie", "Eric"])
 
     def test_late_arrival_does_not_know_the_start(self):
-        scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=KITCHEN)
-        arrived = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=LIVING)
+        # Malik behind his closed door: he can't overhear (the open kitchen would).
+        scene = state(doors={B2: "closed"}, Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=B2)
+        arrived = state(doors={B2: "closed"}, Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=LIVING)
         lines = [f'"Line {n} about the weather."' for n in range(1, 13)]
         lines[2] = '"The scholarship letter came, and I got the full ride."'
         entries = [message("Bonnie" if n % 2 else "Maddie", line, scene if n < 10 else arrived)
@@ -460,7 +653,7 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_room_unknown_gets_calls_not_talk(self):
         scene = state(Eric=KITCHEN, Bonnie=KITCHEN, Taylor="Apartment")
-        self.assertNotIn("Taylor", audience(message(USER, '"Dinner is almost ready."', scene)))
+        self.assertNotIn(audience(message(USER, '"Dinner is almost ready."', scene)).get("Taylor"), perception.HEARS)
         call = message(USER, '*I call out down the hall.* "Dinner is ready!"', scene)
         self.assertEqual(audience(call)["Taylor"], HEARD)
         crash = message("Bonnie", "*Bonnie knocks over the pan with a crash.*", scene)
@@ -478,7 +671,7 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_secret_guard_goes_by_who_heard(self):
         fact = {"text": "Bonnie's right ankle is injured", "known_by": ["Bonnie"], "keys": ["ankle"]}
-        bedroom = state(Eric=B1, Bonnie=B1, Maddie=KITCHEN)
+        bedroom = state(doors={B1: "closed"}, Eric=B1, Bonnie=B1, Maddie=KITCHEN)
         asked = message(USER, '"How is your ankle, really?"', bedroom)
         earlier = [(asked["speaker"], asked["segments"],
                     {name for name, level in audience(asked).items() if level in perception.HEARS})]
@@ -531,7 +724,8 @@ class StateTests(unittest.TestCase):
         return entry
 
     def test_schema_seven_saves_perception(self):
-        self.assertEqual(SCHEMA_VERSION, 7)
+        # Schema 7 added the perception column; 8 (Dec 8) added character_state.
+        self.assertGreaterEqual(SCHEMA_VERSION, 7)
         columns = {row[1] for row in self.store.conn.execute("PRAGMA table_info(messages)")}
         self.assertIn("perception", columns)
 
@@ -631,6 +825,27 @@ class SceneManagerDoorTests(unittest.TestCase):
         self.assertEqual(self.manager.location_of("Bonnie"), KITCHEN)
         self.assertEqual(self.door(), "closed")
 
+    def test_door_behind_someone_whose_move_reads_as_an_arrival(self):
+        # Heretic v2 (Dec 8 battery) reads the same exit as "arrive" in the
+        # kitchen; the door shut behind her is still Bedroom 1's.
+        events = json.dumps({"events": [{"who": "Bonnie", "names": ["Bonnie"], "kind": "arrive",
+                                         "place": "Kitchen", "quote": "Bonnie slips out to the kitchen"}]})
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=events):
+            self.manager.process_message("Bonnie", parse_segments(
+                "*Bonnie slips out to the kitchen and pulls the door shut behind her.*"))
+        self.assertEqual(self.manager.location_of("Bonnie"), KITCHEN)
+        self.assertEqual(self.door(), "closed")
+
+    def test_walking_in_and_shutting_the_door_is_the_new_room(self):
+        self.manager.state["characters"]["Maddie"]["location"] = LIVING
+        events = json.dumps({"events": [{"who": "Maddie", "names": ["Maddie"], "kind": "arrive",
+                                         "place": "Bedroom 1", "quote": "Maddie walks into Bedroom 1"}]})
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value=events):
+            self.manager.process_message("Maddie", parse_segments(
+                "*Maddie walks into Bedroom 1 and shuts the door.*"))
+        self.assertEqual(self.manager.location_of("Maddie"), B1)
+        self.assertEqual(self.door(), "closed")
+
     def test_a_room_the_building_lacks_is_the_building(self):
         events = json.dumps({"events": [{"who": "Malik", "names": ["Malik"], "kind": "arrive",
                                          "place": "Hallway", "quote": "Malik walks into the hallway"}]})
@@ -701,8 +916,11 @@ class SceneManagerDoorTests(unittest.TestCase):
         self.assertEqual(self.manager.presence()["Malik"]["status"], "elsewhere")   # room unknown
 
     def test_hearing_note_says_who_cannot_hear(self):
+        self.manager.state["rooms"][B1] = {"door": "closed"}
         note = perception.hearing_note("Malik", self.manager.snapshot(), user_name=USER, places=PLACES)
-        self.assertIn("elsewhere in Apartment and can't hear you talk normally", note)
+        self.assertIn("Bonnie and Maddie are elsewhere in Apartment and can't hear you talk normally", note)
+        # Eric in the open-plan living room can (Eric, Dec 8).
+        self.assertIn("Eric is elsewhere in Apartment but can overhear what you say", note)
         self.assertNotIn("Bedroom", note)
 
 
@@ -911,8 +1129,31 @@ class ConversationTests(unittest.TestCase):
         rows = self.store.load_messages(self.conv.thread_id)
         self.assertEqual(rows[-1]["speaker"], "Bonnie")
 
+    def test_overheard_through_an_open_door_can_be_answered(self):
+        # Eric, Dec 8: at home, talk through an open door is overheard, so
+        # Bonnie can answer from her room, and Eric overhears her answer.
+        self.place(doors={B1: "open", B2: "closed"}, Eric=LIVING, Bonnie=B1, Maddie=B2, Malik=B2,
+                   Taylor=LIBRARY)
+        self.say('"Who left the milk out?"', "Bonnie")
+        rows = self.store.load_messages(self.conv.thread_id)
+        self.assertEqual([row["speaker"] for row in rows], [USER, "Bonnie"])
+        self.assertEqual(rows[1]["perception"]["audience"].get(USER), HEARD)
+
+    def test_a_secret_listener_does_not_answer(self):
+        self.place(doors={B1: "closed"}, Eric=B1, Bonnie=B1, Maddie=B2, Malik="Apartment", Taylor=LIBRARY)
+        self.conv.scene_manager.state["characters"]["Malik"]["listening"] = B1
+        self.say('"Malik would never get it."', "Malik")
+        rows = self.store.load_messages(self.conv.thread_id)
+        self.assertEqual(rows[0]["perception"]["audience"]["Malik"], HEARD)
+        self.assertNotIn("Malik", [row["speaker"] for row in rows])
+        # Called by name, he can answer: then he isn't hiding any more.
+        self.say('"Malik? Is that you out there?"', "Malik")
+        rows = self.store.load_messages(self.conv.thread_id)
+        self.assertEqual(rows[-1]["speaker"], "Malik")
+
     def test_nobody_hears_eric_alone(self):
-        self.place(Eric=KITCHEN, Bonnie=B1, Maddie=B2, Malik=LIVING, Taylor=LIBRARY)
+        self.place(doors={B1: "closed", B2: "closed"}, Eric=KITCHEN, Bonnie=B1, Maddie=B2, Malik=B2,
+                   Taylor=LIBRARY)
         self.say("Taylor, you there?", "Taylor")
         rows = self.store.load_messages(self.conv.thread_id)
         self.assertEqual([row["speaker"] for row in rows], [USER])

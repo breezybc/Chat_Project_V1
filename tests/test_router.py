@@ -218,6 +218,32 @@ class RouterTests(unittest.TestCase):
                                latest_user_message="Alex, Taylor?")
         self.assertEqual(decision["next_speaker"], END_INTERACTION)
 
+    RELEVANT = {"Jordan": "feels hurt by Alex: Alex laughed at Jordan's miss.", "Taylor": "promised: x"}
+
+    def test_scene_initiative_comes_after_whoever_the_moment_concerns(self):
+        """Initiative when it's relevant to the scene (Eric, Dec 8): on a
+        user turn the reading may name someone whose own reason bears on
+        the scene; they go once the people spoken to or concerned have, and
+        only one a batch."""
+        reading = {"concerned": ["Alex"], "initiative": "Jordan"}
+        speakers, _ = self.batch(reading, ["Sure.", "x", "y"], relevant=self.RELEVANT,
+                                 latest_user_message="Alex, ready?")
+        self.assertEqual(speakers, ["Alex", "Jordan"])
+        system = self.prompts[0][0]
+        self.assertIn("  - Jordan: feels hurt by Alex", system)
+        self.assertNotIn("Taylor: promised", system)               # not here
+        self.assertIn('"initiative": "name or empty"', system)
+        decision = self.decide({"initiative": "Jordan"}, relevant=self.RELEVANT, latest_user_message="*I sit.*")
+        self.assertEqual((decision["next_speaker"], decision.get("initiative")), ("Jordan", True))
+
+    def test_scene_initiative_needs_a_relevant_name_and_no_continue(self):
+        self.assertEqual(self.decide({"initiative": "Alex"}, relevant=self.RELEVANT,
+                                     latest_user_message="*I sit.*")["next_speaker"], END_INTERACTION)
+        self.decide({"concerned": ["Alex"]})
+        self.assertNotIn('"initiative"', self.prompts[-1][0])     # nobody's reason bears on it
+        self.decide({}, relevant=self.RELEVANT, carry_on=True)
+        self.assertNotIn("one of these characters", self.prompts[-1][0])
+
 
 class ParseReadingTests(unittest.TestCase):
     """ROADMAP error 15: a router reply cut off by its token limit."""

@@ -247,7 +247,7 @@ class IntimacyEngineTests(EngineTestCase):
             models.append(model)
             return '*Alex pulls Eric closer.* "C\'mere."'
 
-        with mock.patch.object(conversation_module, "INTIMATE_MODEL", "story-explicit"), \
+        with mock.patch.object(conversation_module.llm_client, "INTIMATE_MODEL", "story-explicit"), \
                 mock.patch.object(conversation_module, "generate_response", character):
             self.say(BEDROOM, INTIMATE)
             self.say("*We stop and talk.*", "Alex")

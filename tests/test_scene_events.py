@@ -290,13 +290,15 @@ class SceneEventTests(unittest.TestCase):
                                    "Malik": "Cobb Stadium"})   # the first location brings everyone
         self.run_message("Eric", [narr("Friday, the small-sided game. Coach puts Bonnie and Maddie on one team "
                                        "against the starting back line and grades them as a pair.")], [])
+        # A time skip: Malik keeps his place here; time_skip.py then places
+        # him plausibly (task 15). He isn't in Eric's new scene either way.
         self.assertEqual(state(), {"Eric": "Small-Sided Game", "Bonnie": "Small-Sided Game",
-                                   "Maddie": "Small-Sided Game", "Malik": None})
+                                   "Maddie": "Small-Sided Game", "Malik": "Cobb Stadium"})
         self.run_message("Eric", [narr("After practice, the training room. Bonnie is on the table, alone with Eric, "
                                        "untying her right boot slowly.")],
                          [here("Bonnie", ["Bonnie"])])
         self.assertEqual(state(), {"Eric": "Training Room", "Bonnie": "Training Room",
-                                   "Maddie": "Small-Sided Game", "Malik": None})
+                                   "Maddie": "Small-Sided Game", "Malik": "Cobb Stadium"})
         self.run_message("Eric", [narr("Maddie walks in for a band and stops when she sees Bonnie on the table.")],
                          [event("Maddie", "arrive", "here", ["Maddie"], "Maddie walks in for a band"),
                           here("Bonnie", ["Bonnie"])])
@@ -312,7 +314,7 @@ class SceneEventTests(unittest.TestCase):
                                        "half; at the break Miami is up 1-0 and she has to hand it to Maddie in front "
                                        "of the Breakaway cameras.")], [], frozen={"Bonnie", "Maddie"})
         self.assertEqual(state(), {"Eric": "Home Opener", "Bonnie": "Home Opener", "Maddie": "Home Opener",
-                                   "Malik": None})
+                                   "Malik": "Outside"})
         for text in ("Second half. Maddie wins the ball back in midfield and puts Bonnie through for the second "
                      "goal. Miami wins 2-0.",
                      "In the tunnel, Dana Kim holds up her phone: FSU's captain on a podcast, saying Miami's "
@@ -323,14 +325,14 @@ class SceneEventTests(unittest.TestCase):
                                        "use takes where both of them land the trick: a give-and-go into a crossbar "
                                        "hit.")], [])
         self.assertEqual(state(), {"Eric": "Volta shoot", "Bonnie": "Volta shoot", "Maddie": "Volta shoot",
-                                   "Malik": None})
+                                   "Malik": "Outside"})
         self.run_message("Eric", [narr("That night, the team hotel in Durham. Coach's roommate rule puts Bonnie and "
                                        "Maddie in one room, and Eric drops off their recovery bands at the door.")],
                          [event("Eric", "arrive", "Hotel Room", ["Eric"],
                                 "Eric drops off their recovery bands at the door"),
                           here("Bonnie and Maddie", ["Bonnie", "Maddie"])])
         self.assertEqual(state(), {"Eric": "Hotel Room", "Bonnie": "Hotel Room", "Maddie": "Hotel Room",
-                                   "Malik": None})
+                                   "Malik": "Outside"})
         self.run_message("Maddie", [narr("Maddie kicks the duffel bag back toward the door and flops onto her bed.")],
                          [event("Maddie", "leave", None, ["Maddie"], "kicks the duffel bag back toward the door")])
         self.assertEqual(self.where("Maddie"), "Hotel Room")
@@ -340,7 +342,8 @@ class SceneEventTests(unittest.TestCase):
         self.run_message("Eric", [narr("Next morning, the film room. Taylor texts that she's running late, and the "
                                        "room feels empty without Jordan.")], [])
         self.assertEqual(self.where("Eric"), "Film Room")
-        self.assertEqual([self.where(n) for n in NAMES], [None, None, None])
+        self.assertEqual([self.where(n) for n in NAMES], ["Cafe", "Cafe", "Cafe"])   # time_skip.py places them
+        self.assertEqual(self.manager.eligible_characters()[0], [])
         # Nobody follows the user anywhere unless named or referred to.
         self.place(Alex="Film Room")
         self.run_message("Eric", [narr("After lunch, the library.")], [])
@@ -369,13 +372,21 @@ class SceneEventTests(unittest.TestCase):
         self.run_message("Taylor", [say('"Hey."')], [], here="Hotel")
         self.assertEqual(self.where("Taylor"), "Hotel")
 
-    def test_time_skip_leaves_the_others_unplaced(self):
+    def test_a_time_skip_header_moves_only_the_user(self):
+        # Task 15 replaced the Dec 7 rule (a skip unplaced everyone): the
+        # others keep their places here, and time_skip.py places them.
         self.place(Eric="The Rat", Alex="The Rat", Jordan="The Rat", Taylor="Home")
         self.run_message("Eric", [narr("Next morning, the film room.")],
                          [event("", "arrive", "Film Room", ["Eric"])])
         self.assertEqual(self.where("Eric"), "Film Room")
-        self.assertEqual([self.where(n) for n in NAMES], [None, None, None])
+        self.assertEqual([self.where(n) for n in NAMES], ["The Rat", "The Rat", "Home"])
         self.assertEqual(self.manager.eligible_characters()[0], [])
+        # A guessed place is "probably" until a message places them.
+        self.manager.place("Alex", "Alex's place", inferred=True)
+        self.assertIn("- Alex: probably Alex's place (not with Eric", self.manager.describe())
+        self.run_message("Eric", [narr("Alex walks into the film room.")],
+                         [event("Alex", "arrive", "Film Room", ["Alex"])])
+        self.assertFalse(self.manager.inferred("Alex"))
 
     # ----- saved snapshots ----------------------------------------------------------
 

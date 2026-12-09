@@ -36,6 +36,7 @@ class FakeModels:
         self.fail_on_reply = None      # (exception, reply number) to raise
         self.replies = 0
         self.router_prompts = []       # system prompts the router received
+        self.initiative = None         # the next reading's "initiative" (a name)
         self.turn_prompts = []         # (system prompt, turn prompt, num_predict)
         self.relationship_events = []  # one list of events per relationship call
         self.relationship_prompts = []
@@ -44,10 +45,24 @@ class FakeModels:
         self.memory_replies = []       # one dict per memory call (extraction or summary)
         self.scripted = {}             # name -> lines a character says next, one per turn
         self.memory_prompts = []       # (system prompt, prompt)
+        self.state_replies = []        # one dict per scene review (character_state.py)
+        self.state_prompts = []        # (system prompt, prompt)
+        self.time_skip_replies = []    # one dict per time-skip call (time_skip.py)
+        self.time_skip_prompts = []    # (system prompt, prompt)
 
     def memory(self, system_prompt, user_prompt):
         self.memory_prompts.append((system_prompt, user_prompt))
         reply = self.memory_replies.pop(0) if self.memory_replies else {}
+        return json.dumps(reply)
+
+    def state(self, system_prompt, user_prompt):
+        self.state_prompts.append((system_prompt, user_prompt))
+        reply = self.state_replies.pop(0) if self.state_replies else {"characters": []}
+        return json.dumps(reply)
+
+    def time_skip(self, system_prompt, user_prompt):
+        self.time_skip_prompts.append((system_prompt, user_prompt))
+        reply = self.time_skip_replies.pop(0) if self.time_skip_replies else {"people": []}
         return json.dumps(reply)
 
     def agency(self, system_prompt, user_prompt, num_predict=0):
@@ -83,6 +98,10 @@ class FakeModels:
                 reading.update(walk_on=entry["walk_on"], walk_on_name=entry.get("walk_on_name"))
             elif entry.get("next_speaker") not in (None, "END"):
                 reading["concerned"].append(entry["next_speaker"])
+        if self.initiative:
+            # The reading's "initiative": on /continue, or on a user turn
+            # when someone's own reason bears on the scene (character state).
+            reading["initiative"], self.initiative = self.initiative, None
         return json.dumps(reading)
 
     def character(self, system_prompt, conversation_prompt, *, think=False, num_predict=0):
@@ -114,6 +133,8 @@ class EngineTestCase(unittest.TestCase):
             mock.patch.object(conversation_module, "generate_relationship_response", self.models.relationships),
             mock.patch.object(conversation_module, "generate_outcome_response", self.models.outcomes),
             mock.patch.object(conversation_module, "generate_memory_response", self.models.memory),
+            mock.patch.object(conversation_module, "generate_state_response", self.models.state),
+            mock.patch.object(conversation_module, "generate_time_skip_response", self.models.time_skip),
         ]
         for patch in patches:
             patch.start()
