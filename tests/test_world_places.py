@@ -508,7 +508,11 @@ class HomeAtATimeSkipTests(unittest.TestCase):
         found = self.plan({"people": []}, Eric=APT, Bonnie=backyard, Maddie=backyard, Malik=backyard)
         self.assertEqual(found["Bonnie"]["location"], "Bonnie's Apartment")
         self.assertEqual(found["Maddie"]["location"], "Lakeside Village / Maddie's Room")
-        self.assertEqual(found["Malik"]["location"], backyard)
+        # dec9e: Malik lives there, so he's in his own room upstairs.
+        self.assertEqual(found["Malik"]["location"], MALIKS_PIKE_ROOM)
+        self.assertEqual(time_skip.own_bed(backyard, PLACES, "Malik"), MALIKS_PIKE_ROOM)
+        self.assertIsNone(time_skip.own_bed(MALIKS_PIKE_ROOM, PLACES, "Malik"))
+        self.assertIsNone(time_skip.own_bed(backyard, PLACES, "Bonnie"))
         self.assertTrue(time_skip.resting(SPARE, PLACES, "Bonnie"))
         self.assertTrue(time_skip.resting(MALIKS_PIKE_ROOM, PLACES, "Bonnie"))
         self.assertFalse(time_skip.resting(KITCHEN, PLACES, "Bonnie"))

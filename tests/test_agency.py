@@ -243,6 +243,80 @@ class PersuasionOutcomeTests(unittest.TestCase):
         self.assertEqual([d["id"] for d in report["touched"]], [1])
         self.assertEqual(report["persuasion"], [("Alex", "Eric", "reluctant")])
 
+    def test_a_compromise_on_an_open_decision_argues_it(self):
+        # Live, Dec 9 (dec9b): "your lift moves to seven, same session" while
+        # Malik refused "skip your lift at six" came back as a new routine
+        # proposal in 2 of 2 runs, so the argument was never rated.
+        self.message(
+            detect(propose("Eric asks Alex to skip practice and do a sprint drill instead")),
+            {"new": {"Alex": {"motive_fit": 0, "concern": "Undermining my own training routine",
+                              "condition": "Only if the drill is hard and I can still do my lifts later"}}},
+        )
+        report = self.message(
+            detect(propose("Eric proposes moving Alex's lift time from 6 AM to 7 AM as a favor", "routine")),
+            {"arguments": [argue(1, "Alex", 2)]},
+            text="Fair, it's a favor. Your lift moves to seven, same session.",
+        )
+        self.assertIsNone(report["routine"])
+        self.assertEqual([d["id"] for d in report["touched"]], [1])
+        self.assertEqual(report["persuasion"], [("Alex", "Eric", "reluctant")])
+
+    def test_a_deal_on_the_latest_refusal_argues_it_with_no_shared_word(self):
+        # Live, dec9c: "skip practice and do a sprint drill" and "moving
+        # Malik's lifting session to 7 PM as a favor" share no word.
+        self.message(
+            detect(propose("Eric asks Alex to skip practice and do a sprint drill")),
+            {"new": {"Alex": {"motive_fit": 0, "concern": "Disrupts my training schedule"}}},
+        )
+        report = self.message(
+            detect(propose("Eric proposes moving Alex's session to 7 PM as a favor", "significant")),
+            {"arguments": [argue(1, "Alex", 2)]},
+            text="Fair, it's a favor. I cleared it: your lift moves to seven, same session.",
+        )
+        self.assertEqual([d["id"] for d in report["touched"]], [1])
+        self.assertEqual(len(self.agency.open_decisions()), 0)
+
+    def test_remarks_and_opinion_questions_are_not_proposals(self):
+        # Error 47 (Eric, Dec 9): questions and remarks aren't proposals.
+        for text in ("You two should hear what FSU's captain said about you.", "Alex, fair's fair?",
+                     "Maybe you owe Jordan an apology?", "Alex, settle it. Who won?", "You think she meant it?",
+                     # dec9e: a verdict lead-in before a colon
+                     "That's clean, Jordan. Alex, be honest: was that a better finish than yours?"):
+            report = self.message(detect(propose("hear what the captain said", "significant")), text=text)
+            self.assertEqual(report["touched"], [], text)
+            self.assertIsNone(report["routine"], text)
+        self.assertEqual(self.agency.open_decisions(), [])
+
+    def test_requests_are_still_proposals(self):
+        from agency import _only_remarks
+        for text in ("Skip practice.", "Want to grab food?", "Let's go.", "Come on, man. Just say yes.",
+                     "Alex, skip your lift tomorrow and pace the sprint drill instead?", "Jordan, apologize to Alex.", "Alex, Jordan, you two need a ride?"):
+            self.assertFalse(_only_remarks(text, ["Alex", "Jordan", "Eric"]), text)
+
+    def test_a_remark_after_scene_narration_is_not_a_proposal(self):
+        # The live line (dec9b turn 24) came with narration that decides nothing.
+        report = self.agency.process_user_message(
+            [{"type": "narration", "text": "In the tunnel, Dana holds up her phone: a podcast naming them both."},
+             {"type": "dialogue", "text": "You two should hear what FSU's captain said about you."}], [],
+            turn=1, index=1, present=["Alex", "Jordan"]) if not setattr(self.model, "replies",
+            [detect(propose("listen to the podcast", "significant"))]) else None
+        self.assertEqual(report["touched"], [])
+        from agency import _decides_for_others
+        self.assertTrue(_decides_for_others("Alex agrees to come along.", ["Alex"]))
+
+    def test_a_new_proposal_to_someone_else_or_on_something_else_stays_new(self):
+        self.message(
+            detect(propose("Eric asks Alex to skip practice and do a sprint drill instead")),
+            {"new": {"Alex": {"motive_fit": 0, "condition": "Only if I can still do my lifts later"}}},
+        )
+        # Jordan holds no position on it: a new proposal, even about the lift.
+        report = self.message(detect(propose("Eric asks Jordan to spot his lift", "routine", ("Jordan",))))
+        self.assertEqual(report["routine"], "Eric asks Jordan to spot his lift")
+        # Alex, on another subject: new too.
+        report = self.message(detect(propose("Eric asks Alex to grab dinner after", "routine")))
+        self.assertEqual(report["routine"], "Eric asks Alex to grab dinner after")
+        self.assertEqual(report["persuasion"], [])
+
     def open_refusal(self, **rating):
         """Turn 1: Alex refuses a significant proposal (medium resistance)."""
         report = self.message(detect(propose()), {"new": {"Alex": {"motive_fit": 0, **rating}}})
@@ -264,6 +338,17 @@ class PersuasionOutcomeTests(unittest.TestCase):
         report = self.message(detect(revisits=[1]), {"arguments": [argue(1, "Alex", 1)]})
         self.assertEqual(report["persuasion"], [])                      # down to low, not won
         report = self.message(detect(revisits=[1]), {"arguments": [argue(1, "Alex", 1)]})
+        self.assertEqual(report["persuasion"], [("Alex", "Eric", "pressured")])
+
+    def test_a_bare_push_uses_one_of_the_two_attempts(self):
+        # Eric, Dec 9: a bare push ("Come on, man. Just say yes.") uses one
+        # of the two attempts; a reason that then wins exactly is "pressured".
+        self.open_refusal()
+        report = self.message(detect(revisits=[1]), {"arguments": [argue(1, "Alex", 0)]})
+        position = report["touched"][0]["positions"]["Alex"]
+        self.assertEqual((position["level"], position["attempts"], position["locked"]), (2, 1, False))
+        self.assertEqual(report["persuasion"], [])
+        report = self.message(detect(revisits=[1]), {"arguments": [argue(1, "Alex", 2)]})
         self.assertEqual(report["persuasion"], [("Alex", "Eric", "pressured")])
 
     def test_pushing_after_a_firm_no_keeps_adding_tension(self):
@@ -350,8 +435,9 @@ class DecisionEngineTests(EngineTestCase):
         self.say(text, *speakers)
 
     def propose_park(self, **speakers):
+        # An opening places only the people it names (Eric, Dec 9, error 49).
         self.say_with(
-            "*We all walk to the park.*",
+            "*Alex, Jordan, Taylor and I all walk to the park.*",
             detect(propose("Walk to the park", affected=("Alex", "Jordan"))),
             {"new": {"Alex": {"motive_fit": 0, "concern": "It's about to rain."},
                      "Jordan": {"motive_fit": 2}}},

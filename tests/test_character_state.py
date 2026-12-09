@@ -452,14 +452,16 @@ class EngineReviewTests(EngineTestCase):
 
     def setUp(self):
         super().setUp()
-        self.models.scene_updates["walk into the cafe"] = [{"character": "Eric", "location": "Cafe"}]
+        # An opening places only the people it names (Eric, Dec 9, error 49).
+        self.models.scene_updates["walk into the cafe"] = [
+            {"character": name, "location": "Cafe"} for name in ("Eric", "Alex")]
         self.models.scene_updates["walk to the library"] = [{"character": "Eric", "location": "Library"}]
         self.models.scripted["Alex"] = ['"I am going to win trivia night, watch me."']
         self.aim = {"name": "Alex", "aim": "Wants to win trivia night", "aim_quote": "going to win trivia night"}
 
     def test_a_finished_scene_is_reviewed_and_its_aim_kept(self):
         self.conv.set_meanwhile(False)
-        self.say("*I walk into the cafe.* Hi!", "Alex")
+        self.say("*I walk into the cafe. Alex is at the counter.* Hi!", "Alex")
         self.assertEqual(self.models.state_prompts, [])          # the scene is still going
         self.models.state_replies = [{"characters": [self.aim]}]
         self.say("*I walk to the library.*")
@@ -477,7 +479,7 @@ class EngineReviewTests(EngineTestCase):
         self.assertEqual(self.conv.character_state.aim("Alex"), "")
 
     def leave_alex_with_an_aim(self):
-        self.say("*I walk into the cafe.* Hi!", "Alex")
+        self.say("*I walk into the cafe. Alex is at the counter.* Hi!", "Alex")
         self.models.state_replies = [{"characters": [self.aim]}]
         self.say("*I walk to the library.*")
 
@@ -610,6 +612,30 @@ class InitiativeTests(EngineTestCase):
         self.conv.undo_last_turn()
         self.conv.undo_last_turn()
         self.assertEqual(self.conv.character_state.state.get("initiative", {}), {})
+
+    def test_a_strong_reason_gets_the_last_line_when_the_reading_names_nobody(self):
+        """dec9e: Bonnie, hurt by Maddie, sat through a scene with her and
+        never acted on it, since the reading never named her. Python gives
+        someone with a strong reason (an aim, a promise, a feeling) that
+        names someone here a line once the person spoken to has answered."""
+        self.promise()                                            # Alex promised Jordan
+        self.say("What's up, Jordan?", "Jordan")
+        self.assertEqual(self.batch_speakers(), ["Jordan", "Alex"])
+        self.assertIn("INITIATIVE: Alex has a reason of Alex's own that bears on this moment (promised: Alex "
+                      "promised Jordan", self.models.turn_prompts[-1][1])
+        route = [e for e in self.events if e["type"] == "route"][-1]
+        self.assertIn("bears on this scene", route["reason"])
+        # Waiting on a promise isn't strong enough on its own.
+        self.say("Alex, the sheets?", "Alex")
+        self.assertEqual(self.batch_speakers(), ["Alex"])
+
+    def test_someone_picked_anyway_speaks_with_their_reason(self):
+        self.promise()
+        self.say("What's up, Jordan?", "Jordan", "Alex")
+        self.assertEqual(self.batch_speakers(), ["Jordan", "Alex"])
+        self.assertIn("INITIATIVE: Alex has a reason", self.models.turn_prompts[-1][1])
+        jordan = [prompt for _, prompt, _ in self.models.turn_prompts if "Write Jordan's next turn" in prompt][-1]
+        self.assertNotIn("INITIATIVE:", jordan)
 
     def test_nobody_spoken_to_lets_them_go_first(self):
         self.promise()

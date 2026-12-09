@@ -335,6 +335,31 @@ class DoorTests(unittest.TestCase):
                  "segments": parse_segments('*Malik walks into the kitchen.* "Ice delivery."')}
         self.assertEqual(perception.where(entry, moved, user_name=USER, before=before), KITCHEN)
 
+    def test_the_words_of_a_spoken_exit_are_heard_where_they_were_said(self):
+        # ROADMAP task 14 check 4: "I'm going to bed." takes Bonnie to her
+        # room (scene_manager._spoken_exit); she said it in the living room.
+        before = state(**{**self.where, "Eric": LIVING, "Bonnie": LIVING})
+        after = state(**{**self.where, "Eric": LIVING, "Bonnie": B1})
+        entry = {"speaker": "Bonnie", "message_type": "character", "focus_location": None,
+                 "segments": parse_segments("\"I'm going to bed. Night, Eric.\" *She stretches.*")}
+        self.assertEqual(perception.where(entry, after, user_name=USER, before=before), LIVING)
+        # Words after a narrated move are said in the new place.
+        entry = {"speaker": "Bonnie", "message_type": "character", "focus_location": None,
+                 "segments": parse_segments("*Bonnie walks into her room.* \"I'm going to bed.\"")}
+        self.assertEqual(perception.where(entry, after, user_name=USER, before=before), B1)
+        # End to end: the scene manager moves her, and Eric, in the living
+        # room with her, hears it in full (not through her door).
+        manager = SceneManager(CAST, USER, pronouns=PRONOUNS, places=PLACES)
+        for name, place in {**self.where, "Eric": LIVING, "Bonnie": LIVING}.items():
+            manager.state["characters"][name]["location"] = place
+        manager.state["rooms"][B1] = {"door": "closed"}
+        start = manager.snapshot()
+        with mock.patch.object(scene_manager, "generate_scene_update", return_value='{"events": []}'):
+            manager.process_message("Bonnie", parse_segments("\"I'm going to bed. Night, Eric.\""))
+        self.assertEqual(manager.location_of("Bonnie"), B1)
+        entry = message("Bonnie", "\"I'm going to bed. Night, Eric.\"", manager.snapshot(), before=start)
+        self.assertEqual(audience(entry)["Eric"], FULL)
+
     def test_calling_bonnie_from_the_kitchen(self):
         where = {**self.where, "Eric": KITCHEN}
         scene = state(doors={B1: "closed"}, **where)
@@ -493,6 +518,81 @@ class EavesdropTests(unittest.TestCase):
         self.assertEqual(manager.state["characters"][USER]["location"], B1)
         self.assertIn("Just now: Maddie opened the door of Bedroom 1 and caught Eric listening outside it.",
                       manager.describe_for(USER))
+
+
+class PartWhisperTests(unittest.TestCase):
+    """Error 48 (Eric, Dec 9): only the whispered part of a message is
+    private. Python reads it from the words, with no model call."""
+
+    def setUp(self):
+        self.scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=LIVING)
+
+    def test_out_loud_then_a_whisper(self):
+        # The intimate run, scene 3: the room heard nothing at all.
+        entry = message("Bonnie", '"Smoothie order? Really?" *She leans in close to Maddie.* "Meet me after."',
+                        self.scene)
+        record = entry["perception"]
+        self.assertEqual(record["delivery"], NORMAL)
+        self.assertEqual(record["private"], {"to": ["Maddie"], "segments": [2], "last": True})
+        self.assertEqual(audience(entry)["Malik"], FULL)          # heard the smoothie line
+        malik = perception.view_for([entry], "Malik", user_name=USER)[0]
+        text = json.dumps(malik)
+        self.assertIn("Smoothie order", text)
+        self.assertNotIn("Meet me after", text)
+        self.assertIn("Bonnie whispers something to Maddie.", text)
+        maddie = perception.view_for([entry], "Maddie", user_name=USER)[0]
+        self.assertIn("Meet me after", json.dumps(maddie))
+        # The router's view of the scene, with Maddie in it, has the words.
+        self.assertIn("Meet me after", json.dumps(perception.view_for([entry], ["Eric", "Maddie"], user_name=USER)))
+
+    def test_a_whisper_then_back_to_the_room(self):
+        entry = message("Bonnie", '*Bonnie whispers to Maddie.* "Later." *She turns back to the table.* '
+                                  '"So, Eric, who is buying?"', self.scene)
+        self.assertEqual(entry["perception"]["private"]["segments"], [1])
+        self.assertFalse(entry["perception"]["private"]["last"])
+        eric = json.dumps(perception.view_for([entry], USER, user_name=USER)[0])
+        self.assertIn("who is buying", eric)
+        self.assertNotIn("Later", eric)
+
+    def test_the_whole_message_whispered_is_still_a_whisper(self):
+        entry = message("Bonnie", '*Bonnie leans in close to Maddie.* "Meet me after." "Bring the tape."', self.scene)
+        self.assertEqual(entry["perception"]["delivery"], WHISPER)
+        self.assertNotIn("private", entry["perception"])
+        # "*she whispers*" right after the only line: that line was whispered.
+        after = message("Bonnie", '"Meet me after." *She whispers it to Maddie.*', self.scene)
+        self.assertEqual(after["perception"]["delivery"], WHISPER)
+
+    def test_a_lean_after_the_words_whispers_nothing(self):
+        entry = message("Bonnie", '"Smoothie order? Really?" *She leans in close to Maddie.*', self.scene)
+        self.assertEqual(entry["perception"]["delivery"], NORMAL)
+        self.assertNotIn("private", entry["perception"])
+        self.assertEqual(audience(entry)["Malik"], FULL)
+
+    def test_the_parts(self):
+        entry = message("Bonnie", '"Smoothie order? Really?" *She leans in close to Maddie.* "My ankle is worse."',
+                        self.scene)
+        public, private = perception.split(entry)
+        self.assertEqual([s["text"] for s in public["segments"]],
+                         ['"Smoothie order? Really?"', "She leans in close to Maddie."])
+        self.assertEqual(private["perception"]["audience"],
+                         {"Bonnie": FULL, "Maddie": FULL, "Malik": SAW, "Eric": SAW})
+        plain = message("Bonnie", '"Hi."', self.scene)
+        self.assertEqual(perception.split(plain), [plain])
+
+    def test_a_reply_to_a_closing_whisper_is_whispered_back(self):
+        first = message("Bonnie", '"Smoothie order? Really?" *She leans in close to Maddie.* "Meet me after."',
+                        self.scene)
+        reply = message("Maddie", '"Fine. Where?"', self.scene, history=[first])
+        self.assertEqual((reply["perception"]["delivery"], reply["perception"]["to"]), (WHISPER, ["Bonnie"]))
+
+    def test_the_secret_guard_goes_by_part(self):
+        facts = [{"text": "Bonnie's right ankle is injured.", "known_by": ["Bonnie", "Maddie"], "keys": ["ankle"]}]
+        entry = message("Bonnie", '"Smoothie order? Really?" *She leans in close to Maddie.* "My ankle is worse."',
+                        self.scene)
+        public, private = perception.split(entry)
+        hearers = sorted(n for n, l in private["perception"]["audience"].items() if l in perception.HEARS)
+        self.assertEqual(hearers, ["Bonnie", "Maddie"])
+        self.assertEqual(find_leaks(private["segments"], "Bonnie", facts, hearers), [])
 
 
 class SameRoomTests(unittest.TestCase):
@@ -696,6 +796,17 @@ class KnowledgeTests(unittest.TestCase):
         present = ["Eric", "Bonnie", "Maddie"]
         notes = self.memory()._validate(raw, present, [], [whisper])
         self.assertCountEqual(notes[0]["knowers"], ["Bonnie", "Eric"])
+
+    def test_a_whispered_part_is_known_by_the_two_of_them(self):
+        # Error 48: the rest of the message was said out loud.
+        scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING)
+        said = message(USER, '"Practice moved to six, everyone." *I lean in close to Bonnie.* '
+                             '"I am quitting the team after Saturday."', scene)
+        raw = [{"kind": "event", "text": "Eric told Bonnie he is quitting the team after Saturday", "known_by": []},
+               {"kind": "fact", "text": "Practice moved to six", "known_by": []}]
+        notes = self.memory()._validate(raw, ["Eric", "Bonnie", "Maddie"], [], [said])
+        self.assertCountEqual(notes[0]["knowers"], ["Bonnie", "Eric"])
+        self.assertCountEqual(notes[1]["knowers"], ["Bonnie", "Eric", "Maddie"])
 
     def test_late_arrival_does_not_know_the_start(self):
         # Malik behind his closed door: he can't overhear (the open kitchen would).
@@ -1061,7 +1172,8 @@ class DestinationTests(unittest.TestCase):
         ]})
         with mock.patch.object(scene_manager, "generate_scene_update", return_value=events):
             manager.process_message(USER, parse_segments("*Bonnie hands it to Maddie. Malik heads off to Bonnie's place.*"))
-        self.assertIsNone(manager.location_of("Bonnie"))   # a leave with no place: out of the scene, as before
+        # "hands it to Maddie" has no words of going: still here (dec9e).
+        self.assertEqual(manager.location_of("Bonnie"), "Cafe")
         self.assertEqual(manager.location_of("Malik"), "Bonnie's Place")
 
 

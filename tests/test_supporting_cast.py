@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import conversation as conversation_module  # noqa: E402
 from prompts import build_character_system_prompt, build_narrator_system_prompt  # noqa: E402
-from reply_cleanup import keep_voice, repair_segments  # noqa: E402
+from reply_cleanup import keep_voice, name_the_voice, repair_segments  # noqa: E402
 from story_pack import STORIES_DIR, StoryPackError, load_pack, story_settings, supporting_names  # noqa: E402
 from test_persistence import CAST, USER, EngineTestCase  # noqa: E402
 
@@ -161,6 +161,27 @@ class CleanupTests(unittest.TestCase):
         ):
             with self.subTest(segments=segments):
                 self.assertEqual(keep_voice(segments, voice, others), (segments, []))
+
+    def test_the_voice_given_to_someone_else(self):
+        # Error 50 (live, Dec 8): speaking for Owen Patel, the narrator gave
+        # his line to Sam Ortiz. Never named, Owen gets his line back.
+        voice, side = ["Owen Patel", "Owen"], ["Sam Ortiz", "Sam", "Priya Shah", "Priya", "Owen Patel", "Owen"]
+        segments = [n("Sam Ortiz's voice cuts through the hum of the training room."),
+                    d('"Eric, I need the heat maps by six."')]
+        result, renamed, removed = name_the_voice(segments, voice, side)
+        self.assertEqual(result, [n("Owen Patel's voice cuts through the hum of the training room."), segments[1]])
+        self.assertEqual((renamed, removed), (1, []))
+        result, renamed, _ = name_the_voice([d('Sam calls from the door: "Heat maps, Eric."')], voice, side)
+        self.assertEqual((result, renamed), ([d('Owen calls from the door: "Heat maps, Eric."')], 1))
+        # Owen is in the reply: Sam's line is someone else's, and goes.
+        segments = [n("Owen looks up from the tablet. Sam's voice carries from the office."),
+                    d('"Heat maps by six."'), d('"On it," Owen says.')]
+        result, renamed, removed = name_the_voice(segments, voice, side)
+        self.assertEqual(result, [segments[0], segments[2]])
+        self.assertEqual((renamed, removed), (0, ['"Heat maps by six."']))
+        # A mention that gives nobody a line stays.
+        segments = [n("Sam Ortiz left the clipboard on the table."), d('"He wants heat maps."')]
+        self.assertEqual(name_the_voice(segments, voice, side), (segments, 0, []))
 
     def test_mentions_and_background_narration_stay(self):
         segments, report = self.repair(n("Coach blows the whistle."), d('"Coach will kill us," Alex says.'))

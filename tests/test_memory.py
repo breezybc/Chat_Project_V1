@@ -13,7 +13,7 @@ from scene_manager import SceneManager  # noqa: E402
 from test_persistence import CAST, USER, EngineTestCase  # noqa: E402
 
 EVERYONE = ("Eric", "Alex", "Jordan", "Taylor")
-CAFE = "*everyone sits in the cafe.*"
+CAFE = "*Alex, Jordan, Taylor and I sit in the cafe.*"   # an opening names its people (error 49)
 PARK = "*We walk to the park.*"
 HOME = "*I head home.*"
 
@@ -26,7 +26,7 @@ class MemoryTestCase(EngineTestCase):
     def setUp(self):
         super().setUp()
         updates = self.models.scene_updates
-        updates["everyone sits in the cafe"] = [{"character": n, "location": "Cafe"} for n in EVERYONE]
+        updates["sit in the cafe"] = [{"character": n, "location": "Cafe"} for n in EVERYONE]
         updates["walk to the park"] = [{"character": n, "location": "Park"} for n in EVERYONE]
         updates["I head home"] = [{"character": "Eric", "location": "Home"}]
         updates["I go back to the cafe"] = [{"character": "Eric", "location": "Cafe"}]
@@ -52,7 +52,7 @@ class SceneBoundaryTests(MemoryTestCase):
         self.assertEqual(len(self.models.memory_prompts), 1)
         system, prompt = self.models.memory_prompts[0]
         new_part = prompt.split("NEW MESSAGES", 1)[1]
-        self.assertIn("everyone sits in the cafe", new_part)
+        self.assertIn("sit in the cafe", new_part)
         self.assertNotIn("walk to the park", new_part)
         self.assertIn("PRESENT IN THIS SCENE: Alex, Jordan, Taylor, Eric", system)
 

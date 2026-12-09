@@ -325,8 +325,33 @@ class EventValidationTests(unittest.TestCase):
         calls = []
         ask = lambda s, p: calls.append(p) or '{"events": []}'   # noqa: E731
         self.r.detect_outcomes([self.entry("Eric", "*The whistle goes.*", "Again!")], [], ask)
-        self.r.detect_outcomes([self.entry("Maddie", "*Maddie scores.*")], [], ask)      # not the user's
+        self.r.detect_outcomes([self.entry("Maddie", "*Maddie scores.*")], [], ask)      # a contest takes two
         self.assertEqual(calls, [])
+
+    def test_outcomes_from_a_characters_own_narration(self):
+        # Dec 9 (task 8d): a competition scene's replies gave banter only,
+        # since only the user's narrated plays were read for outcomes.
+        prompts = []
+
+        def ask(system, prompt):
+            prompts.append(prompt)
+            return json.dumps({"events": [
+                {"actor": "Bonnie", "target": "Maddie", "type": "beat_fairly", "reason": "Bonnie won the ball"},
+                {"actor": "Maddie", "target": "Eric", "type": "beat_fairly"},      # never the user's result
+                {"actor": "Malik", "target": "Maddie", "type": "impressed"},       # not in the sentence
+                {"actor": "Bonnie", "target": "Maddie", "type": "teased"},         # not an outcome type
+            ]})
+        reply = self.entry("Bonnie", "*She beats Maddie to the loose ball and grins.*", "Too slow, Roberts.")
+        [found] = self.r.detect_outcomes([reply], [], ask)
+        self.assertEqual((found["actor"], found["target"], found["type"]), ("Bonnie", "Maddie", "beat_fairly"))
+        self.assertEqual((found["evidence"], found["said_by"], found["narrated"]),
+                         ("She beats Maddie to the loose ball and grins.", "Bonnie", True))
+        self.assertIn("Bonnie beats Maddie to the loose ball", prompts[0])    # "She" is the speaker
+        # No contest word, or nobody else in it: no call.
+        prompts.clear()
+        self.r.detect_outcomes([self.entry("Bonnie", "*She rolls her eyes at Maddie.*")], [], ask)
+        self.r.detect_outcomes([self.entry("Maddie", "*Maddie scores, then jogs back.*")], [], ask)
+        self.assertEqual(prompts, [])
 
     def test_batch_merges_outcomes_without_doubles(self):
         goal = [self.entry("Eric", "*Maddie slips the ball inside and Bonnie scores.*")]

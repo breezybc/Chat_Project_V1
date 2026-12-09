@@ -162,8 +162,10 @@ class EngineTestCase(unittest.TestCase):
 
 class PersistenceTests(EngineTestCase):
     def test_turn_is_saved_and_reloaded(self):
-        self.models.scene_updates["walk into the cafe"] = [{"character": "Eric", "location": "Cafe"}]
-        self.say("*I walk into the cafe.* Hi!", "Alex", "Jordan")
+        # An opening places only the people it names (Eric, Dec 9, error 49).
+        self.models.scene_updates["walk into the cafe"] = [
+            {"character": name, "location": "Cafe"} for name in ("Eric", "Alex", "Jordan")]
+        self.say("*I walk into the cafe. Alex and Jordan wave me over.* Hi!", "Alex", "Jordan")
 
         reopened = self.open()
         self.assertEqual(
@@ -204,9 +206,9 @@ class PersistenceTests(EngineTestCase):
 
 class UndoTests(EngineTestCase):
     def test_undo_deletes_turn_permanently_and_restores_scene(self):
-        self.models.scene_updates["cafe"] = [{"character": "Eric", "location": "Cafe"}]
+        self.models.scene_updates["cafe"] = [{"character": name, "location": "Cafe"} for name in ("Eric", "Alex")]
         self.models.scene_updates["park"] = [{"character": "Eric", "location": "Park"}]
-        self.say("*I walk into the cafe.*", "Alex")
+        self.say("*I walk into the cafe. Alex is at the counter.*", "Alex")
         self.say("*I walk to the park.*", "Jordan")
         self.assertEqual(self.conv.scene_manager.active_location(), "Park")
 
@@ -290,9 +292,10 @@ class ContinueAndRetryTests(EngineTestCase):
 
 class ForkTests(EngineTestCase):
     def test_fork_copies_up_to_turn_and_is_independent(self):
-        self.models.scene_updates["cafe"] = [{"character": "Eric", "location": "Cafe"}]
+        self.models.scene_updates["cafe"] = [
+            {"character": name, "location": "Cafe"} for name in ("Eric", "Alex", "Jordan", "Taylor")]
         self.models.scene_updates["park"] = [{"character": "Eric", "location": "Park"}]
-        self.say("*I walk into the cafe.*", "Alex")
+        self.say("*I walk into the cafe. Alex, Jordan and Taylor are at a table.*", "Alex")
         self.say("*We walk to the park.*", "Jordan")
 
         fork_id = self.conv.fork(up_to_turn=1)

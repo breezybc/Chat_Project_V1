@@ -260,11 +260,11 @@ class PromptTests(unittest.TestCase):
 class OffScreenTests(EngineTestCase):
     def setUp(self):
         super().setUp()
-        self.models.scene_updates["everyone sits in the cafe"] = [
+        self.models.scene_updates["sit in the cafe"] = [
             {"character": name, "location": "Cafe"} for name in ("Eric", "Alex", "Jordan", "Taylor")
         ]
         self.models.scene_updates["I head home"] = [{"character": "Eric", "location": "Home"}]
-        self.say("*everyone sits in the cafe.*", "Alex")
+        self.say("*Alex, Jordan, Taylor and I sit in the cafe.*", "Alex")
         self.say("*I head home.*")  # nobody is home with Eric
 
     def test_continue_at_named_place_runs_off_screen(self):
@@ -366,7 +366,7 @@ class SceneSpotTests(EngineTestCase):
         self.models.scene_updates["door"] = [{"character": "Alex", "location": "Flat / Doorway"}]
         self.models.scene_updates["street"] = [{"character": "Alex", "location": "Street"}]
         self.models.scene_updates["number"] = [{"character": "Alex", "location": 42}]
-        self.say("*We sit in the kitchen.*")
+        self.say("*Alex and I sit in the kitchen.*")
         for text in ("*Alex heads for the door.*", "*number*"):
             self.say(text)
             self.assertEqual(self.conv.scene_manager.location_of("Alex"), "Flat / Kitchen")
@@ -384,7 +384,7 @@ class SceneNarrationGuardTests(EngineTestCase):
         self.models.scene_updates["cafe"] = [
             {"character": name, "location": "Cafe"} for name in ("Eric", "Alex", "Jordan")
         ]
-        self.say("*We all sit down in the cafe.*")
+        self.say("*Alex, Jordan and I sit down in the cafe.*")   # an opening names its people (error 49)
 
     def test_dialogue_alone_moves_nobody(self):
         self.models.scene_updates["bonfire"] = [

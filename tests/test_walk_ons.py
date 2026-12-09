@@ -267,9 +267,26 @@ class RouterTests(unittest.TestCase):
         self.assertEqual((result["next_speaker"], result["walk_on"], result["walk_on_name"]),
                          ("Narrator", "student reporter", "Lena"))
 
-    def test_unknown_role_is_rejected(self):
-        result = self.decide({"walk_on": "pilot"})
-        self.assertNotEqual(result["next_speaker"], "Narrator")
+    def test_someone_outside_the_roles_is_a_one_off(self):
+        # Eric, Dec 9: a friend who joins for a moment can speak, through the
+        # narrator, with no personality or memory.
+        result = self.decide({"walk_on": "Bonnie's friend", "walk_on_name": "Jess"})
+        self.assertEqual((result["next_speaker"], result["walk_on"], result["walk_on_name"]),
+                         ("Narrator", "Bonnie's friend", "Jess"))
+        self.assertNotEqual(self.decide({"walk_on": "null"})["next_speaker"], "Narrator")
+
+    def test_a_one_off_has_no_personality(self):
+        role = walk_ons.one_off_role("Bonnie's friend")
+        person = walk_ons.new_walk_on(role, set(), "Jess")
+        self.assertEqual((person["name"], person["description"], person["voice_lines"], person["one_off"]),
+                         ("Jess", "", [], True))
+        unnamed = walk_ons.new_walk_on(role, set())
+        self.assertEqual(unnamed["name"], "Bonnie's friend")
+        self.assertEqual(walk_ons.new_walk_on(role, {"bonnie's friend"})["name"], "Bonnie's friend 2")
+        from prompts import _voice_mode_section
+        text = _voice_mode_section({**person, "new": True}, "Eric", [{"name": "Bonnie"}])
+        self.assertIn("a one-off person who is here only for this moment", text)
+        self.assertNotIn("Who Jess is", text)
 
     def test_walk_on_from_earlier_named_by_the_reading(self):
         # The cue hint tells the model who "the defender from earlier" is; it

@@ -133,6 +133,18 @@ class SentenceDoubtTests(CheckTestCase):
         self.assertEqual(kept, [])
         self.assertIn("without taking part", dropped[0]["why"])
 
+    def test_an_apology_needs_words_of_one(self):
+        # dec9e_memory_layers.txt turn 9: the jab said again was read as
+        # Maddie apologizing, and settled Bonnie's hurt.
+        kept, dropped = self.verify([event("Maddie", "Bonnie", "apologized", "Fine, fine. That was a left-footed panic attack")],
+                                    [msg("Maddie", '"Fine, fine. That was a left-footed panic attack."')])
+        self.assertEqual(kept, [])
+        self.assertEqual(dropped[0]["why"], "no words of apology")
+        for words in ("Fine. I'm sorry about the panic attack thing.", "That crack was out of line, okay?",
+                      "Fine. I shouldn't have said that about your first touch."):
+            kept, _ = self.verify([event("Maddie", "Bonnie", "apologized", words)], [msg("Maddie", f'"{words}"')])
+            self.assertEqual(len(kept), 1, words)
+
     def test_clashing_readings_of_the_same_words(self):
         messages = [msg("Maddie", '"Nice of you to finally show up, Bonnie."')]
         kept, dropped = self.verify([
@@ -172,6 +184,29 @@ class PrivacyAndWitnessTests(CheckTestCase):
         self.assertFalse(report["events"][0]["public"])
         self.assertEqual({name: self.r.value(name, "Bonnie", "trust") for name in before}, before)
         self.assertTrue(evidence.is_private("Quietly, away from the others, I hand Bonnie an ice pack."))
+
+    def test_only_the_whispered_part_is_private(self):
+        """Error 48 (Eric, Dec 9): out loud to the room, then a whisper to
+        Malik. A jab out loud is public; praise in the whisper is private,
+        and Maddie, who only saw the whisper, isn't a witness to it."""
+        def said():
+            entry = msg("Bonnie", '"Nice touch, Maddie. Did your shin pass it?" *She leans in close to Malik.* '
+                                  '"You were brilliant out there, Malik."', 1)
+            entry["perception"] = {"delivery": "normal", "to": [],
+                                   "audience": {"Bonnie": "full", "Maddie": "full", "Malik": "full", "Eric": "full"},
+                                   "private": {"to": ["Malik"], "segments": [2], "last": True}}
+            return entry
+        heard = lambda message: message["perception"]["audience"]     # noqa: E731
+        report = self.batch([said()], [event("Bonnie", "Malik", "praised", "You were brilliant out there", matters=2)],
+                            perceived_by=heard)
+        self.assertFalse(report["events"][0]["public"])
+        self.assertNotIn("_heard_by", report["events"][0])
+        self.assertNotIn("Maddie>Bonnie", self.r.state["pairs"])    # not a witness
+        self.assertIn("Malik>Bonnie", self.r.state["pairs"])
+        self.r = Relationships(CAST, USER, private_facts=FACTS)
+        report = self.batch([said()], [event("Bonnie", "Maddie", "teased", "Did your shin pass it", matters=1)],
+                            perceived_by=heard)
+        self.assertTrue(report["events"][0]["public"])
 
     def test_a_remark_on_others_teamwork_is_not_teaming_up(self):
         """Live, dec8f: Eric's "That's two halves, one assist each way" was

@@ -41,6 +41,13 @@ class FromEventTests(unittest.TestCase):
         [found] = feelings.from_event(logged("betrayed", "Alex", "Jordan", 1), CAST)[0]
         self.assertEqual((found["feeling"], found["strength"]), ("betrayed by", 3))
 
+    def test_an_act_is_not_a_feeling(self):
+        # dec9e: "Bonnie mocking about Maddie" came back as a feeling.
+        for act in ("mocking about", "mocking", "teasing", "flirting with"):
+            self.assertEqual(feelings.phrase(act), "", act)
+        self.assertEqual(feelings.phrase("hurt by"), "hurt by")
+        self.assertEqual(feelings.phrase("jealous"), "jealous about")
+
     def test_both_ways_rivals_and_settling(self):
         found, _ = feelings.from_event(logged("teamed_up", "Alex", "Jordan"), CAST)
         self.assertEqual([(f["owner"], f["about"]) for f in found], [("Jordan", "Alex"), ("Alex", "Jordan")])
@@ -236,6 +243,18 @@ class EngineFeelingTests(MemoryTestCase):
         self.assertEqual(self.feelings(), [])
         [row] = self.feelings("resolved")
         self.assertEqual(row["text"], 'Alex praised Jordan\'s game. Settled on day 1: Jordan: "I owe you one, seriously."')
+
+    def test_a_scene_does_not_settle_the_feeling_it_left(self):
+        # dec9e: "shut out by Bonnie", left by this scene's events, was
+        # settled in the same review by Maddie's own next jab.
+        self.mock_jordan()
+        self.say(CAFE, "Alex", "Jordan")
+        self.models.state_replies = [{"characters": [{"name": "Jordan", "settled": ["F1"],
+                                                      "settled_quote": "That's not funny"}]}]
+        self.say(PARK)
+        self.assertNotIn("F1: Jordan: Hurt by Alex", self.models.state_prompts[-1][1])
+        [row] = self.feelings()
+        self.assertEqual(row["attribute"], "hurt by")
 
     def test_the_review_adds_nothing_twice(self):
         self.mock_jordan()
