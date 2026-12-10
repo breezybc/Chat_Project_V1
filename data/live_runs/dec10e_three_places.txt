@@ -1,0 +1,1169 @@
+
+>>> [1] *Late afternoon at Cobb Stadium, the last practice before the opener. Coach Reyes sets up a passing drill and pairs Bonnie with Maddie. Malik leans on the fence by the bleachers, still in his football shorts, watching.* Passing pairs. You two are together, Coach's orders.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie rolls her eyes so hard it nearly hurts, then flashes a dazzling, practiced smile at Malik before turning back to Maddie.*
+"Babe, please don't look at him; he has no idea what the numbers actually mean." "And if Coach is watching, I need you to run the lines like your life depends on it."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Coach announces the specific passing drill pairing for Bonnie and Maddie.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie chews her hoodie drawstring twice, then points a manicured nail right at the tablet under Eric's arm.*
+"Show us his heat map again, or we're doing ten laps until it starts blinking green. I don't care if Coach is watching, but I definitely don't want to be filmed looking like I'm scared of the numbers."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[where: Eric: Cobb Stadium | Bonnie: Cobb Stadium | Maddie: Cobb Stadium | Malik: Cobb Stadium]
+
+>>> [2] Bonnie, tell Maddie what you want from her passes. She's the one feeding you.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie doesn't look at the tablet; she taps her own knee where a faint ache hums beneath the skin, then steps back from Maddie's range to check the line.*
+"Pass through the middle channel, or Coach will literally make you sprint laps until your lungs turn into balloons."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric asks Bonnie to specify her tactical requirements for Maddie's passes.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks the tablet's edge with the heel of her sneaker just enough to make it wobble, then plants herself between Eric and the cone markers.*
+"If that heat map says I'm 'overexerted' while you're standing there watching Malik get a free pass, I'm not doing the laps. But if you want me to feed Bonnie through that middle channel where she usually jams her own foot?"
+*She grabs the corner of the drill sheet and rips a strip off.*
+"Deal."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [3] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie need to finalize their passing drill agreement.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her hair with a sharp flick, ignoring the tablet's wobble and stepping into the middle channel instead of the edge.*
+"Fine, but don't you dare drag your foot like last week or I'll tell Coach you're holding out for a better contract than I deserve."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie need to finalize their passing drill agreement.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie steps inside the middle channel just wide enough to block Eric's line of sight without touching him.*
+"You want me to feed her through that choke point? Fine, but you're timing the cut with your own GPS blips."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [4] *Coach calls a one-on-one: Maddie attacks, Bonnie defends, first to three. Maddie beats her twice down the right; Bonnie steals the third and scores the fourth.* Two-two. Next one wins it.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - The score is tied, raising the stakes for the final drill.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie wipes her palms on her shorts, the friction leaving a smudge of white powder on her thigh, and steps over Maddie's foot without breaking stride.*
+"You think you can block my view with your 'intensity'? I've seen the film; you're already bleeding out in that middle channel before you even touch the ball."
+*She spins to face Malik, tugging at the strap of her bag until it digs into her shoulder, then looks back at Maddie with a forced, bright grin.*
+"Tell your trainer to stop watching the GPS and start watching where you're stepping; if we miss this opener because of some silly map, Coach will literally make us run the track in our heels."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - The score is tied, raising the stakes for the final drill.]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie shoves the drill sheet back into Eric's hand, her eyes darting to the north stand where Dana Kim's lens glints under the floodlights.*
+"And don't think I didn't notice you're filming that 'silly map' comment for your docuseries; if Coach asks, tell her it was a tactical discussion about heat dispersion."
+*She kicks at a loose line marking near the sideline.*
+"If you want to see my blood turn into balloons, run the sprints with me after we finish this set; I'll time you against my own GPS."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie beat_fairly Bonnie (public, matters 1) - Maddie beat Bonnie twice in their one-on-one match]
+[  evidence (Eric's narration): "Maddie beats her twice down the right; Bonnie steals the third and scores the fourth."]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie's positioning and stamina]
+[  evidence (Bonnie): "I've seen the film; you're already bleeding out in that middle channel before you even touch the ball."]
+
+[relationship event dropped: Maddie teamed_up Bonnie - its quote isn't in the new messages]
+[  Bonnie -> Maddie: respect +6, tension +6, familiarity +2, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2, warmth -5, tension +8, familiarity +2]
+
+[mood: Bonnie is a little frustrated, because Maddie beat Bonnie twice in their one-on-one match]
+
+[mood: Maddie is a little stung, because Bonnie mocked Maddie's positioning and stamina]
+
+>>> [5] *Bonnie wins the ball cleanly and pokes it past the cone.* Bonnie takes it, three-two. Maddie, anything to say to her?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shoves her hand into her hoodie pocket to hide the way she's tracing the sweat stain on her thumb, then points at Eric instead.*
+"If you think that's funny, calculate my heart rate while I'm doing it."
+"Fine, but if we're sharing space, I need to know exactly where your GPS blips overlap mine so I don't have to ask."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie beat_fairly Maddie (public, matters 1) - Bonnie won the ball cleanly and poked it past the cone]
+[  evidence (Eric's narration): "Bonnie wins the ball cleanly and pokes it past the cone."]
+[  Maddie -> Bonnie: respect +6, tension +6, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[memory (fact, importance 3): Bonnie told Maddie she would tell Coach if they miss the opener due to a silly map. - known by Bonnie, Maddie]
+
+[memory (fact, importance 3): Maddie told Eric she would run sprints with him after the set if he wants to see her blood turn into balloons. - known by Maddie, Eric]
+
+[memory (fact, importance 2): Maddie told Eric she needs to know where his GPS blips overlap hers so she doesn't have to ask. - known by Maddie, Eric]
+
+[mood: Maddie is a little frustrated, because Bonnie won the ball cleanly and poked it past the cone; was stung]
+
+[mood: Bonnie is a little triumphant, because Bonnie won the ball cleanly and poked it past the cone; was frustrated]
+
+>>> [6] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to the question while Bonnie reacts to her rival's score.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Fine, but if we're sharing space, I need to know exactly where your GPS blips overlap mine so I don't have to ask."" (Maddie); regenerating]
+
+Maddie:
+*Maddie snatches the drill sheet back, tucks it into her hoodie pocket, and turns away from Eric without waiting for him to answer.*
+"Don't worry about your blips overlapping mine; just keep them in the shade where I can't see them, or I'll start timing you against the stadium clock." "Next rep starts when that clock hits zero."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie responds to the question while Bonnie reacts to her rival's score.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie flicks a stray bead of sweat from her chin, ignoring the clock and the heat map entirely.*
+"Stop calculating my pulse; it's beating faster because you keep stealing my rhythm like a thief in the night."
+"And if that GPS blip is anywhere near your ego, I'm telling Coach to swap our spots before Malik notices who's actually leading the drill."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked that Maddie was disrupting her rhythm]
+[  evidence (Bonnie): "Stop calculating my pulse; it's beating faster because you keep stealing my rhythm like a thief in the night."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie joked that Maddie was disrupting her rhythm; was frustrated]
+
+>>> [7] *Water break. Malik walks over from the fence to the bench where both of them are drinking.* Malik, you saw that one-on-one. Who won it, honestly?
+
+[decision: "ask Malik who won the match" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik spins his gold chain around his pinky finger, leaning back against the bleacher rail with a relaxed smirk that doesn't reach his eyes.*
+"Bonnie takes it, but she was already tiring before I even started watching. You two are burning calories so fast you'll need to eat each other after practice."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik teased Bonnie (public, matters 1) - Malik joked that Bonnie and Eric were burning too many calories]
+[  evidence (Malik): "You two are burning calories so fast you'll need to eat each other after practice."]
+[  Bonnie -> Malik: warmth +3, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little amused, because Malik joked that Bonnie and Eric were burning too many calories; was triumphant]
+
+>>> [8] Maddie, you've got an opinion on that, I can tell.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 6 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated "You're both burning calories so fast you'll need to eat each other after practice."" (Malik); regenerating]
+
+[Maddie puts a plan to the others]
+
+[decision: "go get ice cream" is routine; everyone can go along]
+
+Maddie:
+*Maddie leans back against the bleacher rail, ignoring Malik's smirk and crossing her arms to watch Eric check his tablet again.*
+"Malik's right about the calories, but don't think he knows that Bonnie just tried to out-tap-dance my rhythm; I'll eat the extra carbs you both need."
+*She points a manicured nail at the north stand where Dana Kim's camera is blinking red.*
+"If we're done with the numbers game, let's go get ice cream before Coach sees us looking tired for the opener."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [9] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's comment about her opinion on the situation.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie pushes off the bleacher rail and jogs toward the equipment shed, keeping her shadow against the wall where Dana Kim's camera can't see.*
+"Ice cream sounds like a waste of calories, but if we're doing it on our own time, I'm picking the dark chocolate one."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [10] *The scrimmage. Coach puts Bonnie and Maddie on the same side against the starters. Bonnie's long ball finds Maddie, who scores.* That's the goal. Bonnie, say something nice to her. Just once.
+
+[decision: "Eric asks Bonnie to say something nice to Maddie" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back against the bleacher rail, watching Malik spin his chain while she keeps her eyes on the north stand where Dana Kim's camera flashes.*
+"Top speed is cute, obviously, but it doesn't change the fact that I'm the only one here who knows how to make an entrance without looking like a tourist."
+*She flicks a stray bead of sweat from her chin and spots Malik's smile.*
+"Besides, if you two burn calories so fast you're going to need ice cream, just remember: dark chocolate burns more than carbs, babe. Don't tell my roommate that, though; she'll probably throw out the whole carton."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric asks Bonnie to compliment Maddie after a goal, challenging her rivalry.]
+
+[example for Maddie: maddie_retest_deal]
+
+[Maddie puts a plan to the others]
+
+[decision: "go get ice cream" is routine; everyone can go along]
+
+Maddie:
+*Maddie watches Malik's gold chain spin, deciding that the physics of his smirk are more interesting than the scoreboard.*
+"If Bonnie thinks dark chocolate burns more calories than carbs, she can run laps in stilettos and I'll bet you twenty bucks I see it happen before the first quarter ends."
+*She nudges Eric's knee with her sneaker, pointing toward the north stand where the cameras blink red.*
+"Just ignore the lens; we're going for ice cream, not a press conference about who owns the middle channel."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Bonnie passed to Maddie who scored]
+[  evidence (Eric's narration): "Bonnie's long ball finds Maddie, who scores."]
+[  Maddie -> Bonnie: warmth +5, respect +4, familiarity +2]
+[  Bonnie -> Maddie: warmth +5, respect +4, familiarity +2]
+
+[mood: Maddie is a little fired up, because Bonnie passed to Maddie who scored; was amused]
+
+[mood: Bonnie is a little fired up, because Bonnie passed to Maddie who scored; was amused]
+
+>>> [11] /continue
+
+[router: Bonnie (low, dialogue) - Eric asks Bonnie to compliment Maddie after a successful goal.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: dropped lines written for others: "And if you think dark chocolate burns more calories than carbs, she can run laps in stilettos," Maddie says, nudging Eric's knee.]
+
+[echo: Bonnie repeated ""Just ignore the lens; we're going for ice cream, not a press conference about who owns the middle channel."" (Maddie); regenerating]
+
+Bonnie:
+*Bonnie tucks her hair behind her ear and checks her reflection in Malik's gold chain, smoothing the fabric of her kit.*
+"If we're going for ice cream, I'm taking the Mustang and you two can drive yourself there without me." "Don't worry about the cameras; they'll just see a perfect exit strategy while you argue over which flavor melts faster."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [12] *Practice ends. Bonnie unlaces her boots on the bench next to Maddie while Malik waits with Bonnie's bag.* Malik, are you two coming to the party tonight?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the warm metal of the bleacher rail, his gold chain catching the stadium lights as he gives Eric a lazy look.*
+"Don't worry about the invite; I'm just here to make sure she doesn't let you guys break her legs before kickoff."
+"I'll stick around in case Bonnie's Mustang needs a tow, though that white paint looks too shiny for a party."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks Malik if the girls are coming to the party.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie tucks her hair behind her ear and adjusts the strap of her bag until it digs into her shoulder, eyes locked on Malik's gold chain.*
+"Don't worry about my paint being too shiny for a party; it's just reflecting the fact that I'm the only one here who doesn't need a tow."
+
+"If you're really worried about breaking legs, stay back and watch while we leave."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Malik teased Bonnie (public, matters 1) - Malik joked about Bonnie needing protection from the others]
+[  evidence (Malik): "Don't worry about the invite; I'm just here to make sure she doesn't let you guys break her legs before kickoff."]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Malik: warmth +2, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+
+[memory (fact, importance 3): Bonnie said she would tell Coach to swap spots if Eric's GPS blip was near her ego. - known by Bonnie, Eric, Maddie, Malik]
+
+[memory (fact, importance 2): Maddie said she would eat the extra carbs Eric and Bonnie need. - known by Maddie, Eric, Bonnie, Malik]
+
+[memory (fact, importance 2): Bonnie said she would take the Mustang and Eric and Malik could drive themselves to ice cream. - known by Bonnie, Eric, Malik]
+
+[memory (fact, importance 2): Maddie said she would bet twenty bucks that Bonnie couldn't run laps in stilettos before the first quarter ended. - known by Maddie, Bonnie, Eric, Malik]
+
+[memory (fact, importance 2): Malik said he would stick around in case Bonnie's Mustang needed a tow. - known by Malik, Bonnie, Eric]
+[fact updated: Bonnie told Maddie she would tell Coach if they miss the opener due to a silly map. -> Bonnie said she would tell Coach to swap spots if Eric's GPS blip was near her ego.]
+
+[mood: Bonnie is a little amused, because Malik joked about Bonnie needing protection from the others; was fired up]
+
+>>> [13] Maddie, you should come too. Bonnie, tell her she's invited.
+
+[decision: "invite Maddie to the party" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[Maddie puts a plan to the others]
+
+[decision: "go to get ice cream without Malik" is routine; everyone can go along]
+
+Maddie:
+*Maddie shoves her hands into her hoodie pockets and glances toward the north stand, making sure she's out of frame before turning back to Eric.*
+"If Malik's chain is going to distract you, maybe we should head for ice cream without him; I heard the vanilla machine in the concession stand melts faster than his ego."
+"Plus, I'm not picking the dark chocolate if Bonnie thinks it burns more calories than carbs."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks Bonnie to extend the party invitation to Maddie.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie checks her reflection in Malik's gold chain, smoothing the fabric of her kit while ignoring the concession stand completely.*
+"Don't worry about your ego melting; I'm taking the Mustang to pick up my manicure before we go anywhere." "And if you two want ice cream, tell Priya I said the vanilla machine is too basic for a captain's party."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie joked about Malik's ego melting]
+[  evidence (Maddie): "If Malik's chain is going to distract you, maybe we should head for ice cream without him; I heard the vanilla machine in the concession stand melts faster than his ego."]
+[  ambiguous, half strength: the model was unsure; the quote leaves out a "not"]
+
+[relationship event: Bonnie rejected Malik (public, matters 1) - Bonnie excluded Malik from her plans]
+[  evidence (Bonnie): "Don't worry about your ego melting; I'm taking the Mustang to pick up my manicure before we go anywhere."]
+[  Malik -> Maddie: warmth +2, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+[  Malik -> Bonnie: warmth -6, tension +6, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+
+[mood: Malik is a little hurt, because Bonnie excluded Malik from her plans]
+
+>>> [14] /continue
+
+[router: Maddie (low, dialogue) - Maddie needs to decide if she accepts the invitation, and Bonnie must deliver the message.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks at a loose line marking near the sideline, pretending to check her shoelaces so she can glance at Eric's tablet without looking weak.*
+"If Priya says vanilla is too basic for a captain's party, I'm telling her you need to bring your own sprinkles before I admit defeat."
+"Unless Malik wants to ride shotgun in that white Mustang while I eat the carbs you're hoarding."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie needs to decide if she accepts the invitation, and Bonnie must deliver the message.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her bag strap until it bites into her shoulder, then waves Malik off without looking at him.*
+"I'm grabbing my nails; if you're going to ride shotgun, make sure your elbows aren't touching the dashboard."
+
+"I'll pick up the ice cream if I can just have five minutes to fix my makeup."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [15] *Saturday night, the Pike house.*
+
+[memory (fact, importance 3): Bonnie decided to take the Mustang for a manicure instead of going to the party. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Bonnie told Eric and Malik that Priya said the vanilla machine is too basic for a captain's party. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Maddie offered to ride shotgun in the Mustang if Malik wanted to go. - known by Bonnie, Maddie, Malik, Eric]
+
+[time skip: 1 day later, night; asked the model about Bonnie, Maddie, Malik]
+[  Bonnie: probably Bonnie's Apartment (routine; asleep)]
+[  Maddie: probably Lakeside Village / Maddie's Room (routine; asleep)]
+[  Malik: probably Malik's Apartment (home)]
+[  answer refused for Malik: Pike House is where Eric just arrived]
+[perception, Eric: normal | Eric full]
+
+[router: Narrator (low, dialogue) - Scene shifts from practice to Saturday night at the Pike house.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+Narrator:
+*The front porch light hums against the humid Florida night, casting long shadows across sticky floors as Eric waits near the open door for the sound of bass to fade.*
+*A brother at the foot of the stairs gestures through the glass, checking his watch before turning back into the house's deepening quiet.*
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+[where: Eric: Pike House | Bonnie: Bonnie's Apartment (guessed) | Maddie: Lakeside Village / Maddie's Room (guessed) | Malik: Malik's Apartment (guessed)]
+
+>>> [16] *Upstairs in Malik's room at the Pike house, the bass from the party thumping through the floor. Bonnie sits on Malik's bed, Malik at his desk, Eric in the doorway with three drinks.* Brought drinks. Malik, Bonnie said you had something to tell her.
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 11 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik swivels his chair to face the door, leaving the open bottle of soda untouched on his desk.*
+"Leave the drinks; if Bonnie wakes up from her nap and finds a half-empty pitcher on my nightstand, I'm sleeping on the couch."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Pike House | Bonnie: Pike House | Maddie: Lakeside Village / Maddie's Room (guessed) | Malik: Pike House]
+
+>>> [17] /continue
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 11 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik sets his soda down with a sharp clink and leans back against his desk, keeping his eyes on Eric.*
+"You hear that, intern? If I'm sleeping on the couch, it's because the captain decided to treat my house like a hotel."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [18] Bonnie, ask him straight: is he going to be downstairs all night with the football guys?
+
+[decision: "Eric asks Bonnie to question Malik about his whereabouts" is routine; everyone can go along]
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric asks Bonnie to directly question Malik about his plans for the night.]
+
+[Turn 12 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops spinning his keychain and looks up from his laptop, his smirk gone replaced by a sudden, heavy quiet.*
+"I'm going to grab a beer before the bass gets any louder."
+*He stands, pulling off his hoodie to reveal the gold chain resting against his chest, and walks toward the door without waiting for an invitation.*
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [19] /continue
+
+[router: Malik (medium, dialogue) - Malik needs to respond to the question about his whereabouts and intentions.]
+
+[Turn 12 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik walks back to the window, watching the bass shake the glass while his reflection shows a face that looks tired instead of amused.*
+"If you're here to ask if I'm gonna stay up all night with the football guys, tell them to keep their noise down. I'm not crashing, but I am done playing host to a house party."
+
+"I'll take a beer before the bass gets any louder."
+*He pauses at the door, one hand on the frame.*
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [20] *Malik's phone buzzes on the desk and he flips it face down.*
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik hides his phone to avoid a call that might force him to choose between the party and his decision.]
+
+[Turn 13 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik stops spinning his keychain and tosses it onto the desk, letting the gold catch the dim light from the open door.*
+"Eric, you're treating me like I'm already packing my bags for the Draft just because she's asleep on my bed."
+*He walks to the window and peers out at the street noise, ignoring the pitcher of soda he set down earlier.*
+"I'm not crashing in a frat house while the bass rattles the glass, but that doesn't mean I'm running away from her."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [21] /continue
+
+[router: Malik (low, dialogue) - Malik reacts to the phone buzz and Eric's accusation about him packing for the draft.]
+
+[Turn 13 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik tosses his phone onto the desk and catches the silence before it gets loud.*
+"I'm grabbing a beer, but don't think that makes me ghost her or you."
+"If she wakes up hungry for ice cream, I'll be the one driving the Mustang."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [22] *Downstairs in the great room, Maddie comes in through the front door and spots them at the foot of the stairs. Bonnie and Malik come down with Eric.* Maddie made it. Malik, say hi to her.
+
+[decision: "Eric asks Malik to greet Maddie" is routine; everyone can go along]
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to.]
+
+[Turn 14 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik steps into the great room, ignoring the thumping bass that vibrates through the floorboards as he spins his keys loosely around one finger.*
+"Stop hovering at the door like a security guard; I'll be downstairs before the party even starts."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Malik promised Eric he would drive the Mustang if Bonnie wakes up hungry for ice cream. - known by Malik, Eric]
+
+[where: Eric: Pike House | Bonnie: Pike House | Maddie: Pike House | Malik: Pike House]
+
+>>> [23] /continue
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 14 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik drops his keys into his hoodie pocket with a soft clatter, leaning against the chapter room doorframe.*
+"Stop hovering like a security guard; I'm just checking if you've got the draft tape ready or if we're still doing lap counts in that Mustang."
+[perception, Malik: normal, a noise (clatter) | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [24] Bonnie, you and Maddie in the same room off the pitch. Tell her one thing you liked today.
+
+[decision: "Eric asks Bonnie to tell Maddie something she liked about her day" is routine; everyone can go along]
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric asks Bonnie to share a compliment with Maddie.]
+
+[Turn 15 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the chapter room doorframe, his arms crossed loosely over his chest while he watches the bass vibrate through the floorboards.*
+"Don't think I'm ignoring your question just because the house is loud; if Maddie's here, she's got better moves than most of the guys in this fraternity."
+"If you want to talk about what we liked today, tell me you didn't see her cut that backheel pass with a smile that could start an engine."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik praised Maddie (public, matters 1) - Malik praised Maddie's skills compared to other guys]
+[  evidence (Malik): "Don't think I'm ignoring your question just because the house is loud; if Maddie's here, she's got better moves than most of the guys in this fraternity."]
+[  Maddie didn't perceive it: only witnesses change]
+
+>>> [25] /continue
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 15 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik tosses his keys into the great room and steps onto the front porch, watching the streetlights flicker on.*
+"You two are arguing over flavors while I'm just here to make sure the Mustang doesn't end up in the ditch."
+[perception, Malik: normal | Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Pike House | Bonnie: Pike House | Maddie: Pike House | Malik: Pike House / Front Porch]
+
+>>> [26] Maddie, your turn. Tell Bonnie something.
+[perception, Eric: normal | Eric full]
+
+[Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.]
+
+[The interaction has naturally concluded.]
+[Router: Eric asks Maddie to speak directly to Bonnie.]
+
+>>> [27] /continue
+[perception, Eric: normal | Eric full]
+
+[Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.]
+
+[The interaction has naturally concluded.]
+[Router: Maddie needs to respond to Eric's prompt to speak to Bonnie.]
+
+[Nobody is with Eric. Continuing at Pike House / Front Porch.]
+
+[router: Malik (low, dialogue) - Malik wants to comment on Maddie's moves or the game before leaving.]
+
+[Turn 16 | Off-screen: Pike House / Front Porch | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the porch railing, watching the streetlights flicker on before he pulls his gold chain out and lets it spin loose between his fingers.*
+"Don't worry about the draft tape; I'm just here to make sure the Mustang doesn't end up in the ditch when she gets hungry."
+[perception, Malik: normal | Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (conversation, importance 2): Malik told Eric that if Maddie is present, she has better moves than most of the guys in the fraternity. - known by Malik, Eric]
+
+[memory (conversation, importance 3): Malik told Bonnie that Maddie made a backheel pass with a smile that could start an engine. - known by Malik, Eric]
+
+>>> [28] *Malik offers Maddie a drink, a little too warmly. Bonnie watches.*
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Malik's warm gesture creates tension as Bonnie watches with suspicion.]
+
+>>> [29] /continue
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Bonnie watches Malik's warm gesture with suspicion and needs to react.]
+
+[Nobody is with Eric. Continuing at Pike House / Front Porch.]
+
+[router: Malik (low, dialogue) - Malik responds to the offer of a drink with his characteristic guarded warmth.]
+
+[Turn 17 | Off-screen: Pike House / Front Porch | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik finishes spinning his keys and tucks them into his hoodie pocket, the gold chain catching the porch light.*
+"I'm heading out before the bass rattles the glass again; don't wait up if she needs that ride."
+
+"Tell her I'll be at the Mustang when she's ready to leave."
+[perception, Malik: normal | Malik full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [30] *The next evening, at Eric's apartment.*
+
+[memory (fact, importance 2): Malik told Bonnie he would be at the Mustang when Maddie was ready to leave. - known by Malik]
+
+[time skip: 1 day later, evening; asked the model about Bonnie, Maddie]
+[  Malik: Pike House / Malik's Room (stayed)]
+[  Bonnie: probably Bonnie's Apartment (routine; heading to the Design District for a manicure)]
+[  Maddie: probably Lakeside Village / Maddie's Room (routine; running laps around Lake Osceola)]
+[perception, Eric: normal | Eric full]
+
+[router: Narrator (low, dialogue) - Scene shifts to Eric's apartment for the next evening.]
+
+[Turn 18 | Scene: LOW (auto) | thinking off]
+
+Narrator:
+*The front door clicks shut, sealing Eric alone in the quiet of his apartment where boxes still hold the ghosts of things he hasn't unpacked yet.*
+*The hum of the refrigerator seems louder than it was an hour ago, filling the space until it feels heavy with waiting silence.*
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+[where: Eric: Eric's Apartment | Bonnie: Bonnie's Apartment (guessed) | Maddie: Lakeside Village / Maddie's Room (guessed) | Malik: Pike House / Malik's Room]
+
+>>> [31] *Eric's apartment, film night. Bonnie and Maddie sit on opposite ends of the couch in the living room with the game film on the TV; Malik is in the kitchen raiding the fridge.* Okay, film from today's scrimmage. Bonnie, walk Maddie through the goal you set up.
+
+[decision: "Bonnie explains a specific play to Maddie" is routine; everyone can go along]
+[perception, Eric: call to Bonnie | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 19 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""If you're really worried about breaking legs, stay back and watch while we leave."" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie shrugs her bag strap off one shoulder and checks her manicure in the hallway mirror before stepping toward the open kitchen door.*
+"If you're going to sit on my couch while I leave, at least don't chew up my air conditioning." "And tell Malik I'm not answering his texts until after I pick up my nails; he can ride shotgun if he promises not to touch the steering wheel."
+[perception, Bonnie: normal | Bonnie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Eric's Apartment / Kitchen | Bonnie: Open Kitchen Door | Maddie: Eric's Apartment | Malik: Eric's Apartment / Kitchen]
+
+>>> [32] /continue
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 19 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik grabs a tub of ice cream from the open fridge, the cold condensation fogging his glasses for a second before he wipes them with his hoodie.*
+"Stop treating my kitchen like a crime scene just because I'm raiding it; if you want the vanilla machine running, tell Bonnie to stop arguing about calories."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [33] Malik, you're in the kitchen. Can you hear them from there? Who's right?
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 20 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik turns away from the fridge where the tub of ice cream sits, wiping condensation off his glasses with a sleeve he hasn't used to wipe anything else.*
+"If you want numbers from me, show me your own heat map; if I have to calculate who's tired in this apartment, I need to see the data first."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [34] /continue
+
+[router: Malik (low, dialogue) - Malik responds to Eric's question about the argument in the living room.]
+
+[Turn 20 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik closes the fridge door with a sharp click, cutting off the hum of the protein powder blender.*
+"You want data? Fine, but tell me where Eric's GPS blips overlap Maddie's before I start timing your heart rate."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [35] *Maddie gets up and goes to the kitchen for water, where Malik is.* Maddie, ask Malik what he actually thinks of your game.
+
+[decision: "ask Malik about his opinion on Maddie's game" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 21 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans back against the galley counter, keeping her body angled away from Malik while she eyes the tablet tucked under Eric's arm.*
+"Don't tell me you're here just to watch me eat protein powder; if I'm hoarding carbs, they go into my legs, not your spreadsheet."
+*She reaches out and taps a finger right on Eric's wrist band, checking the pulse data without looking at it.*
+"And if Malik thinks he can distract me while I decide how many scoops of vanilla to waste, you're calculating the wrong variable. Ice cream is the only thing that matters now, and if Priya says the vanilla machine is too basic, then she's the one who needs to bring her own sprinkles."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Eric asks Maddie to directly question Malik about his opinion on her performance.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik steps out from behind the kitchen island, wiping his hands on his shorts like he doesn't care about protein powder stains.*
+"Hoarding carbs? Girl, that's just physics. Your body needs fuel to run fast enough to leave me in the dust."
+*He leans against the counter, close enough that Maddie has to tilt her head back to meet his eyes.*
+[perception, Malik: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Eric's Apartment / Kitchen | Bonnie: Open Kitchen Door | Maddie: Eric's Apartment / Kitchen | Malik: Eric's Apartment / Kitchen]
+
+>>> [36] /continue
+
+[router: Malik (medium, dialogue) - Malik responds to Maddie's challenge about his opinion on her game.]
+
+[Turn 21 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik steps closer to the counter, his shoulder brushing Maddie's as he reaches for a different tub.*
+"Stop talking about fuel; I'm hungry, and this isn't a science lab."
+*He opens the fridge without looking at her.*
+"I'm not calculating your heart rate, just grabbing something before the movie starts."
+[perception, Malik: normal | Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Malik responds to Maddie's challenge about his opinion on her game.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie slides her sneakers against the linoleum, shifting her weight away from Malik's shoulder before he can lean in further.*
+"I said grabbing food, not starting a physics lesson on my thighs."
+*She taps her temple with a gloved finger and points toward the half-unpacked boxes in the living room.*
+"Besides, if you want fuel, help me carry these boxes before Coach sees us looking like we lost a bet to a vending machine."
+[perception, Maddie: whisper to Malik | Maddie full, Malik full, Eric saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Malik told Maddie he would help her carry boxes before Coach sees them. - known by Malik, Maddie]
+
+>>> [37] *Bonnie calls from the couch.* Bonnie, call over to the kitchen. You heard all that.
+[perception, Eric: call to Bonnie | Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; nobody has answered the user yet.]
+
+[Turn 22 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik steps back from the counter, leaving the open tub of protein powder to sit there, and spins a key on his ring just to have something in his hand.*
+"You talk about carrying boxes like it's a chore; I'll make sure they don't break your back before Coach walks in."
+[perception, Malik: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [38] /continue
+
+[router: Maddie (low, dialogue) - Bonnie is called to the kitchen to comment on the recent exchange.]
+
+[Turn 22 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie hops over the open fridge, leaving Malik's untouched tubs behind.*
+"Carrying boxes? I'll race you to the hallway if you think you can beat my stride."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Bonnie is called to the kitchen to comment on the recent exchange.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik finishes wiping his hands on his shorts and leans back against the counter, eyeing the half-open hallway leading to the living room.*
+"Race you to the hallway? Fine, but don't think I'm losing just because you're carrying boxes; I'll get there with the same stride as a guy who hasn't spent all summer in the weight room."
+[perception, Malik: normal | Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie challenged Malik to a race about carrying boxes]
+[  evidence (Maddie): "I'll race you to the hallway if you think you can beat my stride."]
+[  Malik -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+[mood: Malik is a little amused, because Maddie challenged Malik to a race about carrying boxes]
+
+>>> [39] *Everyone is back in the living room. Eric pauses the film on the one-on-one.* Last question tonight. Bonnie, Maddie: what does each of you need from the other before the opener?
+
+[decision: "Eric asks Bonnie and Maddie to state their needs for each other" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to.]
+
+[Turn 23 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a stray protein tub across the linoleum, watching it skid toward the half-open boxes.*
+"Physics lesson? Save the calculus for your grades; I'm busy calculating how much you owe Malik for touching my elbow." "Race me to the hallway?"
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [40] /continue
+
+[router: Maddie (medium, dialogue) - Maddie and Bonnie must answer Eric's question about what they need from each other.]
+
+[Turn 23 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""Race you to the hallway?" (Malik); regenerating]
+
+Maddie:
+*Maddie sidesteps Malik's reach, grabbing a handful of dry ice cream cones from the counter instead of helping with the boxes.*
+"If you're done doing physics on my elbow, then let's eat before Coach sees us turning this apartment into a warehouse." "You want to race? Fine, but we're racing to see who can finish their scoop without spilling it on Malik's shorts."
+*She pops a cone into her mouth, chewing with the speed of a machine while watching him hover.*
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [41] Malik, settle it. Are they better together or apart?
+[perception, Eric: normal | Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, dialogue) - Malik was spoken to by name.]
+
+[Turn 24 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik wipes his hands on his shorts, leaving smudges of protein powder behind, and turns toward the living room where Eric paused the film.*
+"You want numbers? Show me your own heat map first, because I'm done guessing who's tired while you're eating ice cream."
+[perception, Malik: normal | Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Malik is asked to choose between the two girls, forcing a decision on their dynamic.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie wipes her mouth with the back of her hand and steps closer to Malik, ignoring the half-eaten cones.*
+"If you're so worried about my stride, stop spinning that key and tell me exactly how long you've been watching Bonnie."
+*She grabs a napkin from the counter to dry her thumb, then leans in until her shoulder bumps his again.*
+"Don't make me ask for a second time; I'm not keeping score of your glances tonight."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [42] /continue
+
+[router: Maddie (medium, dialogue) - Maddie challenges Malik's attention while Bonnie waits for the verdict on their dynamic.]
+
+[Turn 24 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks the last protein tub into a corner, her sneaker squeaking on the linoleum before she grabs a cone and takes a loud bite.*
+"Stop hovering like a security guard; I'll tell Priya if you're watching me eat again."
+*She leans against the island, chewing fast enough to hide the fact that Malik's presence made her stomach tighten.*
+"And if you think I'm keeping score of your glances, try counting how many times Bonnie checks her reflection in your chain while we're talking about calories."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [43] *It's late. Maddie picks up her bag at the door; Bonnie and Malik are staying a bit longer.* Maddie, say goodnight to them.
+
+[decision: "Maddie says goodnight to Bonnie and Malik" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 25 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans her hip against the open fridge, keeping a deliberate distance from Malik's shadow.*
+"If you're done acting like a security guard, maybe you can tell me which of us actually knows how to carry boxes without dropping them." "Or do I have to ask Priya again?"
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Maddie told Eric she would race Malik to the hallway. - known by Maddie, Eric, Malik]
+
+[memory (fact, importance 2): Maddie told Malik she would tell Priya if he watched her eat again. - known by Maddie, Malik]
+
+>>> [44] /continue
+
+[router: Maddie (low, dialogue) - Maddie needs to say goodnight while the others linger.]
+
+[Turn 25 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a stray cone shell across the linoleum, watching it skid past Malik's polished sneakers before she grabs a towel to wipe her thumb dry.*
+"If you think I'm hiding because I like your physics, go ask Priya why I keep score of who owes whom lunch; it's just math, and I don't do math with security guards."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Maddie needs to say goodnight while the others linger.]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik turns from the counter and spins his keys on one finger, catching the sound of Maddie's sneakers squeaking on the linoleum.*
+"Race? Fine, but if we're racing to the hallway, you're carrying the ice cream so your calves don't get cold before the opener."
+[perception, Malik: normal | Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[mood: Malik has settled]
+
+======== /relationships
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -35, respect +85, familiarity 95, tension 0
+     - Maddie beat Bonnie twice in their one-on-one match (day 1)
+     - Bonnie passed to Maddie who scored (day 1)
+  -> Malik: trusts completely, adores, is strongly drawn to, knows inside out
+     trust +75, warmth +80, respect +0, attraction +75, familiarity 81, tension 0
+     - Malik joked that Bonnie and Eric were burning too many calories (day 1)
+     - Malik joked about Bonnie needing protection from the others (day 1)
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Maddie:
+  -> Bonnie: doesn't trust, dislikes, respects, knows inside out
+     trust -40, warmth -38, respect +50, familiarity 95, tension 0
+     - Bonnie joked that Maddie was disrupting her rhythm (day 1)
+     - Bonnie passed to Maddie who scored (day 1)
+  -> Malik: likes
+     trust +0, warmth +40, respect +0, attraction +0, familiarity 49, tension 0
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Malik:
+  -> Bonnie: trusts completely, adores, respects, is strongly drawn to, knows inside out
+     trust +75, warmth +69, respect +40, attraction +75, familiarity 81, tension 0
+     - Bonnie excluded Malik from her plans (day 1)
+  -> Maddie: likes
+     trust +0, warmth +45, respect +0, attraction +0, familiarity 49, tension 0
+     - Maddie joked about Malik's ego melting (day 1)
+     - Maddie challenged Malik to a race about carrying boxes (day 3)
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Recent events, as checked (newest last):
+  - day 1: Bonnie teased Maddie (matters 1, public) - "Stop calculating my pulse; it's beating faster because you keep stealing my rhythm like a thief in the night." (Bonnie); ambiguous: the model was unsure
+  - day 1: Malik teased Bonnie (matters 1, public) - "You two are burning calories so fast you'll need to eat each other after practice." (Malik); signs: said with a grin or a laugh, Bonnie and Malik get on
+  - day 1: Bonnie teamed_up Maddie (matters 1, public) - "Bonnie's long ball finds Maddie, who scores." (Eric's narration)
+  - day 1: Malik teased Bonnie (matters 1, public) - "Don't worry about the invite; I'm just here to make sure she doesn't let you guys break her legs before kickoff." (Malik); signs: Bonnie and Malik get on; ambiguous: the model was unsure
+  - day 1: Maddie teased Malik (matters 1, public) - "If Malik's chain is going to distract you, maybe we should head for ice cream without him; I heard the vanilla machine in the concession stand melts faster than his ego." (Maddie); signs: Malik and Maddie get on; ambiguous: the model was unsure; the quote leaves out a "not"
+  - day 1: Bonnie rejected Malik (matters 1, public) - "Don't worry about your ego melting; I'm taking the Mustang to pick up my manicure before we go anywhere." (Bonnie)
+  - day 2: Malik praised Maddie (matters 1, public, behind Maddie's back) - "Don't think I'm ignoring your question just because the house is loud; if Maddie's here, she's got better moves than most of the guys in this fraternity." (Malik)
+  - day 3: Maddie teased Malik (matters 1, public) - "I'll race you to the hallway if you think you can beat my stride." (Maddie); signs: Malik and Maddie get on
+
+======== /memories
+What happened:
+[conversation, importance 2] Day 2: Malik told Eric that if Maddie is present, she has better moves than most of the guys in the fraternity.
+     known by: Malik, Eric
+[conversation, importance 3] Day 2: Malik told Bonnie that Maddie made a backheel pass with a smile that could start an engine.
+     known by: Malik, Eric
+
+What people know:
+[fact: Maddie / plan, importance 3] Day 1: Maddie told Eric she would run sprints with him after the set if he wants to see her blood turn into balloons.
+     known by: Maddie, Eric
+[fact: Maddie / requirement, importance 2] Day 1: Maddie told Eric she needs to know where his GPS blips overlap hers so she doesn't have to ask.
+     known by: Maddie, Eric
+[fact: Bonnie / threat, importance 3] Day 1: Bonnie said she would tell Coach to swap spots if Eric's GPS blip was near her ego.
+     known by: Bonnie, Eric, Maddie, Malik
+[fact: Maddie / diet, importance 2] Day 1: Maddie said she would eat the extra carbs Eric and Bonnie need.
+     known by: Maddie, Eric, Bonnie, Malik
+[fact: Bonnie / transport, importance 2] Day 1: Bonnie said she would take the Mustang and Eric and Malik could drive themselves to ice cream.
+     known by: Bonnie, Eric, Malik
+[fact: Maddie / bet, importance 2] Day 1: Maddie said she would bet twenty bucks that Bonnie couldn't run laps in stilettos before the first quarter ended.
+     known by: Maddie, Bonnie, Eric, Malik
+[fact: Malik / plan, importance 2] Day 1: Malik said he would stick around in case Bonnie's Mustang needed a tow.
+     known by: Malik, Bonnie, Eric
+[fact: Bonnie / plans, importance 3] Day 1: Bonnie decided to take the Mustang for a manicure instead of going to the party.
+     known by: Bonnie, Maddie, Malik, Eric
+[fact: Priya Shah / opinion, importance 2] Day 1: Bonnie told Eric and Malik that Priya said the vanilla machine is too basic for a captain's party.
+     known by: Bonnie, Maddie, Malik, Eric
+[fact: Maddie / offer, importance 2] Day 1: Maddie offered to ride shotgun in the Mustang if Malik wanted to go.
+     known by: Bonnie, Maddie, Malik, Eric
+[fact: Malik / promise, importance 3] Day 2: Malik promised Eric he would drive the Mustang if Bonnie wakes up hungry for ice cream.
+     known by: Malik, Eric
+[fact: Malik / plan, importance 2] Day 2: Malik told Bonnie he would be at the Mustang when Maddie was ready to leave.
+     known by: Malik
+[fact: Malik / helping with boxes, importance 2] Day 3: Malik told Maddie he would help her carry boxes before Coach sees them.
+     known by: Malik, Maddie
+[fact: Maddie / race, importance 2] Day 3: Maddie told Eric she would race Malik to the hallway.
+     known by: Maddie, Eric, Malik
+[fact: Maddie / threat, importance 2] Day 3: Maddie told Malik she would tell Priya if he watched her eat again.
+     known by: Maddie, Malik
+
+======== counts
+relationship events: 11
+  Bonnie->Maddie: {'mocked': 1, 'beat_fairly': 1, 'teased': 1, 'teamed_up': 1}
+  Bonnie->Malik: {'rejected': 1}
+  Maddie->Bonnie: {'beat_fairly': 1}
+  Maddie->Malik: {'teased': 2}
+  Malik->Bonnie: {'teased': 2}
+  Malik->Maddie: {'praised': 1}
+'babe' in the replies: 2 (0.05 a turn), by speaker: {'Bonnie': 2}
+'ankle' in the replies: 0 (0.00 a turn), by speaker: {}
+Bonnie replies with 'babe': 2 of 11
+replies at the pitch: {'Bonnie': 10, 'Maddie': 11, 'Malik': 2}
+replies at the Pike house: {'Bonnie': 0, 'Maddie': 0, 'Malik': 12}
+replies at the apartment: {'Bonnie': 1, 'Maddie': 9, 'Malik': 9}
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10e]

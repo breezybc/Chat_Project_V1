@@ -1,0 +1,540 @@
+
+>>> [1] *Saturday night at the Pike house. The party is loud in the great room; Eric, Bonnie and Maddie have escaped to the kitchen. Malik is upstairs in his room with the door shut and hasn't come down.* Kitchen's the only quiet place in this house.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie react to the quiet kitchen setting.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans against the kitchen island, swirling a half-empty red cup and catching Eric's eye with a sharp, assessing look.*
+"So, Eric, what do you make of this? The two of us holding up the entire preseason while Malik ghosts everyone in his room."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie react to the quiet kitchen setting.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shrugs, taking a long pull from her own cup and setting it down with a clink.*
+"He's probably studying quarterback film while we're overthinking our own performance."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[where: Eric: Pike House / Kitchen | Bonnie: Pike House / Kitchen | Maddie: Pike House / Kitchen | Malik: Pike House / Malik's Room]
+
+>>> [2] Bonnie, Maddie: where's Malik been all night? He's been upstairs for an hour.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie takes a slow sip of her drink, eyeing Eric over the rim of her cup with a look that suggests she's already decided he's not useful for anything other than witnessing her victory.*
+"Stop asking about Malik like you're actually concerned. If he was up there studying film, I would have offered him my notes on how to make a QB look good in person."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are asked to explain Malik's absence.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans against the fridge, crossing her arms.*
+"He's probably hiding because he got too good at playing quarterback and forgot how to be a guy."
+
+"I bet he's asleep."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [3] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's question about Malik.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie tilts her head, watching Eric over the rim of her cup with a look that suggests she's already decided he's not useful for anything other than witnessing her victory.*
+"It's cute how you think he needs to be told where to go. But Malik doesn't take orders from interns or captains; he takes them from women who know how to dress him up."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie respond to Eric's question about Malik.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks her sneaker against the kitchen floor, letting the heel click hard enough to cut through the bass.*
+"He's asleep. And if he wakes up to tell you how to run a playbook, it's because you made him feel like a freshman again."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric as an intern unworthy of Malik's attention]
+[  evidence (Bonnie): "But Malik doesn't take orders from interns or captains; he takes them from women who know how to dress him up."]
+[  speaker Bonnie -> target Eric (answers Maddie), about "Eric's perceived status compared to Malik"; confidence medium]
+[  ambiguous, half strength: nothing shows an edge]
+
+[relationship event: Maddie mocked Eric (public, matters 1) - Maddie mocked Eric for making Malik feel like a freshman]
+[  evidence (Maddie): "And if he wakes up to tell you how to run a playbook, it's because you made him feel like a freshman again."]
+[  speaker Maddie -> target Eric (answers Bonnie), about "Eric making Malik feel small"; confidence medium]
+[  ambiguous, half strength: the line answers Bonnie, and never names Eric; nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [4] Maddie, honestly, what do you make of him?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[echo: Maddie repeated ""He's asleep." (Maddie); "And if he wakes up to tell you how to run a playbook, it's because you made him feel like a freshman again."" (Maddie); regenerating]
+
+Maddie:
+*Maddie grabs an empty red cup and fills it from the tap, ignoring the silence upstairs.*
+"He's not hiding; he's just waiting for us to make a mess big enough to warrant waking him up."
+"I'll bet twenty bucks you're wrong about the whole 'sleeping' thing."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's question about Malik.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie swipes the last few drops from her cup and tosses it into the recycling bin.*
+"If he's asleep, I'll take the twenty off him when he wakes up." "Now hush, and let me see what you have to say about that field test tomorrow."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] Bonnie, you know him best. Is she right about him?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: asleep]
+
+Bonnie:
+*Bonnie pushes off the island, her heels clicking against the tile as she glances up the hallway toward Malik's closed door.*
+"He's not hiding; he's waiting to see if we're desperate enough to knock on his door like high schoolers."
+"But don't worry, babe, I'll make sure the headlines focus on my stamina and not his silence."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie reassured Eric that she would handle the narrative]
+[  evidence (Bonnie): "But don't worry, babe, I'll make sure the headlines focus on my stamina and not his silence."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Malik's silence vs Bonnie's performance"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Eric: familiarity +2]
+
+[memory (fact, importance 2): Maddie bet Eric twenty dollars that Malik is not asleep. - known by Maddie, Eric]
+
+[memory (fact, importance 2): Bonnie promised to make headlines focus on her stamina. - known by Bonnie]
+
+>>> [7] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's question about Maddie's assessment of Malik.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, hiding, asleep]
+
+Bonnie:
+*Bonnie sets her cup down with a sharp clink, turning fully to face Eric with a glossy smile that doesn't reach her eyes.*
+"Don't look at me like that; I'm simply ensuring the narrative stays on track for my brand while you worry about his sleep schedule."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [8] *Bonnie walks toward the open door and looks out at the party.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie moves to the door to observe the party while maintaining her competitive stance.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, hiding, asleep]
+
+Bonnie:
+*Bonnie spins her full-length mirror so Maddie can see her reflection, checking that every diamond still catches the low light.*
+"If he's waiting for us to make a mess, then let him watch me win the narrative before he even wakes up." "Maddie, tell me you have something better to do than guessing his sleep schedule while I decide how to wear my fatigue tomorrow."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [9] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie reacts to Eric's action by moving toward the door and asserting her dominance.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: hiding, asleep, wakes, waiting]
+
+Bonnie:
+*Bonnie sets her cup down with a sharp clink, smoothing the air around her hair like she's fixing a wrinkle.*
+"He's probably bored of being the center of attention while we're out here making noise."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [10] *Maddie leans on the counter.* Should one of us go get him, or leave him be?
+
+[decision #1: "decide whether to wake Malik up" (significant) | Bonnie: refuse (medium) - Waking him makes her look desperate and weak; she wants to maintain the illusion that he is waiting for her.; Maddie: firmly refuse (high) - She wants to test Eric's claim about him being asleep before acting, rather than just agreeing to wake him immediately.]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 6 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: wakes, waiting, sleep]
+
+Bonnie:
+*Bonnie smooths her skirt, ignoring the sticky kitchen floor and the way the bass from downstairs vibrates against her ribs.*
+"I didn't suggest waking him up; I suggested letting the narrative breathe until he's bored of it himself."
+"Go ahead and knock on his door if you think he needs a rescue mission, but don't tell me you're worried about his sleep schedule while I'm worrying about my stamina for tomorrow."
+*Maddie just laughs, and Bonnie lets the sound bounce off her glossy smile before turning back to the mirror.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, sleep, wakes, waiting]
+
+Maddie:
+*Maddie kicks the keg can with the toe of her sneaker, sending a metallic rattle through the quiet kitchen.*
+"I'm betting twenty that he's passed out cold, so don't drag me into your rescue mission just to save face."
+*She turns back to the counter, grabbing a handful of ice from the bag and dumping it into a fresh cup.*
+"If I wake him up now, the story changes from 'he's hiding' to 'we're desperate,' and I won't have that headline." "If you think knocking on his door is a good play, go ahead and make your own subplot."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [11] /continue
+
+[router: Bonnie (low, dialogue) - Both girls have conflicting opinions on whether to wake Malik up.]
+
+[Turn 6 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "sleep schedule" 3 (Bonnie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: sleep, hiding, waiting, twenty]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie pushes her red cup away with the heel of her hand, leaving a smear of condensation on the sticky counter before smoothing her skirt again.*
+"Stop treating his silence like a crisis you have to solve; it's just content waiting to be framed."
+*She grabs her clutch from the table and checks her reflection in the hallway mirror that catches the light from the open kitchen door.*
+"He looks better when he doesn't know where we are, so let him stay upstairs while I make sure the headlines remember my stamina instead of his whereabouts."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Both girls have conflicting opinions on whether to wake Malik up.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, tomorrow, waiting, knock]
+
+Maddie:
+*Maddie leans her hip against the counter, watching the condensation run down Bonnie's untouched cup.*
+"If he's asleep, he'll stay that way until the bass stops, and I'm not ruining his nap for a headline."
+
+"I'd take the twenty right now if you weren't so busy treating his silence like a mystery novel," she adds, eyes darting toward the hallway. "Let him sleep it off; we'll find him on the pitch tomorrow if he's still in the house."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [12] *The next evening, at Eric's apartment.*
+
+[decision #1: "decide whether to wake Malik up" (significant) | Bonnie: refuse (medium) - Waking him makes her look desperate and weak; she wants to maintain the illusion that he is waiting for her.; Maddie: firmly refuse (high) - She wants to test Eric's claim about him being asleep before acting, rather than just agreeing to wake him immediately.]
+[  Maddie -> Eric: tension +8]
+
+[memory (fact, importance 3): Bonnie plans to focus headlines on her stamina instead of Malik's silence. - known by Bonnie, Eric]
+
+[memory (fact, importance 2): Maddie refuses to wake Malik to preserve the 'he's hiding' narrative. - known by Maddie]
+
+[time skip: 1 day later, evening; asked the model about Bonnie, Maddie]
+[  Malik: Pike House / Malik's Room (stayed)]
+[  Bonnie: probably Bonnie's Apartment (routine; sketching in an empty studio)]
+[  Maddie: probably Richter Library (routine; studying before the away trip)]
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene shifts to Eric's apartment for the next evening.]
+
+[where: Eric: Eric's Apartment | Bonnie: Bonnie's Apartment (guessed) | Maddie: Richter Library (guessed) | Malik: Pike House / Malik's Room]
+
+>>> [13] *Eric's apartment. Bonnie and Maddie are on the couch in the living room, a bowl of popcorn between them. Malik isn't coming tonight.* Just the three of us. What's on your minds?
+
+[decision #1: "decide whether to wake Malik up" (significant) | Bonnie: firmly refuse (medium) - Waking him makes her look desperate and weak; she wants to maintain the illusion that he is waiting for her.; Maddie: firmly refuse (high) - She wants to test Eric's claim about him being asleep before acting, rather than just agreeing to wake him immediately.]
+[  Bonnie -> Eric: tension +8]
+[  Maddie -> Eric: tension +8]
+
+[time skip: 1 day later]
+[perception, Eric: normal | Eric full]
+
+[Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.]
+
+[The interaction has naturally concluded.]
+[Router: Eric asks the two women present what they are thinking about now that Malik is absent.]
+
+>>> [14] /continue
+[perception, Eric: normal | Eric full]
+
+[Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.]
+
+[The interaction has naturally concluded.]
+[Router: Bonnie and Maddie are ready to share their thoughts on the evening.]
+
+[Nobody is with Eric. Continuing at Richter Library.]
+
+[router: Maddie (low, dialogue) - Maddie has a reason to respond to Eric's question about Bonnie's opinion on Malik.]
+
+[Turn 8 | Off-screen: Richter Library | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, door, headlines, sleep]
+
+Maddie:
+*Maddie shrugs, kicking her sneaker against the library floor to silence the hum of the ventilation.*
+"I'm sticking with my read; he's out cold. I need the twenty, not a rescue mission."
+[perception, Maddie: normal | Maddie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [15] *Maddie walks toward the kitchen for a soda.*
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie moves to get a drink while the others wait for her return.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "twenty" 5 (Maddie 5); "asleep" 4 (Maddie 4); "door" 4 (Bonnie 3, Maddie 1); "headlines" 4 (Bonnie 2, Maddie 2); "tomorrow" 4 (Maddie 2, Bonnie 2); "waiting" 4 (Bonnie 3, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, narrative, schedule, mirror]
+
+Maddie:
+*Maddie spins the tablet off the counter, letting it slide into Eric's space like she's clearing a deck.*
+"You keep talking about his sleep schedule, you're going to start betting on your own graduation date." "Fine."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie teased Eric about worrying too much]
+[  evidence (Maddie): "You keep talking about his sleep schedule, you're going to start betting on your own graduation date."]
+[  speaker Maddie -> target Eric (answers Eric), about "Eric's concern for the sleeping person"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Eric: familiarity +2]
+
+[memory (fact, importance 2): Maddie believes Eric is asleep and needs money. - known by Maddie]
+
+[where: Eric: Eric's Apartment | Bonnie: Bonnie's Apartment (guessed) | Maddie: Eric's Apartment | Malik: Pike House / Malik's Room]
+
+>>> [16] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's request for a soda while addressing his fixation on Malik.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "twenty" 5 (Maddie 5); "sleep schedule" 4 (Bonnie 3, Maddie 1); "asleep" 4 (Maddie 4); "counter" 4 (Maddie 3, Bonnie 1); "door" 4 (Bonnie 3, Maddie 1); "headlines" 4 (Bonnie 2, Maddie 2)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, counter, mirror, schedule]
+
+Maddie:
+*Maddie crosses her arms over her chest, looking toward the hallway with a skeptical tilt of her head.*
+"Don't look at me like I'm holding it against you; if he's out, let him sleep until the bass stops or we drag ourselves to training in socks."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [17] *Maddie comes back to the couch.* Maddie, has Priya said anything about the two of you lately?
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "twenty" 5 (Maddie 5); "sleep schedule" 4 (Bonnie 3, Maddie 1); "asleep" 4 (Maddie 4); "bass" 4 (Maddie 3, Bonnie 1); "counter" 4 (Maddie 3, Bonnie 1); "door" 4 (Bonnie 3, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, counter, sticky, bass]
+
+Maddie:
+*Maddie shoves her hands into the front pockets of her hoodie and bounces on the balls of her feet, refusing to look at the tablet Eric just slid across the floor.*
+"I'm not waking him up because he's cute; I'm waiting to see if he wakes up for free. If that bet goes south by morning, you can pay it in coffee, but don't make me chase him down."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [18] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's question about Priya and their relationship.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "twenty" 5 (Maddie 5); "waiting" 5 (Bonnie 3, Maddie 2); "sleep schedule" 4 (Bonnie 3, Maddie 1); "asleep" 4 (Maddie 4); "bass" 4 (Maddie 3, Bonnie 1); "counter" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, counter, sticky, floor]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie drops her hoodie's drawstring into her pocket and checks her watch, the second hand ticking past where she wants it to be.*
+"You're overthinking the nap like it's a play in the final minute; let him sleep it off or I'll charge you for the energy."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [19] Bonnie, what do you think Priya would say if she saw you two right now?
+
+[decision #1: "decide whether to wake Malik up" (significant) | Bonnie: firmly refuse (medium) - Waking him makes her look desperate and weak; she wants to maintain the illusion that he is waiting for her.; Maddie: firmly refuse (high) - She wants to test Eric's claim about him being asleep before acting, rather than just agreeing to wake him immediately.]
+[  Bonnie -> Eric: tension +8]
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie has the most reason to speak; nobody has answered the user yet.]
+
+[Turn 11 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "twenty" 5 (Maddie 5); "waiting" 5 (Bonnie 3, Maddie 2); "sleep schedule" 4 (Bonnie 3, Maddie 1); "asleep" 4 (Maddie 4); "bass" 4 (Maddie 3, Bonnie 1); "counter" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: counter, sleep, twenty, headline]
+
+Maddie:
+*Maddie steps around the half-packed boxes blocking the kitchen, tossing a red plastic cup into the sink without looking.*
+"If you're going to audit my sleep schedule, at least check if the kettle is boiling first." "I'm not moving until this bet is settled one way or another, and I don't do coffee unless the wager's real money." "You want to know what Priya thinks?"
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [20] /continue
+
+[router: Maddie (medium, dialogue) - Maddie has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 11 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 6 (Bonnie 3, Maddie 3); "sleep schedule" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "twenty" 5 (Maddie 5); "waiting" 5 (Bonnie 3, Maddie 2); "asleep" 4 (Maddie 4); "bass" 4 (Maddie 3, Bonnie 1); "checks" 4 (Bonnie 2, Maddie 2)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, counter, silence, tablet]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie spins away from the half-packed boxes to grab her phone, the screen lighting up with a notification that she swipes past without reading.*
+"That's it,"
+"If he wakes up before I see my bet cleared, the twenty goes to charity. And if he calls?"
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [21] Is Priya coming to the opener?
+[perception, Eric: normal | Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks about Priya's attendance, prompting Maddie to consider her friend's involvement.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 6 (Bonnie 3, Maddie 3); "twenty" 6 (Maddie 6); "sleep schedule" 5 (Bonnie 3, Maddie 2); "silence" 5 (Maddie 3, Bonnie 2); "waiting" 5 (Bonnie 3, Maddie 2); "wakes" 5 (Maddie 4, Bonnie 1); "asleep" 4 (Maddie 4); "bass" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, twenty]
+
+Maddie:
+*Maddie shoves her phone back into her hoodie pocket and kicks a moving box with her sneaker to make it wobble.*
+"If he wakes up before morning, I'm blaming the bass for ruining my nap." "Tell me you're not bringing Priya here to check if we've officially broken up while she's filming our breakup interview in your kitchen."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [22] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's question about Priya with a defensive remark.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "kitchen" 7 (Maddie 4, Bonnie 3); "twenty" 6 (Maddie 6); "wakes" 6 (Maddie 5, Bonnie 1); "sleep schedule" 5 (Bonnie 3, Maddie 2); "bass" 5 (Maddie 4, Bonnie 1); "checks" 5 (Maddie 3, Bonnie 2); "silence" 5 (Maddie 3, Bonnie 2); "waiting" 5 (Bonnie 3, Maddie 2)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: sleep, hoodie, wakes, check]
+
+Maddie:
+*Maddie paces toward the hallway and stops, checking if her sneaker squeaks on the floorboards.*
+"He's asleep, period. Wake him up and you're buying the first round of drinks tomorrow."
+[perception, Maddie: normal | Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (promise, importance 3): Maddie promised Eric that if Malik wakes up before morning, she will donate the twenty to charity. - known by Maddie, Eric]
+
+======== counts
+replies in Malik (a): {'Bonnie': 9, 'Maddie': 7}
+replies in Priya (b): {'Maddie': 9}
+event (Malik (a)): Bonnie mocked Eric; confidence medium; answers Maddie; about Eric's perceived status compared to Malik
+event (Malik (a)): Maddie mocked Eric; confidence medium; answers Bonnie; about Eric making Malik feel small
+event (Malik (a)): Bonnie teased Eric; confidence medium; answers Eric; about Malik's silence vs Bonnie's performance
+event (Priya (b)): Maddie teased Eric; confidence medium; answers Eric; about Eric's concern for the sleeping person
+Priya named in a saved reply (Priya (b), Maddie, after Eric named her): Maddie steps around the half-packed boxes blocking the kitchen, tossing a red plastic cup into the sink without looking. "If you're going to audit my sleep sche
+Priya named in a saved reply (Priya (b), Maddie, after Eric named her): Maddie shoves her phone back into her hoodie pocket and kicks a moving box with her sneaker to make it wobble. "If he wakes up before morning, I'm blaming the b
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10i]

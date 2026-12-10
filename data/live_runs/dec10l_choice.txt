@@ -1,0 +1,458 @@
+
+>>> [1] *Tuesday evening at the Rat, after practice. Eric, Bonnie and Maddie grab a booth by the window; a waiter drops off menus.* I'm starving.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's comment about being hungry.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back against the booth cushion, checking her reflection in the window glass before looking up with a practiced smile.*
+"Eric, you're lucky you don't play for the team; otherwise Coach would have your GPS data by morning." "Maddie needs to eat something other than grass if she wants to beat me again tonight."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie respond to Eric's comment about being hungry.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans forward, elbows on the sticky table, and shoves a half-empty water bottle toward Eric with a glare.*
+"If you're starving, eat something that isn't your own data points." "I'll split the check with Bonnie; don't think I'm buying dinner for two jerks."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie eating grass before a match]
+[  evidence (Bonnie): "Maddie needs to eat something other than grass if she wants to beat me again tonight."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie's diet and upcoming competition"; confidence high]
+[  Maddie -> Bonnie: warmth +3, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is angry, because Maddie leans forward, elbows on the sticky table, and shoves a half-empty water bottle toward Eric with a glare.]
+
+>>> [2] *Maddie looks at the menu and chooses what to eat.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie decides her order while Eric watches her choice.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[choice: Maddie was asked to choose ("Maddie looks at the menu and chooses what to eat.") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie flips the menu closed with a snap, pointing to a spicy chicken sandwich she doesn't actually want but says out loud anyway.*
+"I'm getting that thing with the pickles, and if you're starving, you can pay for your own data points while I do the math on why this isn't free."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [3] /continue
+
+[router: Maddie (low, dialogue) - Maddie needs to order her food and assert dominance after Eric's passive action.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: data]
+
+Maddie:
+*Maddie slides her chair back and crosses her arms over her chest.*
+"Order the pickles if you can handle the heat, but don't expect me to watch it burn your tongue." "Coach Reyes will have our GPS numbers before we finish this appetizer; let's just make sure the bill looks good."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [4] Bonnie, what do you want to order?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: data]
+
+[choice: Bonnie was asked to choose ("Bonnie, what do you want to order?") and makes a pick of their own; own reasons: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.; goal: Make Malik choose her in public, every time, without her having to ask.]
+
+Bonnie:
+*Bonnie tilts her head, studying the menu like it's an enemy map before pointing to a cocktail she knows won't settle her stomach.*
+"I'm getting the mimosa; obviously, I need the bubbles to keep my eyeliner from fogging up while we watch Eric struggle with a sandwich." "And if you're paying for yourself, don't expect me to split your pickle tears, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's question about her order.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, data, points]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (obviously, babe)]
+
+Bonnie:
+*Bonnie tilts her chin toward Eric, watching him scan the menu with an expression that suggests he's never seen food before.*
+"Pickles are optional on that sandwich, but if you're going to struggle through it, don't make me feel like I'm feeding a ghost."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] *The food arrives. Eric eats in silence for a minute.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric's silent eating prompts Bonnie and Maddie to comment on his behavior.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, pickles, data]
+
+Bonnie:
+*Bonnie taps her fork against the glass of her half-finished mimosa, eyes fixed on Eric's untouched sandwich.*
+"You're eating like you haven't seen a goal in your life, intern." "Maybe if you stopped treating GPS data like it was more filling than actual protein, you wouldn't look so starved."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric's silent eating prompts Bonnie and Maddie to comment on his behavior.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, data, sandwich]
+
+[absent: Maddie treated someone not here as present: ""Eat your pickles or I'm telling Priya you're hiding a concussion."" (Priya Shah isn't in this scene); regenerating]
+
+Maddie:
+*Maddie grabs her half-empty water bottle and takes a long drink, then sets it down with a definitive clatter.*
+"You eat like a ghost and I'll haunt your GPA if you don't finish that thing."
+[perception, Maddie: normal, a noise (clatter) | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie mocked Eric for eating poorly]
+[  evidence (Bonnie): "You're eating like you haven't seen a goal in your life, intern."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's lack of appetite"; confidence high]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie threatened Eric with haunting his GPA]
+[  evidence (Maddie): "You eat like a ghost and I'll haunt your GPA if you don't finish that thing."]
+[  speaker Maddie -> target Eric (answers Bonnie), about "Eric's lack of appetite"; confidence medium]
+[  ambiguous, half strength: the line answers Bonnie, and never names Eric]
+[  Bonnie -> Eric: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [7] What do you two want to do after this?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 4 (Bonnie 2, Maddie 2); "sandwich" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: data, sandwich, pickles, half-empty]
+
+[choice: Bonnie was asked to choose ("What do you two want to do after this?") and makes a pick of their own; own reasons: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.; goal: Make Malik choose her in public, every time, without her having to ask.]
+
+Bonnie:
+*Bonnie wipes a smudge of sauce from her lip and checks her reflection in the window, making sure her eyeliner hasn't bled.*
+"Since you're so good at math, intern, tell Coach Reyes exactly how much we spent so I can claim the tab for 'team bonding' while you haunt your GPA."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, sandwich, pickles]
+
+[choice: Maddie was asked to choose ("What do you two want to do after this?") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie kicks the empty water bottle under the table with her sneaker, making it slide across the sticky floor.*
+"I'm grabbing a textbook and heading to the library; if you want your GPA haunted, you can study there too." "Don't wait for me at the bar."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [8] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie both have immediate plans to discuss regarding their next steps.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 4 (Bonnie 2, Maddie 2); "sandwich" 4 (Bonnie 3, Maddie 1); "water bottle" 3 (Maddie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: sandwich, pickles, menu, haunt]
+
+Bonnie:
+*Bonnie sets her mimosa down with a deliberate clink and straightens her blazer.*
+"Since Maddie thinks she's smart enough to read textbooks, maybe you should try reading the receipt instead of staring at your sandwich."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie both have immediate plans to discuss regarding their next steps.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, sandwich, pickles]
+
+[echo: Maddie repeated ""Don't wait for me at the bar."" (Maddie); regenerating]
+
+Maddie:
+*Maddie grabs her hoodie drawstring and starts chewing on it as she stands up.*
+"Library or Rat bar, doesn't matter; just don't let me see your GPS data while I'm trying to read Chapter Four."
+
+"I'll race you there, loser buys the next drink if you lose."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie teased Eric for ignoring the receipt]
+[  evidence (Bonnie): "Since Maddie thinks she's smart enough to read textbooks, maybe you should try reading the receipt instead of staring at your sandwich."]
+[  speaker Bonnie -> target Eric (answers Maddie), about "Eric's lack of attention to the bill"; confidence medium]
+[  ambiguous, half strength: the line answers Maddie, and never names Eric]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [9] *Bonnie decides.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie decides to make a move after Eric's silence.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 5 (Maddie 3, Bonnie 2); "sandwich" 5 (Bonnie 4, Maddie 1); "water bottle" 3 (Maddie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: sandwich, mimosa, haunt]
+
+[choice: Bonnie was asked to choose ("Bonnie decides.") and makes a pick of their own; own reasons: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.; goal: Make Malik choose her in public, every time, without her having to ask.]
+character output hit a token limit (prompt=5291, output=150)
+
+[echo: Bonnie repeated ""Since Maddie thinks she's smart enough to read textbooks, maybe you should try reading the receipt instead of staring at your sandwich."" (Bonnie); ""Library or Rat bar, doesn't matter; just don't let me see your GPS data while I'm trying to read Chapter Four."" (Maddie); regenerating]
+
+Bonnie:
+*Bonnie taps a manicured nail against her glass, signaling the waiter with a sharp nod.*
+"I'll take the scallop tartare; obviously, I need to stay lean for the film review later."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [10] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie signals the waiter for her scallop tartare after deciding what to eat.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 5 (Maddie 3, Bonnie 2); "sandwich" 5 (Bonnie 4, Maddie 1); "water bottle" 3 (Maddie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, sandwich, haunt]
+
+[echo: Bonnie repeated ""I'll take the scallop tartare; obviously, I need to stay lean for the film review later."" (Bonnie); regenerating]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie waves the check off her lap and leans forward so she's blocking Eric's view of the street.*
+"If you can't read your own receipt, intern, maybe I should just charge the scallop tartare to Malik's credit card before he walks through that door."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie insulted Eric by calling him an intern who can't read]
+[  evidence (Bonnie): "If you can't read your own receipt, intern, maybe I should just charge the scallop tartare to Malik's credit card before he walks through that door."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's intelligence and status"; confidence medium]
+[  ambiguous, half strength: nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [11] *I slide the dessert menu across the table and let Maddie pick.*
+
+[decision: "let Maddie pick from the dessert menu" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 5 (Maddie 3, Bonnie 2); "sandwich" 5 (Bonnie 4, Maddie 1); "check" 4 (Bonnie 3, Maddie 1); "water bottle" 3 (Maddie 3)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, haunt, read]
+
+[choice: Maddie was asked to choose ("I slide the dessert menu across the table and let Maddie pick.") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie snatches the dessert menu and slams it back down, pointing aggressively at the blackberry tart.*
+"Tart. If you want something that requires a calculator to split the bill on, order yourself the pita."
+[perception, Maddie: normal, a noise (slam) | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric lets Maddie choose dessert, prompting her to pick and Bonnie to react.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, haunt, read]
+
+Bonnie:
+*Bonnie flicks her menu shut with a sharp snap, leaning back to inspect her reflection while the blackberry tart sits untouched on Maddie's side of the table.*
+"Malik isn't here to pay for my scallops, so if you want that tart, grab your own calculator, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[mood: Maddie is angry, because Maddie snatches the dessert menu and slams it back down, pointing aggressively at the blackberry tart.]
+[mood: Maddie has settled]
+
+>>> [12] /continue
+
+[router: Maddie (low, dialogue) - Maddie confirms her dessert choice while Bonnie mocks the decision.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 5 (Maddie 3, Bonnie 2); "menu" 5 (Bonnie 3, Maddie 2); "sandwich" 5 (Bonnie 4, Maddie 1); "check" 4 (Bonnie 3, Maddie 1); "pointing" 4 (Maddie 3, Bonnie 1); "water bottle" 3 (Maddie 3)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, read, scallop]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+[Maddie described your reaction: "Maddie shoves the dessert menu under her hoodie, eyes locking onto Eric until he looks away or agrees."; regenerating]
+
+[cleanup: Maddie: moved 2 unmarked narration sentences out of speech]
+
+[echo: Maddie repeated ""Tart." (Maddie); "If you want something that requires a calculator to split the bill on, order yourself the pita."" (Maddie); cut from the reply]
+
+[Maddie's reply was cut to narration only; regenerating once more.]
+
+[absent: Maddie treated someone not here as present: ""Fine, but if you order that bread, I'm telling Priya you need to start counting calories like it's a crime."" (Priya Shah isn't in this scene); cut from the reply]
+
+Maddie:
+*Maddie snatches the dessert menu again, ignoring the untouched tart to point a manicured nail at the plain pita instead.*
+"And don't think for a second I'm letting you win the race just because you're starving; the loser still pays."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie confirms her dessert choice while Bonnie mocks the decision.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, read, scallop, tart]
+
+[Bonnie puts a plan to the others]
+
+[decision: "Bonnie proposes driving Maddie home in her Mustang instead of walking or racing" is routine; everyone can go along]
+
+Bonnie:
+*Bonnie sets her mimosa down with a deliberate clink, checking her reflection in the dark window to ensure her eyeliner hasn't bled.*
+"Since you're so busy calculating the bill, intern, maybe you should calculate how long it takes to walk from here to Richter." "Maddie and I aren't racing; we're just deciding who gets the front seat of my Mustang when we drive home later."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie mocked Maddie for caring about the bill]
+[  evidence (Bonnie): "Since you're so busy calculating the bill, intern, maybe you should calculate how long it takes to walk from here to Richter."]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "Maddie's obsession with splitting the bill"; confidence high]
+[  Maddie -> Bonnie: warmth +3, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[memory (fact, importance 2): Bonnie claimed she would charge the scallop tartare to Malik's credit card. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 2): Maddie and Bonnie decided they were not racing but deciding who gets the front seat of Bonnie's Mustang later. - known by Bonnie, Maddie, Eric]
+
+>>> [13] That was a good practice today.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric's compliment invites them to continue their rivalry banter about the practice.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Maddie 3, Bonnie 3); "data" 5 (Maddie 3, Bonnie 2); "pointing" 5 (Maddie 4, Bonnie 1); "sandwich" 5 (Bonnie 4, Maddie 1); "intern" 4 (Bonnie 4); "mimosa" 4 (Bonnie 4); "starving" 4 (Maddie 3, Bonnie 1); "checking her reflection" 3 (Bonnie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, read, scallop, tart]
+
+Bonnie:
+*Bonnie swallows the last bite of her scallop tartare and wipes a speck of sauce from her lip, eyeing the untouched blackberry tart on Maddie's side with disdain.*
+"Look at you, hoarding dessert like it's going out of style. If Malik were here, he'd tell you to just eat it before Coach decides to use it as evidence in our rivalry study."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric's compliment invites them to continue their rivalry banter about the practice.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, scallop, tart]
+
+Maddie:
+*Maddie kicks the untouched blackberry tart closer to Bonnie's side of the table, her chin still tucked in defiance.*
+"Fine. If you want it for your 'lean' study session, grab it before I decide the pita is more filling."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [14] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's praise about practice while continuing their rivalry banter.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Maddie 3, Bonnie 3); "data" 5 (Maddie 3, Bonnie 2); "pointing" 5 (Maddie 4, Bonnie 1); "sandwich" 5 (Bonnie 4, Maddie 1); "untouched" 5 (Bonnie 3, Maddie 2); "blackberry tart" 4 (Maddie 2, Bonnie 2); "intern" 4 (Bonnie 4); "mimosa" 4 (Bonnie 4)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: tart, scallop, blackberry, untouched]
+
+Bonnie:
+*Bonnie ignores the blackberry tart entirely, instead using her fork to pick at an olive on the edge of her plate while checking her reflection in the window one last time.*
+"Since you're so busy arguing over dessert, intern, maybe you should practice your press conference answers; Coach will be here any second with that 'rivalry study' microphone." "I don't need a press pass to tell the world who's winning, obviously."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie respond to Eric's praise about practice while continuing their rivalry banter.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, tart, blackberry]
+
+[cleanup: Maddie: rewrote "you" in 1 narration beat as your character]
+
+Maddie:
+*Maddie shoves her untouched pita toward Eric, making him take a bite to keep his mouth busy while she checks her reflection in the window.*
+"Don't choke on the crust before I get my Mustang keys."
+"And if Coach shows up with that mic, tell her the tart was already gone; don't let her film us stealing food."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+======== choices
+[2] Maddie asked by: Maddie looks at the menu and chooses what to eat.
+     -> Maddie: Maddie flips the menu closed with a snap, pointing to a spicy chicken sandwich she doesn't actually want but says out loud anyway. "I'm getting that thing with the pickles, and if you're starving, you can pay for your own data points while I do the math on why this isn't free."
+[4] Bonnie asked by: Bonnie, what do you want to order?
+     -> Bonnie: Bonnie tilts her head, studying the menu like it's an enemy map before pointing to a cocktail she knows won't settle her stomach. "I'm getting the mimosa; obviously, I need the bubbles to keep my eyeliner from fogging up while we watch Eric struggle with a sandwich." "And if you're paying for yourse
+[7] Bonnie asked by: What do you two want to do after this?
+     -> Bonnie: Bonnie wipes a smudge of sauce from her lip and checks her reflection in the window, making sure her eyeliner hasn't bled. "Since you're so good at math, intern, tell Coach Reyes exactly how much we spent so I can claim the tab for 'team bonding' while you haunt your GPA."
+[7] Maddie asked by: What do you two want to do after this?
+     -> Maddie: Maddie kicks the empty water bottle under the table with her sneaker, making it slide across the sticky floor. "I'm grabbing a textbook and heading to the library; if you want your GPA haunted, you can study there too." "Don't wait for me at the bar."
+[9] Bonnie asked by: Bonnie decides.
+     -> Bonnie: Bonnie taps a manicured nail against her glass, signaling the waiter with a sharp nod. "I'll take the scallop tartare; obviously, I need to stay lean for the film review later."
+[11] Maddie asked by: I slide the dessert menu across the table and let Maddie pick.
+     -> Maddie: Maddie snatches the dessert menu and slams it back down, pointing aggressively at the blackberry tart. "Tart. If you want something that requires a calculator to split the bill on, order yourself the pita."
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10l]

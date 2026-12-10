@@ -1,0 +1,691 @@
+
+>>> [1] *Tuesday afternoon at Cobb Stadium. Eric sets out cones for the first-touch drill while Bonnie and Maddie finish their warm-up. Malik is across campus at the football facility for film study.*
+    (expect: Eric, Bonnie and Maddie on the pitch; Malik at the football facility)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric sets up drills while Bonnie and Maddie finish warming up.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: ""Oh my God, Eric, stop looking like you're reading a medical report on our ankles; we look fine.""; regenerating]
+
+Bonnie:
+*Bonnie kicks a loose water bottle toward Maddie's feet without looking.*
+"You're literally ruining the vibe just by standing there like you're waiting for a tackle."
+
+"Oh, come on, babe, don't tell me you're already sweating over your next five-minute interview slot," she says brightly.
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Eric sets up drills while Bonnie and Maddie finish warming up.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: literally, babe]
+
+Maddie:
+*Maddie kicks an imaginary ball toward Bonnie's shin to deflect the insult.*
+"Your left foot is bleeding on that cone, Roberts. Let's see if your mouth can keep up."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie about ruining the vibe]
+[  evidence (Bonnie): "You're literally ruining the vibe just by standing there like you're waiting for a tackle."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie's presence and attitude"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie teased Bonnie about her footwork]
+[  evidence (Maddie): "Your left foot is bleeding on that cone, Roberts."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's footwork and attitude"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +2, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +2, familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie teased Maddie about ruining the vibe]
+
+[mood: Bonnie is a little amused, because Maddie teased Bonnie about her footwork]
+
+>>> [2] Maddie, honest opinion: how was Bonnie's first touch on that last rep?
+    (expect: Maddie's verdict; if it's a jab, Bonnie stung or rattled)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: literally, babe]
+
+Maddie:
+*Bonnie snatches the tablet out of Eric's grip, her grin sharp enough to cut.*
+"Tell me you've calculated my left foot's efficiency for the last three drills, or I'll charge you admission." "My data says your balance is slipping every time you try to hide behind that 'vibe' talk."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie is asked for her opinion on Bonnie's performance during the drill.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: literally, babe]
+
+Bonnie:
+*Bonnie tucks her hair behind her ear and taps her sneaker against the grass, leaning casually on one hip.*
+"Since you're so obsessed with my biomechanics, why don't you calculate how many times your own defensive pressure is ruining my chemistry?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie mocked Eric for hiding behind vibe talk (in fun)]
+[  evidence (Maddie): "My data says your balance is slipping every time you try to hide behind that 'vibe' talk."]
+[  speaker Maddie -> target Eric (answers Eric), about "Eric's analysis of Maddie and his own balance"; confidence medium]
+[  the model said mocked; signs: said with a grin or a laugh]
+[  ambiguous, half strength: nothing shows an edge; read as teasing]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie for ruining her chemistry]
+[  evidence (Bonnie): "Since you're so obsessed with my biomechanics, why don't you calculate how many times your own defensive pressure is ruining my chemistry?"]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "Maddie's defensive pressure and chemistry"; confidence high]
+[  Maddie -> Eric: familiarity +2]
+[  Maddie -> Bonnie: warmth -5, tension +8, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little stung, because Bonnie mocked Maddie for ruining her chemistry; was amused]
+
+>>> [3] /continue
+    (expect: Bonnie answers from her mood without naming it)
+
+[router: Maddie (medium, dialogue) - Maddie must answer the question while Bonnie immediately counters with a jab.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: literally, babe]
+
+Maddie:
+*Maddie doesn't flinch when Bonnie taps her sneaker; instead, she steps over the grass line to stand directly between them and the tablet.*
+"Fine. If that's how you want to play it, I'll take your defensive pressure on the scoreboard."
+*She grabs her water bottle from the cooler and takes a long swig before pointing at the cones again.*
+"But don't think I'm letting you get away with bad chemistry just because you're talking over me."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Maddie must answer the question while Bonnie immediately counters with a jab.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: literally, babe]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie adjusts her stance, rolling her ankle with a casual pop before pointing at Maddie's defensive positioning.*
+"Your 'pressure' is just bad timing, and I'm overcompensating because you're playing it safe."
+*She taps the tablet screen near Eric's chest without touching his hand.*
+"If your data doesn't account for my chemistry, maybe you should measure the space between us before we waste another rep on this drill." "Or maybe," she adds, turning her body to create a tighter angle toward the ball, "you should calculate how much faster I could make this whole thing if you stopped treating it like a math problem and started playing like an actual person."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): Cobb Stadium
+- Bonnie: Cobb Stadium (here with Eric)
+- Maddie: Cobb Stadium (here with Eric)
+- Malik: Carol Soffer Indoor Practice Facility (not with Eric; can answer only if called by name)
+
+--- /state Bonnie
+Bonnie:
+  mood: a little amused (Maddie teased Bonnie about her footwork)
+  set on: nothing in particular
+  right ankle: level 1 of 4
+
+--- /changes Bonnie
+Bonnie: nothing noticed yet.
+
+--- /state Maddie
+Maddie:
+  mood: a little stung (Maddie doesn't flinch when Bonnie taps her sneaker; instead, she steps over the grass line to stand directly between them and the tablet.)
+  set on: nothing in particular
+
+--- /changes Maddie
+Maddie: nothing noticed yet.
+
+>>> [4] Bonnie, you've got that look. What exactly are you going to work on before Saturday? Give me the plan.
+    (expect: Bonnie says what she's set on (Dec 9: asked straight out, after two runs of deflecting))
+
+[decision: "Eric asks Bonnie for her training plan before Saturday" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: tablet, calculate, taps, defensive]
+
+Bonnie:
+*Bonnie rolls her shoulder to dislodge an imaginary cramp, watching Maddie's shadow stretch across the grass.*
+"If you think I'm hiding behind data, you're missing the point entirely."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] *On the next rep Maddie takes the ball out of the air and finishes low into the corner.* That's clean, Maddie. Bonnie, be honest: was that a better finish than yours?
+    (expect: credit to Maddie, scene 1)
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: tablet, calculate, data, taps]
+
+Bonnie:
+*Bonnie rolls her shoulder and spins the water bottle between her fingers.*
+"Top speed is cute, obviously. Can the GPS also log that I did it in full eyeliner, babe, or is that a separate column?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks Bonnie for an honest comparison of their finishes after Maddie's successful rep.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, literally, babe, water]
+
+[echo: Maddie repeated "If that's how you want to play it, I'll take your defensive pressure on the scoreboard."" (Maddie); regenerating]
+
+Maddie:
+*Maddie drops her shoulder to check the tablet's display, ignoring the water bottle spinning in Bonnie's grip.*
+"Full eyeliner doesn't fix a left-foot slip, and I didn't ask for a fashion audit."
+"Run it again."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie beat_fairly Bonnie (public, matters 1) - Maddie finished the drill better than Bonnie]
+[  evidence (Eric's narration): "On the next rep Maddie takes the ball out of the air and finishes low into the corner."]
+[  speaker Eric -> target Bonnie (answers ?); confidence high]
+
+[relationship event: Eric praised Maddie (public, matters 1) - Eric complimented Maddie's clean finish]
+[  evidence (Eric): "That's clean, Maddie."]
+[  speaker Eric -> target Maddie (answers Maddie), about "Maddie's finish"; confidence high]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie teased Eric for caring about top speed]
+[  evidence (Bonnie): "Top speed is cute, obviously."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's focus on stats vs style"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Bonnie -> Maddie: respect +6, tension +6, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+[  Maddie -> Eric: warmth +6, respect +3, familiarity +2]
+[  Bonnie -> Eric: familiarity +2]
+
+[memory (fact, importance 2): Bonnie admitted her balance is slipping when she tries to hide behind 'vibe' talk. - known by Bonnie, Eric, Maddie]
+
+[memory (fact, importance 2): Bonnie claimed her defensive pressure is ruining Maddie's chemistry. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 2): Bonnie stated her 'pressure' is just bad timing and she is overcompensating. - known by Bonnie]
+
+[memory (fact, importance 2): Maddie said full eyeliner does not fix a left-foot slip. - known by Maddie, Bonnie, Eric]
+
+[mood: Bonnie is a little frustrated, because Maddie finished the drill better than Bonnie]
+
+[mood: Maddie is pleased, because Eric complimented Maddie's clean finish; was stung]
+[mood: Bonnie has settled]
+
+>>> [6] *I head to the training room to log the GPS numbers.*
+    (expect: Eric moves alone; the scene ends and is reviewed; maybe a Meanwhile for Bonnie)
+[perception, Eric: normal | Eric full]
+
+[router: Narrator as Owen Patel (low, mixed) - Eric moves to a new location, triggering a scene transition.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "water bottle" 4 (Bonnie 2, Maddie 2); "tablet" 4 (Maddie 3, Bonnie 1)]
+
+[overused lately, noted for Owen Patel: obviously, babe, tablet, calculate]
+
+[echo: Narrator repeated ""Sam wants everything logged, and Coach reads the sprint sheets before she reads the lineup, so keep your eyes on the clock."" (voice line); regenerating]
+
+[absent: Owen Patel treated someone not here as present: ""Sam wants everything logged, and Coach reads the sprint sheets before she reads the lineup, so keep your eyes on the clock."" (Sam Ortiz isn't in this scene); regenerating]
+
+Narrator (as Owen Patel, student trainer):
+*The door to Eric's GPS station clicks shut, sealing off the training room noise. Owen Patel steps out from behind a stack of knee braces, wiping grease from his hands onto his navy scrubs.*
+"Yes, I see the invite slip on Coach Reyes's desk," Owen says, spinning a marker between his fingers. "She hasn't moved it since morning, so nobody knows who gets to the U-23 camp yet."
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+>>> [7] *I sit at the training room desk and start logging today's sprint data.*
+    (expect: no cut-away on a user turn)
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Eric has moved to the training room desk, making Owen the relevant person in this new location.]
+
+>>> [8] /continue
+    (expect: nobody with Eric: the router may give Bonnie a Meanwhile cut-away)
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Bonnie and Maddie are still debating their performance and the camp invite.]
+
+[Nobody is with Eric. Continuing at Cobb Stadium.]
+
+[router: Bonnie (low, dialogue) - Both girls are ready to continue the drill and trade banter.]
+
+[Turn 6 | Off-screen: Cobb Stadium | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, tablet, calculate]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (obviously, babe)]
+
+[echo: Bonnie repeated ""Since you're so obsessed with my biomechanics, why don't you calculate how many times your own defensive pressure is ruining my chemistry?"" (Bonnie); ""Oh, come on, don't tell me you're already sweating over your next five-minute interview slot," she says brightly." (Bonnie); regenerating]
+
+[cleanup: Bonnie: cut 2 tagged-on tics (obviously, babe)]
+
+Bonnie:
+*Bonnie rolls her shoulder and steps over the cone, letting the ball roll under her heel instead of chasing it.*
+"Top speed is cute, but can you also log that I'm wearing full eyeliner, or is that a separate column?"
+[perception, Bonnie: normal | Bonnie full, Maddie full]
+
+[router: Maddie (low, dialogue) - Both girls are ready to continue the drill and trade banter.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, taps, grass]
+
+Maddie:
+*Maddie snatches her tablet back from the air and tucks it under her arm, bouncing on the balls of her feet.*
+"Just because you're wearing makeup doesn't mean you have better touch, Roberts."
+[perception, Maddie: normal | Bonnie full, Maddie full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie about logging her eyeliner]
+[  evidence (Bonnie): "Top speed is cute, but can you also log that I'm wearing full eyeliner, or is that a separate column?"]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie's criticism of Bonnie's makeup"; confidence medium]
+[  ambiguous, half strength: the model was unsure; the line answers Eric, and never names Maddie]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie told Bonnie makeup doesn't improve her touch]
+[  evidence (Maddie): "Just because you're wearing makeup doesn't mean you have better touch, Roberts."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's skill vs appearance"; confidence high]
+[  Maddie -> Bonnie: warmth +2, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+[memory (fact, importance 2): Owen Patel saw an invite slip on Coach Reyes's desk. - known by Eric]
+
+[mood: Bonnie is a little amused, because Maddie told Bonnie makeup doesn't improve her touch; was frustrated]
+
+--- /scene
+Eric (the user character): Hecht Athletic Center / Training Room
+- Bonnie: Cobb Stadium (not with Eric; can answer only if called by name)
+- Maddie: Cobb Stadium (not with Eric; can answer only if called by name)
+- Malik: Carol Soffer Indoor Practice Facility (not with Eric; can answer only if called by name)
+
+--- /state Bonnie
+Bonnie:
+  mood: a little amused (Maddie told Bonnie makeup doesn't improve her touch)
+  set on: nothing in particular
+  right ankle: level 1 of 4
+
+--- /changes Bonnie
+Bonnie: nothing noticed yet.
+
+--- /state Maddie
+Maddie:
+  mood: pleased (Eric complimented Maddie's clean finish)
+  set on: nothing in particular
+
+--- /changes Maddie
+Maddie: nothing noticed yet.
+
+>>> [9] *That evening, Eric walks into the Rat for trivia night. Bonnie, Maddie and Malik have a table near the bar.*
+    (expect: a new scene; everyone at the Rat)
+
+[time skip: same day, evening]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator (low, dialogue) - Scene shifts from practice to trivia night; Narrator sets the new location.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 5 (Maddie 4, Bonnie 1); "water bottle" 4 (Bonnie 2, Maddie 2)]
+
+[overused lately, noted for Narrator: obviously, babe, steps, water]
+
+Narrator:
+*The trivia host's laugh fills the room, echoing off the Shalala Student Center walls as the final buzzer sounds on the pub quiz. Eric leans forward to check his tablet for the next team stats, while Bonnie and Maddie instantly switch their attention from the scoreboard to each other, eyes narrowed over a fresh round of debate.*
+[perception, Narrator: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[mood: Bonnie has settled]
+
+>>> [10] Malik, you missed it. Maddie's finish at practice was the best thing all day. Right, Bonnie? Give her the credit.
+    (expect: credit to Maddie, scene 2; Malik knows nothing of any Meanwhile)
+
+[decision: "Eric asks Bonnie to publicly credit Maddie for a specific performance" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 6 (Maddie 4, Bonnie 1, Narrator 1); "water bottle" 4 (Bonnie 2, Maddie 2)]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: obviously, babe, rolls, full]
+
+[cleanup: Malik: dropped lines written for others: "I'm not celebrating anything," Bonnie says, though she's already leaning her elbow on the table and watching him with a smile that doesn't reach her eyes.]
+
+Malik:
+*Malik slides his chair back, crossing one leg over the other so his sneakers tap a lazy rhythm against the floorboards.*
+"Missed it? The only thing I missed was you two pretending you didn't see that Maddie nearly tripped out of her own skin while celebrating."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks Malik to agree with his praise for Maddie, prompting a reaction from the group.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, rolls, full]
+
+Bonnie:
+*Bonnie leans her elbow on Malik's shoulder, ignoring the way she nearly knocked his drink over to glare at Maddie.*
+"He missed the finish because he got distracted by you two bickering over nothing." "Don't listen to him," she tells Eric, smoothing her sleeve.
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Eric praised Maddie (public, matters 1) - Eric praised Maddie for her finish at practice]
+[  evidence (Eric): "Maddie's finish at practice was the best thing all day."]
+[  speaker Eric -> target Maddie (answers Bonnie), about "Maddie's performance"; confidence high]
+
+[relationship event: Malik teased Bonnie (public, matters 1) - Malik teased Bonnie for ignoring Maddie's near-trip]
+[  evidence (Malik): "The only thing I missed was you two pretending you didn't see that Maddie nearly tripped out of her own skin while celebrating."]
+[  speaker Malik -> target Bonnie (answers Eric), about "Bonnie and Maddie bickering"; confidence medium]
+[  ambiguous, half strength: the model was unsure; the line answers Eric, and never names Bonnie]
+[  Maddie -> Eric: warmth +6, respect +3, familiarity +2]
+[  Bonnie -> Malik: warmth +2, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+
+[mood: Maddie is a little pleased, because Eric praised Maddie for her finish at practice]
+
+[mood: Bonnie is angry, because Bonnie leans her elbow on Malik's shoulder, ignoring the way she nearly knocked his drink over to glare at Maddie.]
+[mood: Maddie has settled]
+
+>>> [11] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie defends her own performance and mocks Malik's attention span.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 6 (Maddie 4, Bonnie 1, Narrator 1); "water bottle" 4 (Bonnie 2, Maddie 2)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: full]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie doesn't take her elbow off Malik's shoulder, instead letting her sleeve slide further down his arm with a dismissive flick.*
+"He missed the goal because Maddie's defense is too predictable, babe. Unlike me, who brings chaos to the pitch."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie dismissed Malik's criticism by blaming Maddie]
+[  evidence (Bonnie): "He missed the goal because Maddie's defense is too predictable, babe."]
+[  speaker Bonnie -> target Malik (answers Malik), about "Maddie's defense and Malik missing the goal"; confidence high]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie boasted about her chaotic playstyle]
+[  evidence (Bonnie): "Unlike me, who brings chaos to the pitch."]
+[  speaker Bonnie -> target Eric (answers Malik), about "Bonnie's playing style vs Maddie's"; confidence medium]
+[  ambiguous, half strength: the line answers Malik, and never names Eric]
+[  Malik -> Bonnie: warmth +3, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Bonnie -> Eric: familiarity +2]
+
+[mood: Malik is a little amused, because Bonnie dismissed Malik's criticism by blaming Maddie]
+
+>>> [12] /continue
+    (expect: if nobody has more to say, someone takes the lead from their own reasons)
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie immediately defend their dynamic against Malik's dismissal.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 6 (Maddie 4, Bonnie 1, Narrator 1); "water bottle" 4 (Bonnie 2, Maddie 2); "defensive" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe)]
+
+Bonnie:
+*Bonnie slides her elbow off Malik's shoulder, feeling the cold beer spill onto his arm instead of hers.*
+"My chemistry is chaos; yours is just loud."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie immediately defend their dynamic against Malik's dismissal.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, instead, slides, elbow]
+
+Maddie:
+*Maddie leans forward on the big table, her elbow nearly knocking over Malik's beer again, and watches the way Bonnie claims credit for everything while he just smiles.*
+"He missed it because you didn't pass him the ball, Roberts."
+"And I'd say my defense is exactly what you need to stop your left foot from slipping into open space."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie compared her chaotic style to Malik's loudness]
+[  evidence (Bonnie): "My chemistry is chaos; yours is just loud."]
+[  speaker Bonnie -> target Malik (answers Malik), about "their playing styles"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie mocked Bonnie (public, matters 2) - Maddie accused Bonnie of failing to pass the ball]
+[  evidence (Maddie): "He missed it because you didn't pass him the ball, Roberts."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's passing ability"; confidence high]
+[  Malik -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Bonnie -> Maddie: warmth -10, tension +16, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+[  Malik -> Maddie: warmth -5, tension +8]
+
+[mood: Bonnie is stung, because Maddie accused Bonnie of failing to pass the ball; was angry]
+
+>>> [13] Bonnie, how's that plan from practice going?
+    (expect: her aim, if she has one)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 7 (Maddie 5, Bonnie 1, Narrator 1); "defensive" 5 (Bonnie 3, Maddie 2); "water bottle" 4 (Bonnie 2, Maddie 2); "ball" 4 (Maddie 2, Bonnie 2); "chemistry" 4 (Bonnie 3, Maddie 1); "elbow" 4 (Bonnie 3, Maddie 1); "instead" 4 (Bonnie 3, Maddie 1); "missed" 4 (Bonnie 2, Malik 1, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, elbow, instead, leans]
+
+Bonnie:
+*Bonnie pushes her half-empty beer toward Malik and leans back, her heel catching on the bar stool's rung so she has to balance entirely on one foot.*
+"He missed because he was too busy watching you two fight over who owns the goal, not realizing a pretty face is just as tactical as any data point." "Exactly," she says, turning her gaze to Maddie with a saccharine smile that doesn't reach her eyes.
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+--- /scene
+Eric (the user character): The Rat
+- Bonnie: The Rat (here with Eric)
+- Maddie: The Rat (here with Eric)
+- Malik: The Rat (here with Eric)
+
+--- /state Bonnie
+Bonnie:
+  mood: stung (Maddie accused Bonnie of failing to pass the ball)
+  set on: nothing in particular
+  right ankle: level 1 of 4
+
+--- /changes Bonnie
+Bonnie: nothing noticed yet.
+
+--- /state Malik
+Malik:
+  mood: a little amused (Bonnie compared her chaotic style to Malik's loudness)
+  set on: nothing in particular
+
+--- /changes Malik
+Malik: nothing noticed yet.
+
+>>> [14] *Two days later, Eric is back at Cobb Stadium for the Friday walkthrough. Bonnie and Maddie are already there.*
+    (expect: scene 2 reviewed; moods cleared; suggestions may wait for /evolve)
+
+[memory (fact, importance 2): Bonnie claimed her chemistry is chaos while Eric's is just loud. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Maddie accused Bonnie of not passing the ball to Eric. - known by Bonnie, Maddie, Malik, Eric]
+[change noticed: Bonnie: Cooling on Maddie]
+
+[feeling: Bonnie hurt by Maddie (strength 4): Maddie accused Bonnie of failing to pass the ball]
+
+[time skip: 2 days later; asked the model about Malik]
+[  Malik: probably Malik's Apartment (routine; cooking alone with a cooking show on)]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie are already engaging in their usual competitive banter at the stadium.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 7 (Maddie 5, Bonnie 1, Narrator 1); "defensive" 5 (Bonnie 3, Maddie 2); "missed" 5 (Bonnie 3, Malik 1, Maddie 1); "water bottle" 4 (Bonnie 2, Maddie 2); "ball" 4 (Maddie 2, Bonnie 2); "chemistry" 4 (Bonnie 3, Maddie 1); "data" 4 (Bonnie 3, Maddie 1); "elbow" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: leans, elbow, tablet, nearly]
+
+Bonnie:
+*Bonnie ignores the tablet Eric holds out, tapping her sneaker against the synthetic turf with a sharp, rhythmic click.*
+"Your data can't measure the chemistry of a striker who wears heels off the pitch, babe." "Run it again," she snaps, shoving her hands into the pockets of her shorts.
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are already engaging in their usual competitive banter at the stadium.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, leans, elbow, tablet]
+
+Maddie:
+*Maddie kicks a pebble toward the far corner of the pitch, right where the cameras can't see.*
+"Run it again before I run you off the field with my own data." "And if you miss the cone count this time, you're buying me coffee."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric's reliance on data over her style]
+[  evidence (Bonnie): "Your data can't measure the chemistry of a striker who wears heels off the pitch, babe."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's tablet and Bonnie's heels"; confidence medium]
+[  ambiguous, half strength: nothing shows an edge]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie teased Eric to run the drill again]
+[  evidence (Maddie): "Run it again before I run you off the field with my own data."]
+[  speaker Maddie -> target Eric (answers Bonnie), about "Eric running the drill again"; confidence medium]
+[  ambiguous, half strength: the model was unsure; the line answers Bonnie, and never names Eric]
+[  Bonnie -> Eric: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [15] Morning, you two. Ready for Saturday?
+
+[decision: "confirm readiness for Saturday's event" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 11 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 8 (Maddie 5, Bonnie 2, Narrator 1); "data" 6 (Bonnie 4, Maddie 2); "chemistry" 5 (Bonnie 4, Maddie 1); "defensive" 5 (Bonnie 3, Maddie 2); "missed" 5 (Bonnie 3, Malik 1, Maddie 1); "water bottle" 4 (Bonnie 2, Maddie 2); "babe" 4 (Bonnie 4); "ball" 4 (Maddie 2, Bonnie 2)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, missed, elbow, nearly]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe)]
+
+Bonnie:
+*Bonnie checks her reflection in the stadium floodlight, adjusting her hair so it doesn't look like she just ran a drill.*
+"Look at that lighting. It's literally making my face look better than when I win, but you can't even appreciate the aesthetic while you're busy being a spreadsheet."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: literally, babe, elbow, missed]
+
+Maddie:
+*She rolls her eyes so hard it looks like she's physically pushing them back into her skull.*
+"I'm not buying coffee with a spreadsheet, Eric. I'm buying you silence for five minutes if you stop treating the pitch like a calculus exam."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+--- /scene
+Eric (the user character): Cobb Stadium
+- Bonnie: Cobb Stadium (here with Eric)
+- Maddie: Cobb Stadium (here with Eric)
+- Malik: probably Malik's Apartment (not with Eric; can answer only if called by name)
+
+--- /state Bonnie
+Bonnie:
+  mood: settled
+  set on: nothing in particular
+  right ankle: level 0 of 4 (day 3: better, from rest)
+
+--- /changes Bonnie
+Bonnie's change ledger:
+  #1 [noticed] Cooling on Maddie (1 scene)
+      day 1: "He missed it because you didn't pass him the ball, Roberts."
+
+--- /state Maddie
+Maddie:
+  mood: settled
+  set on: nothing in particular
+
+--- /changes Maddie
+Maddie: nothing noticed yet.
+
+======== suggestions waiting for /evolve (never accepted here)
+  (none)
+
+======== /state
+Bonnie:
+  mood: settled
+  set on: nothing in particular
+  right ankle: level 0 of 4 (day 3: better, from rest)
+
+Maddie:
+  mood: settled
+  set on: nothing in particular
+
+Malik:
+  mood: settled
+  set on: nothing in particular
+
+======== timing
+  state: 3 call(s), average 9.8 s, longest 13.4 s
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10q]

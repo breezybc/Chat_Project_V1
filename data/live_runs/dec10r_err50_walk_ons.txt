@@ -1,0 +1,32 @@
+
+>>> *After practice, Eric sits down on the bench next to one of the defenders who is unlacing her boots.* Hey. You've been on this team longer than me. Is it always this tense between Bonnie and Maddie?
+Bonnie: Bonnie stretches out her legs on the bench, crossing one ankle over the other with practiced ease. / "Don't look so surprised, babe. We're just competitors who happen to wear the same jersey and have a documentary crew filming our every step."
+   [end: Nobody else needs to answer.]
+
+>>> *Eric walks over to a nervous-looking freshman refilling water bottles.* First week going okay?
+   [router: Narrator as Ellie Park - Eric asks the freshman how their first week is going.]
+Narrator (as Ellie Park, freshman): The cool Miami air hums around the bleachers where Eric sits between the two rivals, while across the stadium parking lot, Ellie Park adjusts her gear with nervous speed. She spots him and practically sprints over, her sneakers squeaking on the concrete. / "Sorry to interrupt, I just saw Coach Reyes waving from the tunnel! Is it true a U-23 scout is actually there for the Duke game?"
+   [hook used] A U-23 national-team scout is supposed to be at the Duke game, and nobody knows who invited them.
+   [end: Nobody else needs to answer.]
+
+>>> /continue
+Bonnie: Bonnie stands up, adjusting her heeled slides which clack sharply against the concrete bench. / "A scout? Obviously. If they're watching our midfield duels for the Duke game, we'd better hope they're ignoring Maddie's breathing." / She glances over her shoulder at Eric, her expression smoothing into a practiced, polite mask.
+Maddie: Maddie kicks a loose soccer can across the parking lot, watching it roll past Malik's feet before Bonnie even stops talking. / "A scout," she repeats, tasting the word like it left a bitter aftertaste. "Right. Just what we needed—a guy with a clipboard watching us pretend we don't want each other's heads." / She shrugs one shoulder, her ponytail swaying with the motion.
+Malik: Malik leans back against the bleacher, crossing his ankles and letting the gold chain rest heavy on his chest. / "You guys sound like you're planning a funeral, but I'm just happy someone's finally paying attention to the actual game." / He spins a loose football between his fingers, eyes flicking from Bonnie's defensive glare to Maddie's scoffing smirk. / "If that scout is looking for drama, they should be watching who's covering the ball. Not who's screaming louder at practice."
+
+>>> *Eric nods at the guy filming from the sideline.* Do you ever get tired of pointing that thing at them?
+   [router: Narrator as Jamie Lin - Eric asks the cameraman if he gets tired of filming the rivals.]
+Narrator (as Jamie Lin, camera operator): The humidity off the parking lot hangs thick, smelling of cut grass and hot asphalt, while Jamie Lin steps into the frame from behind the bleachers, adjusting his shoulder rig so the lens doesn't catch her own reflection. / "It's three degrees hotter than last week," Jamie says, tapping the side of her camera without looking up. "Keep moving before I run out of space to frame this."
+   [end: Nobody else needs to answer.]
+
+>>> *Eric jogs back to the defender from earlier.* Hey, what you said before, who told you that?
+   [notice] Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.
+   [end: Eric asks the defender for a source of information.]
+
+>>> /continue
+   [notice] Nobody heard what Eric said. To reach someone in another room, call out to them by name (*Eric calls out to ...*); farther away, text or call them.
+   [end: Eric is asking the defender for a source of information.]
+
+walk-ons: [('Ellie Park', 'freshman'), ('Jamie Lin', 'camera operator')]
+hooks used: ['A U-23 national-team scout is supposed to be at the Duke game, and nobody knows who invited them.']
+work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10r

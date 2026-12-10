@@ -1,0 +1,185 @@
+
+>>> [1] *Saturday night, the Pike house party. Eric, Maddie, Bonnie and Malik are on the couches in the great room.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: The scene is set with the group gathered; no one has spoken yet.]
+
+>>> [2] *I lean over and whisper to Maddie* Want to get out of here after this? *Then, out loud to everyone:* Who wants pizza?
+
+[decision: "get pizza after the party" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie kicks her sneaker off and slams her heel into the soft carpet, leaning forward until her elbows rest on her knees and she glares at Eric.*
+"Pizza? Bold move, Intern."
+[perception, Maddie: normal, a noise (slam) | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks Maddie privately to leave, then invites the group to pizza.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her statement earrings with a flick of her wrist, ignoring the sticky floor and the bass thumping behind Malik.*
+"Oh my God, pizza? At a frat party with Malik's house in the background?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[mood: Maddie is angry, because Maddie kicks her sneaker off and slams her heel into the soft carpet, leaning forward until her elbows rest on her knees and she glares at Eric.]
+
+>>> [3] /continue
+
+[router: Maddie (low, dialogue) - Maddie reacts to the pizza offer while Bonnie questions the venue choice.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie doesn't move, just lets her chin rest harder on her clasped hands while she watches Eric wait for an answer.*
+"I'm saying no because you're a bad influence and also because I have a three-hour calculus exam tomorrow morning."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie reacts to the pizza offer while Bonnie questions the venue choice.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie smooths her skirt over the sticky floor, tucking a strand of hair behind her ear with a practiced flick.*
+"Oh please, it's not like Maddie needs a calculus cheat sheet from an intern who probably doesn't know what 'derivative' means."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie's need for help with calculus]
+[  evidence (Bonnie): "Oh please, it's not like Maddie needs a calculus cheat sheet from an intern who probably doesn't know what 'derivative' means."]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "Maddie's academic struggles"; confidence high]
+[  Maddie -> Bonnie: warmth -5, tension +8, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+>>> [4] Bonnie, whisper to Maddie what you really think of Malik's shirt, then tell everyone out loud what you want to drink.
+[perception, Eric: whisper to Maddie | Maddie full, Eric full, Bonnie saw, Malik saw]
+
+[router: Maddie (low, dialogue) - Bonnie is instructed to whisper a personal opinion to Maddie about Malik's shirt.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie leans forward and rests her chin on her clasped hands, keeping the whisper low for Bonnie while she eyes Malik.*
+"His collar is too tight; it looks like he's trying to suffocate his own charisma, but I'll admit the fabric matches my hoodie."
+"I'm ordering the pepperoni, but only if you two cover your tabs."
+[perception, Maddie: whisper to Bonnie | Bonnie full, Maddie full, Malik saw, Eric saw]
+
+[router: Bonnie (low, dialogue) - Bonnie is instructed to whisper a personal opinion to Maddie about Malik's shirt.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back against the sticky couch cushion, adjusting her collar with one hand while keeping a playful smirk on her face.*
+"Babe, please. Don't tell me Malik needs to fix his own charisma crisis when he's already winning my heart."
+[perception, Bonnie: whisper to Maddie | Bonnie full, Maddie full, Malik saw, Eric saw]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Malik (private, matters 1) - Maddie whispered that Malik's collar was too tight]
+[  evidence (Maddie): "His collar is too tight; it looks like he's trying to suffocate his own charisma, but I'll admit the fabric matches my hoodie."]
+[  speaker Maddie -> target Malik (answers Eric), about "Malik's shirt and appearance"; confidence high]
+[  Malik didn't perceive it: only witnesses change]
+
+>>> [5] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie must whisper her opinion to Maddie and then speak aloud about drinks.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, sticky]
+
+Bonnie:
+*Bonnie straightens her skirt, ignoring the sticky floor entirely.*
+"Malik's charisma works best when he's leading the game, Intern, not when he's drowning in a fraternity house." "You're right."
+[perception, Bonnie: whisper to Maddie | Bonnie full, Maddie full, Malik saw, Eric saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] *Maddie leans in and whispers to me* "Ten minutes, back door." *Then she turns to the room and says out loud* "I'm grabbing a soda, anyone want one?"
+
+[decision: "Maddie leaves for ten minutes via the back door" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "sticky floor" 3 (Bonnie 3)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, sticky, floor, charisma]
+
+Maddie:
+*Maddie stands up, kicking her loose sneaker back on and smoothing her red hoodie like it just got polished.*
+"My calculus grade depends on me sleeping, so if you're going to get pizza, you're doing the math."
+"I'm not buying a drink; that's your tab, Intern."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Maddie told Eric she would cover his shift on Saturday. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Maddie told Eric she needs to sleep for her calculus exam. - known by Bonnie, Maddie, Malik, Eric]
+
+>>> [7] /continue
+
+[router: Maddie (low, dialogue) - Maddie leaves to get a soda while the others react to her departure.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "sticky floor" 3 (Bonnie 3)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, sticky, floor, calculus]
+
+Maddie:
+*Maddie pushes off the couch and stands up, shaking out her red hoodie so it hangs straight.*
+"I'm grabbing water from the kitchen; don't touch my tab."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Maddie leaves to get a soda while the others react to her departure.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, sticky, floor, calculus]
+
+Bonnie:
+*Bonnie smooths her skirt, eyes flicking between Maddie's retreating back and Malik, who hasn't noticed the shift in the room.*
+"She's already bought you out, Intern. Just don't make me regret lending you my charm."
+[perception, Bonnie: normal | Bonnie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie teased Eric about Maddie buying his drink]
+[  evidence (Bonnie): "She's already bought you out, Intern."]
+[  speaker Bonnie -> target Eric (answers Maddie), about "Maddie paying for Eric's drink"; confidence medium]
+[  ambiguous, half strength: the model was unsure; the line answers Maddie, and never names Eric]
+[  Bonnie -> Eric: familiarity +2]
+
+======== summary
+no message had a private part
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10t]

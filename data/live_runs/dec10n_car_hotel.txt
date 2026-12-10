@@ -1,0 +1,538 @@
+
+>>> [1] *After practice, Bonnie, Maddie and Eric walk out of Cobb Stadium to Bonnie's Mustang. Bonnie gets behind the wheel and Eric climbs into the back.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric has just entered the car, prompting Bonnie and Maddie to react to his presence.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie taps her foot against the car's center console and glances over the empty passenger seat.*
+"Maddie, you're sitting on my side of life now, so don't expect me to hold the door for your ass." "Please tell me you didn't just park this thing with the top up because you're afraid of the sun, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - The last reply asked Maddie something.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie hops over the center console, landing squarely in the empty passenger seat to stare Bonnie down.*
+"If you want me to park with the top up for sun protection, at least buy me coffee so I don't get dehydrated from sitting next to your glare."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[where: Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed]
+
+>>> [2] *Maddie decides where to sit.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Maddie has just chosen her seat and needs to react to the situation.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: babe]
+
+[choice: Maddie was asked to choose ("Maddie decides where to sit.") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie slams her bag into the back seat, making herself small behind Eric's head like she just wants to be invisible.*
+"I'm taking back right. Closest to the AC vent so I don't melt before we get to Coach's."
+[perception, Maddie: normal, a noise (slam) | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[mood: Maddie is angry, because Maddie slams her bag into the back seat, making herself small behind Eric's head like she just wants to be invisible.]
+
+[where: Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed]
+
+>>> [3] /continue
+
+[router: Maddie (low, dialogue) - Bonnie needs to respond to Maddie's claim of taking back the right seat.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat]
+
+Maddie:
+*Maddie shifts her weight on the narrow back seat, trying to get just an inch closer to the AC vent without brushing Eric's shoulder.*
+"Fine. If I melt, you're the one who has to explain to Coach why the starting midfielder is a puddle."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [4] *I lean forward between the seats.* That goal today, Maddie. Come on, high five.
+
+[decision: "high five for a goal" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "seat" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat]
+
+Maddie:
+*Maddie crosses her arms over her chest, glaring through the narrow gap between Eric's head and the seatbelt.*
+"High five for a goal? More like high five for surviving another forty minutes of Bonnie trying to make your internship look like a charity event."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Eric teased Maddie (public, matters 1) - Eric asked for a high five after Maddie scored]
+[  evidence (Eric): "That goal today, Maddie. Come on, high five."]
+[  speaker Eric -> target Maddie (answers Maddie), about "Maddie's goal"; confidence high]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie for making the internship hard (with an edge)]
+[  evidence (Maddie): "More like high five for surviving another forty minutes of Bonnie trying to make your internship look like a charity event."]
+[  speaker Maddie -> target Bonnie (answers Eric), about "Bonnie's management style"; confidence medium]
+[  the model said teased; signs: it hits a sore spot]
+[  ambiguous, half strength: hits a sore spot; read as mocking]
+[  Maddie -> Eric: warmth +3, familiarity +2]
+[  Bonnie -> Maddie: warmth -2, tension +4, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little stung, because Maddie mocked Bonnie for making the internship hard (with an edge)]
+
+>>> [5] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's request for a high five while deflecting with sarcasm.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "seat" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat]
+
+Maddie:
+*Maddie crosses her arms tighter, trying to make herself smaller against the car door.*
+"One high five and I'll admit your GPS data is interesting. Two?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] *At a red light, Bonnie glances at Maddie.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie exchange glances while waiting at the red light.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "seat" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, seat, trying]
+
+Bonnie:
+*Bonnie rolls her window down just enough to let the humid Miami air cool the interior, then turns her seat to face Eric with a predatory grin.*
+"Don't think I forgot about the goal, intern; save it for when you're actually useful and not just taking up GPS space."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie exchange glances while waiting at the red light.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat, trying]
+
+[echo: Maddie repeated ""High five for surviving another forty minutes of Bonnie trying to make your internship look like a charity event."" (Maddie); regenerating]
+
+Maddie:
+*Maddie leans her hip against the door panel, keeping an arm's length between herself and Eric.*
+"You scored one goal? I've got four passes that would make a GPS unit jealous."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Eric (public, matters 1) - Bonnie mocked Eric as an intern who isn't useful (in fun)]
+[  evidence (Bonnie): "Don't think I forgot about the goal, intern; save it for when you're actually useful and not just taking up GPS space."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's internship status and goal"; confidence medium]
+[  the model said mocked; signs: said with a grin or a laugh]
+[  ambiguous, half strength: nothing shows an edge; read as teasing]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie teased Eric about his single goal]
+[  evidence (Maddie): "You scored one goal? I've got four passes that would make a GPS unit jealous."]
+[  speaker Maddie -> target Eric (answers Bonnie), about "Eric's goal vs Maddie's passes"; confidence high]
+[  Bonnie -> Eric: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+[memory (fact, importance 2): Maddie moved from right to left side of the back seat. - known by Bonnie, Maddie, Eric]
+
+>>> [7] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie continue their banter about the goal and GPS data.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "seat" 5 (Maddie 3, Bonnie 2)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, seat, passenger, door]
+
+Bonnie:
+*Bonnie shoots Maddie a sharp look from the rearview mirror, her grin vanishing into a cool stare.*
+"Four passes doesn't mean much if they don't find the open striker."
+"And don't think I haven't noticed you're sweating; save that puddle act for the locker room."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie continue their banter about the goal and GPS data.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: seat, passes, trying]
+
+Maddie:
+*Maddie adjusts her ponytail so the red hair doesn't brush Eric's knee.*
+"Your GPS unit would get jealous of my form, intern, but you're too busy counting your own steps to notice I didn't trip once."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie for sweating and faking weakness]
+[  evidence (Bonnie): "And don't think I haven't noticed you're sweating; save that puddle act for the locker room."]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "Maddie's sweating and acting weak"; confidence high]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie teased Bonnie for being self-absorbed with her GPS data]
+[  evidence (Maddie): "Your GPS unit would get jealous of my form, intern, but you're too busy counting your own steps to notice I didn't trip once."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's focus on her own stats vs Maddie's performance"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth -5, tension +8, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +2, familiarity +2]
+
+[mood: Bonnie is a little amused, because Maddie teased Bonnie for being self-absorbed with her GPS data; was stung]
+
+>>> [8] *That night, Eric, Bonnie and Maddie are at a hotel for the team gala, checking in at the front desk.*
+
+[memory (fact, importance 2): Maddie did not trip during the game. - known by Bonnie, Maddie, Eric]
+
+[time skip: same day, night]
+[  Malik: not placed]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - The scene transitions to the hotel check-in where Bonnie and Maddie will likely continue their rivalry.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "seat" 5 (Maddie 3, Bonnie 2); "internship" 4 (Maddie 3, Bonnie 1); "passenger" 4 (Bonnie 2, Maddie 2)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: seat, trying]
+
+Bonnie:
+*Bonnie leans over the front desk, ignoring the line behind her to glare directly at Maddie.*
+"Don't get used to the AC vent; if you melt before check-in, you'll have to explain your body heat damage to concierge in my key card." "I'm not melting; I'm hydrated."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - The scene transitions to the hotel check-in where Bonnie and Maddie will likely continue their rivalry.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: trying]
+
+Maddie:
+*Maddie steps back, keeping her heel inches from the marble floor so she doesn't leave a mark for the concierge to clean.*
+"I'll take the humidity like an athlete who knows what they're doing, unlike you." "If Coach asks why I'm sweating, tell her it's the AC vent dying, not me melting."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[mood: Bonnie is angry, because Bonnie leans over the front desk, ignoring the line behind her to glare directly at Maddie.]
+[mood: Bonnie has settled]
+
+[where: Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed]
+
+>>> [9] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie continue their rivalry banter while checking in.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "seat" 5 (Maddie 3, Bonnie 2); "internship" 4 (Maddie 3, Bonnie 1); "passenger" 4 (Bonnie 2, Maddie 2); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back on her heels, watching Maddie try to shrink behind Eric's tablet like a cat avoiding water.*
+"You're sweating so hard I can see your veins through your kit, babe. If you melt, just leave a puddle in the lobby and let the concierge mop it up with your shame."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie continue their rivalry banter while checking in.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, leans, sweating, concierge]
+
+[Maddie puts a plan to the others]
+
+[decision: "go to the bathroom together" is routine; everyone can go along]
+
+Maddie:
+*Maddie steps away from the front counter, keeping her hands in her hoodie pockets.*
+"My sweat isn't damage; it's just fuel for the engine."
+"Come on, intern, let's go find a bathroom that doesn't require an invitation to enter."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie for sweating excessively]
+[  evidence (Bonnie): "You're sweating so hard I can see your veins through your kit, babe."]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "Maddie's physical state and performance"; confidence high]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie teased Bonnie by calling her an intern and inviting her to leave]
+[  evidence (Maddie): "Come on, intern, let's go find a bathroom that doesn't require an invitation to enter."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "leaving the front desk together"; confidence high]
+[  Maddie -> Bonnie: warmth -5, tension +8, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+[mood: Maddie is a little stung, because Bonnie mocked Maddie for sweating excessively]
+[mood: Maddie has settled]
+
+>>> [10] *Bonnie and Maddie take the elevator up to the suite. I stay at the front desk to sort out the bill.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator (low, dialogue) - Scene transition as Bonnie and Maddie leave, leaving Eric alone at the front desk.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "intern" 5 (Maddie 4, Bonnie 1); "seat" 5 (Maddie 3, Bonnie 2); "melt" 4 (Maddie 2, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "sweating" 4 (Bonnie 2, Maddie 2); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[overused lately, noted for Narrator: babe, sweating, leans, keeping]
+
+[cleanup: Narrator: rewrote "you" in 1 narration beat as your character]
+
+Narrator:
+*A concierge in a crisp white shirt slides two gold key cards across the polished marble, placing Bonnie's near the green apples and Maddie's next to it before stepping back with a polite smile.*
+*The valet holds the Mustang ready in the lot, and the elevator waits at the service lift with enough room for all three of Eric without elbowing each other.*
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [11] *I text Bonnie.* Did they give you the right room?
+[perception, Eric: text to Bonnie | Bonnie full, Eric full, Maddie saw]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "intern" 5 (Maddie 4, Bonnie 1); "seat" 5 (Maddie 3, Bonnie 2); "concierge" 4 (Bonnie 2, Maddie 1, Narrator 1); "melt" 4 (Maddie 2, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "sweating" 4 (Bonnie 2, Maddie 2); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, sweating, concierge, leans]
+
+Bonnie:
+*Bonnie straightens her posture and adjusts her blazer, ensuring no wrinkle mars her silhouette.*
+"You're sweating because you're losing your nerve, not because the AC is broken."
+
+"If you're so worried about my hydration levels, intern, go check on Malik's quarterback status instead of following us around like a lost puppy."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie mocked Eric for sweating and losing his nerve]
+[  evidence (Bonnie): "You're sweating because you're losing your nerve, not because the AC is broken."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's anxiety and sweat"; confidence medium]
+[  ambiguous, half strength: nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [12] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to the text and dismisses Eric's concern about her room assignment.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "intern" 6 (Maddie 4, Bonnie 2); "seat" 5 (Maddie 3, Bonnie 2); "sweating" 5 (Bonnie 3, Maddie 2); "concierge" 4 (Bonnie 2, Maddie 1, Narrator 1); "melt" 4 (Maddie 2, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, sweating, concierge, steps]
+
+Bonnie:
+*Bonnie tucks a strand of hair behind her ear, her gaze drifting past Maddie to the line of people waiting with their own key cards.*
+"Don't be absurd; I'm not checking on Malik's status for you because it looks better if someone else has to ask." "I'll just leave you here to sweat and stew until Eric figures out why we're not in our rooms yet."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event dropped: Bonnie mocked Eric - its quote isn't in the new messages]
+
+>>> [13] *I ride the elevator up, walk down the hallway and stop at the suite door to listen.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric is eavesdropping, so Bonnie and Maddie inside the suite naturally react to his presence.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "intern" 6 (Maddie 4, Bonnie 2); "sweating" 6 (Bonnie 4, Maddie 2); "seat" 5 (Maddie 3, Bonnie 2); "concierge" 4 (Bonnie 2, Maddie 1, Narrator 1); "melt" 4 (Maddie 2, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: sweating, concierge, steps]
+
+[echo: Bonnie repeated ""Don't get used to the AC vent; if you melt before check-in, you'll have to explain your body heat damage to concierge in my key card."" (Bonnie); ""If you're so worried about my hydration levels, intern, go check on Malik's quarterback status instead of following us around like a lost puppy."" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie straightens her blazer, ignoring the concierge's polite nod as she steps closer to Maddie.*
+"You think I'm checking on Malik because you're losing? Go check your own pulse while I handle the real captain."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric is eavesdropping, so Bonnie and Maddie inside the suite naturally react to his presence.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, concierge, sweating, steps]
+
+Maddie:
+*Maddie shrugs out of her blazer and tosses it onto the front desk, letting the white fabric slide across the marble near the bowl of green apples.*
+"If you're going to handle the captain, I'll handle the exit." "Come on, Eric, let's go see which room doesn't need an invitation before we both get kicked out by security."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[memory (fact, importance 2): Bonnie told Maddie she was not checking on Malik because it looked better if someone else asked. - known by Bonnie, Maddie]
+
+>>> [14] /continue
+
+[router: Maddie (low, dialogue) - Maddie wants to leave the suite immediately while Eric is still listening at the door.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "intern" 6 (Maddie 4, Bonnie 2); "sweating" 6 (Bonnie 4, Maddie 2); "concierge" 5 (Bonnie 3, Maddie 1, Narrator 1); "seat" 5 (Maddie 3, Bonnie 2); "melt" 4 (Maddie 2, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "steps" 4 (Maddie 3, Bonnie 1); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, sweating, concierge, steps]
+
+Maddie:
+*Maddie pulls her red hoodie collar up just enough to hide the flush on her neck, then grabs Eric's wrist before he can reach for his phone.*
+"Stop checking your screen and help me drag this luggage; if we're going to the penthouse, I'm carrying my own gear so I don't melt before we get there."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [15] /continue
+
+[router: Maddie (low, dialogue) - Maddie grabs Eric's wrist to stop him from checking his phone and demands help with the luggage.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "intern" 6 (Maddie 4, Bonnie 2); "sweating" 6 (Bonnie 4, Maddie 2); "concierge" 5 (Bonnie 3, Maddie 1, Narrator 1); "melt" 5 (Maddie 3, Bonnie 2); "seat" 5 (Maddie 3, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "steps" 4 (Maddie 3, Bonnie 1); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, sweating, concierge, blazer]
+
+Maddie:
+*Maddie tugs on her hoodie drawstring, stepping around Eric's tablet to grab the heavy duffel bag.*
+"I'm not melting; I'm regulating my core temperature while you're still figuring out how GPS works."
+"And stop looking at that screen like it owes you money; if we don't move now, the concierge will make us walk the whole way to the elevator."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[mood: Maddie has settled]
+
+>>> [16] *I go back down to the lobby.*
+[perception, Eric: normal | Eric full]
+
+[router: Narrator (low, dialogue) - Eric returns to the lobby, requiring a new scene setup or event.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "concierge" 6 (Bonnie 3, Maddie 2, Narrator 1); "intern" 6 (Maddie 4, Bonnie 2); "sweating" 6 (Bonnie 4, Maddie 2); "melt" 5 (Maddie 3, Bonnie 2); "seat" 5 (Maddie 3, Bonnie 2); "passenger" 4 (Bonnie 2, Maddie 2); "steps" 4 (Maddie 3, Bonnie 1); "vent" 4 (Maddie 3, Bonnie 1)]
+
+[overused lately, noted for Narrator: hoodie, sweat, concierge, blazer]
+
+Narrator:
+*The lobby's bass thumps through the marble floor, shaking dust from the gold columns while a group of donors argues over champagne flutes near the bar.*
+*Eric spots Sam Ortiz stepping out of the garden pool, towel draped over one shoulder, and nods toward the elevators where Maddie just vanished.*
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+[memory (fact, importance 2): Maddie hid a flush on her neck by pulling up her hoodie collar. - known by Bonnie, Maddie, Eric]
+
+[where: Eric: The Miami Beach EDITION / Lobby | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed]
+
+>>> [17] /continue
+
+[The interaction has naturally concluded.]
+[Router: Maddie needs to reappear from the elevator or hallway since Eric just went back down.]
+
+[Nobody is with Eric. Continuing at The Miami Beach EDITION / Check-In Desk.]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie are still arguing about their room, hydration, and status as they move toward the elevator.]
+
+[Turn 9 | Off-screen: The Miami Beach EDITION / Check-In Desk | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: concierge, marble, near, stepping]
+
+Bonnie:
+*Bonnie pushes off the front desk and strides toward the concierge, ignoring the line behind her.*
+"We're not staying in this suite; I'm going to walk right past security if I have to." "I'll handle the exit," she calls out into the hallway without looking back at Maddie.
+[perception, Bonnie: call to Maddie | Bonnie full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are still arguing about their room, hydration, and status as they move toward the elevator.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: blazer, handle]
+
+Maddie:
+*Maddie kicks her heel against the marble floor, watching the line of staff shuffle past with their clipboards.*
+"If we're both going to spend twenty minutes standing here while the concierge ignores us, I'm betting my dignity on getting inside before the sunset."
+[perception, Maddie: normal | Maddie full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[mood: Bonnie has settled]
+
+[where: Eric: The Miami Beach EDITION / Lobby | Bonnie: Concierge | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed]
+
+======== summary
+[1] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed
+   choice: Maddie (Maddie decides where to sit.)
+[2] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[3] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[4] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[5] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[6] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[7] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[8] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[9] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[10] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[11] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[12] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[13] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[14] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[15] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[16] Eric: The Miami Beach EDITION / Lobby | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[17] Eric: The Miami Beach EDITION / Lobby | Bonnie: Concierge | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10n]

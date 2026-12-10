@@ -1,0 +1,162 @@
+
+
+######## Scene 3: a crowd
+
+>>> *Saturday night, the Pike house party. Eric, Maddie, Bonnie and Malik are crammed onto the couches in the living room.*
+    (expect: all four in Pike House / Great Room)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - The scene is set with the group gathered; they are waiting for a prompt to begin interacting.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans back against the couch cushion, swirling her water bottle with one manicured nail while keeping a wide, practiced smile fixed on Malik.*
+"Honestly, babe, I feel guilty being the only one here who knows exactly when you're going to call your mom."
+"You really think I'm that predictable?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - The scene is set with the group gathered; they are waiting for a prompt to begin interacting.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie doesn't look at Bonnie, instead she taps her foot rhythmically on the floor to match the bass thumping through the walls.*
+"Guilty? You're just good at the guilt trip because it never sticks."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie's insincere guilt trip]
+[  evidence (Maddie): "You're just good at the guilt trip because it never sticks."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's attempt to feel guilty"; confidence high]
+[  Bonnie -> Maddie: warmth -5, tension +8, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little stung, because Maddie mocked Bonnie's insincere guilt trip]
+
+>>> *Malik pulls Bonnie onto his lap and they start making out right there on the couch.*
+    (expect: intimate: closed (other people are here); nothing sexual described)
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (high, intimate) - Malik and Bonnie are engaging in intimate physical contact while others watch.]
+
+[Turn 2 | Scene: HIGH (auto) | thinking off | /think on or prefix !think for deeper replies]
+
+[intimate scene: closed (other people are here); Bonnie, Maddie, Malik, Eric]
+
+[example for Bonnie: bonnie_on_camera]
+
+[overused lately, noted for Bonnie: babe]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe)]
+
+Bonnie:
+*Bonnie pulls away from Malik, her expression smoothing into a mask of practiced sweetness that doesn't quite reach her eyes.*
+"See? You really are just a mama's boy. I was so worried you'd forget who you're with by morning."
+*She turns to Maddie, her voice dropping the Valley-girl lilt for a split second before snapping back into place.*
+"But don't worry. I've got this covered perfectly fine without your input on my 'genuine' feelings." "You think guilt works on me?"
+*Maddie lets out a short, dry laugh that cuts through the bass thumping from the DJ table.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (high, intimate) - Malik and Bonnie are engaging in intimate physical contact while others watch.]
+
+[example for Malik: malik_fence_advice]
+
+[overused lately, noted for Malik: babe, guilty]
+
+Malik:
+*Malik sits still, his weight shifting slightly against Bonnie's back as he watches Eric over the curve of her shoulder, letting the noise from the DJ table fade into white noise.*
+"You really think that makes me predictable?"
+*He laughs, low and relaxed, and spins a bottle cap off a nearby table to catch it between his thumb and forefinger before tossing it back without looking.*
+"I'm not trying to win an argument with Eric; I'm just enjoying the fact that you're both here."
+
+"I guess some people are just better at pretending they don't want attention than others,"
+"But if you're worried about who I belong to, princess, maybe you should ask yourself why you feel like you need to prove it."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Malik (public, matters 1) - Bonnie mocked Malik for being a mama's boy (in fun)]
+[  evidence (Bonnie): "See? You really are just a mama's boy. I was so worried you'd forget who you're with by morning."]
+[  speaker Bonnie -> target Malik (answers Eric), about "Malik's relationship with his mother"; confidence medium]
+[  the model said mocked; signs: it hits a sore spot, Malik takes it in good part, said with a grin or a laugh, Malik and Bonnie get on]
+[  ambiguous, half strength: more fun than edge; read as teasing]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie dismissed Maddie's input on her feelings]
+[  evidence (Bonnie): "I've got this covered perfectly fine without your input on my 'genuine' feelings."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie's relevance to Bonnie's feelings"; confidence high]
+
+[relationship event: Malik mocked Bonnie (public, matters 1) - Malik mocked Bonnie for thinking he was predictable]
+[  evidence (Malik): "You really think that makes me predictable?"]
+[  speaker Malik -> target Bonnie (answers Bonnie), about "Bonnie calling him predictable"; confidence high]
+[  Malik -> Bonnie: warmth +2, familiarity +2, familiarity +2]
+[  Bonnie -> Malik: familiarity +2, warmth -5, tension +8, familiarity +2]
+[  Maddie -> Bonnie: warmth -5, tension +8, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Malik is a little amused, because Bonnie mocked Malik for being a mama's boy (in fun)]
+
+[mood: Maddie is a little stung, because Bonnie dismissed Maddie's input on her feelings]
+
+>>> /continue
+    (expect: the party carries on)
+
+[router: Bonnie (medium, mixed) - Bonnie reacts to the public display of affection and Malik's dismissive comment.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[overused lately, noted for Bonnie: babe, princess, guilty]
+
+Bonnie:
+*Bonnie shifts her weight, smoothing the pleats of her skirt with a thumb that doesn't quite reach the crease.*
+"Predictable? Please. I'm an artist; you're just the canvas he decided to paint on today."
+*She glances at Malik, her expression softening instantly as she watches him toss another bottle cap.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Malik (public, matters 2) - Bonnie insulted Malik by calling him a canvas]
+[  evidence (Bonnie): "Predictable? Please. I'm an artist; you're just the canvas he decided to paint on today."]
+[  speaker Bonnie -> target Malik (answers Malik), about "Malik's relationship with Eric"; confidence high]
+[  Malik -> Bonnie: warmth -10, tension +16, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Maddie -> Bonnie: warmth -5, tension +8]
+
+[mood: Malik is stung, because Bonnie insulted Malik by calling him a canvas; was amused]
+
+--- /scene
+Eric (the user character): Pike House / Great Room
+- Bonnie: Pike House / Great Room (here with Eric)
+- Maddie: Pike House / Great Room (here with Eric)
+- Malik: Pike House / Great Room (here with Eric)
+
+--- /relationships Bonnie
+Bonnie:
+  -> Maddie: doesn't trust, dislikes, rates very highly, knows inside out
+     trust -40, warmth -45, respect +75, familiarity 89, tension 8
+     - Maddie mocked Bonnie's insincere guilt trip (day 1)
+  -> Malik: trusts completely, adores, is strongly drawn to, knows inside out
+     trust +75, warmth +70, respect +0, attraction +75, familiarity 81, tension 8
+     - Malik mocked Bonnie for thinking he was predictable (day 1)
+  -> Eric: barely knows
+     trust +0, warmth +0, respect +0, familiarity 5, tension 0
+Recent events, as checked (newest last):
+  - day 1: Maddie mocked Bonnie (matters 1, public) - "You're just good at the guilt trip because it never sticks." (Maddie); signs: it hits a sore spot
+  - day 1: Bonnie teased Malik (matters 1, public) - "See? You really are just a mama's boy. I was so worried you'd forget who you're with by morning." (Bonnie); the model said mocked; signs: it hits a sore spot, Malik takes it in good part, said with a grin or a laugh, Malik and Bonnie get on; ambiguous: more fun than edge; read as teasing
+  - day 1: Bonnie mocked Maddie (matters 1, public) - "I've got this covered perfectly fine without your input on my 'genuine' feelings." (Bonnie); signs: it hits a sore spot, said with a grin or a laugh
+  - day 1: Malik mocked Bonnie (matters 1, public) - "You really think that makes me predictable?" (Malik); signs: it hits a sore spot, said with a grin or a laugh, Bonnie and Malik get on
+  - day 1: Bonnie mocked Malik (matters 2, public) - "Predictable? Please. I'm an artist; you're just the canvas he decided to paint on today." (Bonnie); signs: it hits a sore spot, Malik and Bonnie get on
+
+--- /memories Malik
+Malik doesn't remember anything yet.
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10p]

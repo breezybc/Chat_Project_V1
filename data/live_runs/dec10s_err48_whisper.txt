@@ -1,0 +1,290 @@
+
+>>> [1] *Saturday night, the Pike house party. Eric, Maddie, Bonnie and Malik are on the couches in the great room.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - The scene opens with the group gathered together in a party setting.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: dropped lines written for others: "Because nothing says 'best friends' like watching my captain critique a quarterback while I try not to vomit from the bass," Maddie mutters, though she doesn't look away from her phone.]
+
+Bonnie:
+*Bonnie leans back against the couch cushions, catching Malik's arm with a bright, practiced smile before she looks over at Maddie and Eric.*
+"Babe, if you're going to let him talk about our 'rivalry' like it's some docuseries plotline, maybe you should just wear his jersey instead of hiding in your little sketchbook."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - The scene opens with the group gathered together in a party setting.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie doesn't look at Bonnie's arm hooked with Malik; she stares right at Eric, chewing the drawstring of her hoodie until it snaps.*
+"That sketchbook just has my foot placement notes from last week's scrimmage, unlike your little internship spreadsheet."
+"Next bet is you carry the camera gear to practice."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie for hiding in her sketchbook]
+[  evidence (Bonnie): "Babe, if you're going to let him talk about our 'rivalry' like it's some docuseries plotline, maybe you should just wear his jersey instead of hiding in your little sketchbook."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie hiding in her sketchbook"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie retorted that her sketchbook had foot placement notes]
+[  evidence (Maddie): "That sketchbook just has my foot placement notes from last week's scrimmage, unlike your little internship spreadsheet."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's internship spreadsheet"; confidence high]
+[  Maddie -> Bonnie: warmth +2, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie teased Maddie for hiding in her sketchbook]
+
+[mood: Bonnie is a little amused, because Maddie retorted that her sketchbook had foot placement notes]
+
+>>> [2] *I lean over and whisper to Maddie* Want to get out of here after this? *Then, out loud to everyone:* Who wants pizza?
+
+[decision: "get pizza after the party" is routine; everyone can go along]
+[perception, Eric: whisper to Maddie | Maddie full, Eric full, Bonnie saw, Malik saw]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie snaps her hoodie drawstring free from her mouth and shoves it into her pocket, ignoring the way Bonnie's arm drags Malik back against the couch.*
+"Pizza sounds great, but only if Eric carries our bags. First time he drops something, I'm billing him for his own transport."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie teased Eric about carrying their bags]
+[  evidence (Maddie): "First time he drops something, I'm billing him for his own transport."]
+[  speaker Maddie -> target Eric (answers Eric), about "Eric carrying bags"; confidence high]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [3] /continue
+
+[router: Maddie (low, dialogue) - Maddie sets a condition for pizza, prompting reactions from the group.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie kicks a loose bottle cap into the corner of the great room, keeping her eyes locked on Eric's shoes.*
+"If you're dropping bags, make sure you drop them before Coach Reyes checks in at the stadium tomorrow."
+"Lead the way to that pizza, but don't expect me to wait for a traffic jam."
+[perception, Maddie: whisper to Eric | Maddie full, Eric full, Bonnie saw, Malik saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie teased Eric (private, matters 1) - Maddie teased Eric about dropping the bags]
+[  evidence (Maddie): "If you're dropping bags, make sure you drop them before Coach Reyes checks in at the stadium tomorrow."]
+[  speaker Maddie -> target Eric (answers Eric), about "Eric carrying the bags"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Eric: familiarity +2]
+
+>>> [4] Bonnie, whisper to Maddie what you really think of Malik's shirt, then tell everyone out loud what you want to drink.
+
+[decision: "Eric asks Bonnie to whisper an opinion about Malik's shirt to Maddie and then announce her drink choice to the group" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe)]
+
+Bonnie:
+*Bonnie shifts her weight, letting Malik's arm slide off her shoulder so she can lean forward and inspect his collar with a critical eye.*
+"That fabric is too stiff for a Miami summer; you're going to melt before kickoff."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Maddie (low, dialogue) - Maddie and Malik have immediate reactions to Bonnie's comment.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie crosses her arms over her chest, giving the stiff collar of Bonnie's shirt a once-over before looking back to Eric.*
+"If the fabric melts you, maybe it's because your heart can't handle the competition in this house." "I'm grabbing two large sodas; if you're not walking fast enough to keep up with them, I'll just carry both to my dorm."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Maddie and Malik have immediate reactions to Bonnie's comment.]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: babe]
+
+Malik:
+*Malik spins his gold chain so the light catches it, looking at the stiff collar Bonnie just roasted with an amused smirk.*
+"Stiff collar keeps the summer bugs out," he says, stepping closer to her and lowering his voice so only she can hear, "but you're the one I'd rather have melting around me."
+[perception, Malik: whisper to Maddie | Maddie full, Malik full, Bonnie saw, Eric saw]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Malik teased Bonnie (private, matters 1) - Malik joked about Bonnie's stiff collar]
+[  evidence (Malik): "Stiff collar keeps the summer bugs out," he says, stepping closer to her and lowering his voice so only she can hear, "but you're the one I'd rather have melting around me."]
+[  speaker Malik -> target Bonnie (answers Maddie), about "Bonnie's shirt and her roast"; confidence medium]
+[  ambiguous, half strength: the model was unsure; the same words were also read as flirted]
+[  Bonnie didn't perceive it: only witnesses change]
+
+[relationship event dropped: Malik flirted Bonnie - the same words were already read as teased]
+
+>>> [6] *Maddie leans in and whispers to me* "Ten minutes, back door." *Then she turns to the room and says out loud* "I'm grabbing a soda, anyone want one?"
+
+[decision: "Eric asks if anyone wants a soda while Maddie heads to get them" is routine; everyone can go along]
+[perception, Eric: whisper to Malik | Malik full, Eric full, Bonnie saw, Maddie saw]
+
+[router: Malik (low, dialogue) - Maddie asks Eric to meet her secretly in ten minutes.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: babe, stiff]
+
+[cleanup: Malik: moved 1 unmarked narration sentence out of speech]
+
+Malik:
+*Malik shrugs, letting Bonnie's comment about his shirt hang between them as he spins a beer bottle on the table.*
+"Fabric doesn't care if you're melting, princess; only your competition does."
+"And if Eric's carrying the bags, I'll bet those sodas are ice cold enough to cool off the tension in this room."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie asks Eric to meet her secretly in ten minutes.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, princess, carry, bags]
+
+Maddie:
+*Maddie snatches Malik's spinning bottle off the table, knocking it aside before she can even think about the spill.*
+"Don't make me drink that just to cool you off, Warner."
+"If Eric wants pizza, he leads."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Malik mocked Bonnie (public, matters 1) - Malik teased Bonnie about her shirt comment (with an edge)]
+[  evidence (Malik): "Fabric doesn't care if you're melting, princess; only your competition does."]
+[  speaker Malik -> target Bonnie (answers Eric), about "Bonnie's comment on his shirt"; confidence medium]
+[  the model said teased; signs: it hits a sore spot, Bonnie and Malik get on]
+[  ambiguous, half strength: hits a sore spot; read as mocking]
+
+[relationship event: Maddie mocked Malik (public, matters 1) - Maddie mocked Malik for his drinking habit]
+[  evidence (Maddie): "Don't make me drink that just to cool you off, Warner."]
+[  speaker Maddie -> target Malik (answers Malik), about "Malik's spinning beer bottle"; confidence high]
+[  Bonnie -> Malik: warmth -2, tension +4, familiarity +2]
+[  Malik -> Bonnie: familiarity +2]
+[  Malik -> Maddie: warmth -5, tension +8, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+[memory (promise, importance 3): Maddie promised Eric she would carry their bags if he drops anything. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Maddie plans to leave the party in ten minutes via the back door. - known by Malik, Eric]
+
+[memory (fact, importance 2): Maddie intends to carry two large sodas herself if Eric does not walk fast enough. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 1): Malik told Bonnie he would rather have her melting around him. - known by Maddie, Malik]
+
+[mood: Bonnie is a little stung, because Malik teased Bonnie about her shirt comment (with an edge)]
+
+[mood: Malik is a little stung, because Maddie mocked Malik for his drinking habit]
+[mood: Maddie has settled]
+[mood: Bonnie has settled]
+
+>>> [7] /continue
+
+[router: Maddie (medium, mixed) - Maddie is leaving immediately while the others react to her sudden departure.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: princess, carry, bags, bottle]
+
+Maddie:
+*Maddie steps back from the spinning bottle, her eyes flicking to Eric's shoes just long enough to calculate his stride.*
+"Ice cold sodas won't cool off anyone who can't keep up with their own shadow."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, mixed) - Maddie is leaving immediately while the others react to her sudden departure.]
+
+[example for Bonnie: bonnie_on_camera]
+
+[overused lately, noted for Bonnie: babe, princess, bottle, bags]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe, princess)]
+
+Bonnie:
+*Bonnie pushes off the couch, smoothing her skirt while her eyes lock onto Malik's chest where he still wears that cheap, stiff collar.*
+"I like the way you frame my insecurities, but let's save the ice water for practice."
+*She glances at Eric, a sharp, dangerous gleam in her teal eyes.*
+"I'm starving."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (medium, mixed) - Maddie is leaving immediately while the others react to her sudden departure.]
+
+[example for Malik: malik_fence_advice]
+
+[overused lately, noted for Malik: princess, bottle, collar, stiff]
+
+Malik:
+*Malik catches Maddie's hand before she can swipe another bottle, his grip firm but not painful, and pivots away from Bonnie to face her.*
+"Don't touch the ice just yet, Carter; you'll crack it like last week's defense."
+*He leans in close enough that his shoulder brushes hers, lowering his voice so only she hears the shift in tone.*
+"And if Eric wants pizza, maybe he should stop talking and start moving."
+"Lead on, but keep your stride tight; you're leaving the house before the clock hits nine."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[private part: to ['Bonnie']: ['"And if Eric wants pizza, maybe he should stop talking and start moving."', '"Lead on, but keep your stride tight; you\'re leaving the house before the clock hits nine."']]
+[Bonnie gets: Malik catches Maddie's hand before she can swipe another bottle, his grip firm but not painful, and pivots away from Bonnie to face her. / "Don't touch the ice just yet, Carter; you'll crack it like last week's defense." / He leans in close enough that his shoulder brushes hers, lowering his voice so only she hears the shift in tone. / "And if Eric wants pizza, maybe he should stop talking and start moving." / "Lead on, but keep your stride tight; you're leaving the house before the clock hits nine."]
+[Malik gets: Malik catches Maddie's hand before she can swipe another bottle, his grip firm but not painful, and pivots away from Bonnie to face her. / "Don't touch the ice just yet, Carter; you'll crack it like last week's defense." / He leans in close enough that his shoulder brushes hers, lowering his voice so only she hears the shift in tone. / "And if Eric wants pizza, maybe he should stop talking and start moving." / "Lead on, but keep your stride tight; you're leaving the house before the clock hits nine."]
+[Maddie gets: Malik catches Maddie's hand before she can swipe another bottle, his grip firm but not painful, and pivots away from Bonnie to face her. / "Don't touch the ice just yet, Carter; you'll crack it like last week's defense." / He leans in close enough that his shoulder brushes hers, lowering his voice so only she hears the shift in tone. / Malik whispers something to Bonnie.]
+[Eric gets: Malik catches Maddie's hand before she can swipe another bottle, his grip firm but not painful, and pivots away from Bonnie to face her. / "Don't touch the ice just yet, Carter; you'll crack it like last week's defense." / He leans in close enough that his shoulder brushes hers, lowering his voice so only she hears the shift in tone. / Malik whispers something to Bonnie.]
+
+[Response limit reached: 3 AI responses for a medium scene.]
+
+[relationship event: Malik teased Maddie (public, matters 1) - Malik teased Maddie about breaking the ice]
+[  evidence (Malik): "Don't touch the ice just yet, Carter; you'll crack it like last week's defense."]
+[  speaker Malik -> target Maddie (answers Bonnie), about "Maddie grabbing a bottle"; confidence high]
+
+[relationship event: Malik teased Eric (private, matters 1) - Malik teased Eric to move faster]
+[  evidence (Malik): "Lead on, but keep your stride tight; you're leaving the house before the clock hits nine."]
+[  speaker Malik -> target Eric (answers Bonnie), about "Eric leading the group"; confidence high]
+[  Maddie -> Malik: warmth +3, familiarity +2]
+[  Malik -> Maddie: familiarity +2]
+[  Malik -> Eric: familiarity +2]
+
+[mood: Maddie is a little amused, because Malik teased Maddie about breaking the ice]
+
+======== summary
+Malik: whispered ['"And if Eric wants pizza, maybe he should stop talking and start moving."', '"Lead on, but keep your stride tight; you\'re leaving the house before the clock hits nine."']; audience of the message {'Bonnie': 'full', 'Maddie': 'full', 'Malik': 'full', 'Eric': 'full'}
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10s]

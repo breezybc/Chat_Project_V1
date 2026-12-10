@@ -1,0 +1,537 @@
+
+>>> [1] *After practice, Bonnie, Maddie and Eric walk out of Cobb Stadium to Bonnie's Mustang. Bonnie gets behind the wheel and Eric climbs into the back.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Eric has just entered the car, prompting a natural reaction from the occupants.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+Bonnie:
+*Bonnie taps the empty passenger seat with her manicured nail, then turns her head to look over the center console.*
+"Maddie, you can sit up front where you'll be out of my hair, or you can ride shotgun and I won't have to deal with your breathing." "Whatever, babe."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - The last reply asked Maddie something.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie doesn't bother with the empty passenger seat; she climbs into the back right, sliding her bag onto the floor next to Eric's feet.*
+"Bonnie's breath smells like mint and arrogance."
+"You better tell me which GPS number is the one that actually matters before Coach gets a call about us."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie insulted Bonnie's breath and called her arrogant]
+[  evidence (Maddie): "Bonnie's breath smells like mint and arrogance."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's breath and attitude"; confidence high]
+[  Bonnie -> Maddie: warmth -5, tension +8, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little stung, because Maddie insulted Bonnie's breath and called her arrogant]
+
+[where: Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed]
+
+>>> [2] *Maddie decides where to sit.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Maddie was asked to choose: Maddie decides where to sit.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: babe]
+
+[choice: Maddie was asked to choose ("Maddie decides where to sit.") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie slides her bag to the floor and climbs into the back right seat, keeping her distance from Eric.*
+"I'm staying here so Coach Reyes doesn't think I'm trying to hide from GPS tracking." "If you're going to tell me which metric matters for the camp invite, do it while we drive past the practice field so I can verify it myself."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Maddie has chosen her seat, prompting a reaction from Bonnie.]
+
+[example for Bonnie: bonnie_on_camera]
+
+[overused lately, noted for Bonnie: babe, seat]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie grips the steering wheel and rolls the window down just enough to let the humid Miami air rush past her face.*
+"You think GPS data is going to win a camp invite, Maddie? That's cute."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie dismissed Maddie's concern about GPS data]
+[  evidence (Bonnie): "You think GPS data is going to win a camp invite, Maddie?"]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "Maddie's reliance on metrics for the invite"; confidence high]
+[  Maddie -> Bonnie: warmth +3, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie dismissed Maddie's concern about GPS data]
+
+>>> [3] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie continue their argument about seating and GPS metrics.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, seat]
+
+Bonnie:
+*Bonnie flicks the radio to static, eyes fixed on the practice field flashing past.*
+"GPS numbers won't tell Coach if you're actually hungry to win, only how fast your feet are moving." "And I'm not driving through a puddle just so you can verify my data, Maddie."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie continue their argument about seating and GPS metrics.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat, past]
+
+Maddie:
+*Maddie leans forward until her shoulder scrapes Bonnie's elbow, turning the empty passenger seat into a mirror.*
+"Your data shows I'm hungry enough to eat the car if it helps me win."
+"Now tell me which metric actually counts before you change your mind again."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie dismissed Maddie's focus on GPS metrics]
+[  evidence (Bonnie): "GPS numbers won't tell Coach if you're actually hungry to win, only how fast your feet are moving."]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "the value of GPS data vs hunger"; confidence high]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie mocked Bonnie's concern with a hyperbolic claim]
+[  evidence (Maddie): "Your data shows I'm hungry enough to eat the car if it helps me win."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's driving and GPS obsession"; confidence high]
+[  Maddie -> Bonnie: warmth +3, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+[mood: Bonnie is a little amused, because Maddie mocked Bonnie's concern with a hyperbolic claim; was stung]
+
+>>> [4] *I lean forward between the seats.* That goal today, Maddie. Come on, high five.
+
+[decision: "high five with Maddie" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "empty passenger" 3 (Maddie 2, Bonnie 1); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat, empty, passenger]
+
+Maddie:
+*Maddie taps her foot against the car floor, ignoring Eric's offer.*
+"High five sounds good, but I only do it if you admit my left-foot pass was better than yours." "So what metric counts?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Maddie (low, dialogue) - Maddie must respond to Eric's request for a high five while maintaining her competitive stance.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "empty passenger" 3 (Maddie 2, Bonnie 1); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, seat, empty, passenger]
+
+[car: Maddie had people in different rows touch: "Maddie crosses her arms over her hoodie, leaning back so she isn't touching Bonnie." (Maddie and Bonnie: different rows); regenerating]
+
+Maddie:
+*Maddie leans back against the door, her shoulder scraping nowhere but air.*
+"Metric counts? Fine."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] *At a red light, Bonnie glances at Maddie.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie exchange a silent glance while waiting at the red light.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "empty passenger" 3 (Maddie 2, Bonnie 1); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: seat, metric, empty, passenger]
+
+[cleanup: Bonnie: dropped lines written for others: "Then tell me which metric counts while you do it," Maddie says from the back.]
+
+Bonnie:
+*Bonnie checks her reflection in the side mirror, smoothing a stray lock of hair before turning her gaze back to the road.*
+"It's obvious I'm the only one who knows how to drive this thing without breaking it."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie exchange a silent glance while waiting at the red light.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: metric, seat, floor, past]
+
+Maddie:
+*Maddie crosses her arms over her chest, turning her head to watch the white Mustang slice through the Miami heat.*
+"You drive fine for someone who treats the steering wheel like it owes you rent." "But don't think that gets you off the hook for ignoring my left-foot pass; I'm keeping a mental tally of every insult until we hit the highway."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie's driving ability]
+[  evidence (Maddie): "You drive fine for someone who treats the steering wheel like it owes you rent."]
+[  speaker Maddie -> target Maddie (answers Bonnie), about "Maddie's driving skills"; confidence medium]
+[  ambiguous, half strength: Maddie says it, not Bonnie]
+
+[relationship event: Maddie mocked Bonnie (public, matters 1) - Maddie mocked Bonnie for ignoring her pass]
+[  evidence (Maddie): "But don't think that gets you off the hook for ignoring my left-foot pass; I'm keeping a mental tally of every insult until we hit the highway."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie ignoring Maddie's pass"; confidence high]
+[  Maddie -> Bonnie: warmth -2, tension +4, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth -5, tension +8, familiarity +2]
+
+[memory (fact, importance 2): Maddie claimed her left-foot pass was better than Eric's. - known by Bonnie, Maddie, Eric]
+
+[mood: Maddie is a little stung, because Bonnie mocked Maddie's driving ability; was amused]
+
+[mood: Bonnie is a little stung, because Maddie mocked Bonnie for ignoring her pass; was amused]
+
+>>> [7] /continue
+
+[router: Maddie (low, dialogue) - Maddie wants to know which metric matters for the camp invite.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "empty passenger" 3 (Maddie 2, Bonnie 1); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: metric, drive, past, data]
+
+[car: Maddie had people in different rows touch: "Maddie kicks the back of the front seat, just enough to rattle Bonnie's knee." (Maddie and Bonnie: different rows); regenerating]
+
+Maddie:
+*Maddie shifts her weight, her sneaker digging into the floor mat between her and Eric.*
+"I heard that." "Now stop acting like you own the ride and tell me if your tablet's GPS actually tracks my left-foot pass speed or just counts how many times I kick the ball."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [8] *That night, Eric, Bonnie and Maddie are at a hotel for the team gala, checking in at the front desk.*
+
+[memory (fact, importance 2): Maddie asked Eric if his tablet's GPS tracks her left-foot pass speed. - known by Bonnie, Maddie, Eric]
+
+[time skip: same day, night]
+[  Malik: not placed]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator (low, dialogue) - Scene shifts from the car ride to the hotel gala check-in.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "counts" 4 (Maddie 4); "floor" 4 (Maddie 4); "empty passenger" 3 (Maddie 2, Bonnie 1); "left-foot pass" 3 (Maddie 3); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[overused lately, noted for Narrator: counts, data, turning, metric]
+
+Narrator:
+*The white Mustang cuts through the humid Miami evening, the top up against the cooling breeze.*
+*Bonnie steers toward the Design District while Maddie's foot taps a rhythm on the floor that matches the engine's idle.*
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [9] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie needs to assert her dominance and handle the awkward arrival at the hotel.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "floor" 5 (Maddie 4, Narrator 1); "counts" 4 (Maddie 4); "empty passenger" 3 (Maddie 2, Bonnie 1); "left-foot pass" 3 (Maddie 3); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: counts, turning, metric, floor]
+
+Bonnie:
+*Bonnie keeps her eyes on the road, ignoring the glare of the Design District's neon signs flashing past the windshield.*
+"You're obsessed with data because you don't have the guts to admit my style makes the team look better than yours." "I've got a date tonight with a girl who actually cares about my stats," she adds lightly, then snaps the sketchbook shut to hide its contents.
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie mocked Maddie for lacking guts and being obsessed with data]
+[  evidence (Bonnie): "You're obsessed with data because you don't have the guts to admit my style makes the team look better than yours."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie's reliance on stats vs Bonnie's style"; confidence medium]
+[  ambiguous, half strength: the line answers Eric, and never names Maddie]
+[  Maddie -> Bonnie: warmth -2, tension +4, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+>>> [10] *Bonnie and Maddie take the elevator up to the suite. I stay at the front desk to sort out the bill.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator (low, dialogue) - Scene shifts to the hotel suite while Eric handles logistics.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "floor" 5 (Maddie 4, Narrator 1); "counts" 4 (Maddie 4); "data" 4 (Bonnie 3, Maddie 1); "past" 4 (Bonnie 3, Maddie 1); "empty passenger" 3 (Maddie 2, Bonnie 1); "left-foot pass" 3 (Maddie 3); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[overused lately, noted for Narrator: counts, turning, metric, floor]
+
+Narrator:
+*The white Mustang idles at the red light, the silence heavy enough to cut through the Miami heat.*
+*Bonnie glances in her rearview mirror, her eyes catching Eric's reflection before settling back on the road.*
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [11] *I text Bonnie.* Did they give you the right room?
+[perception, Eric: text to Bonnie | Bonnie full, Eric full, Maddie saw]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "floor" 5 (Maddie 4, Narrator 1); "counts" 4 (Maddie 4); "data" 4 (Bonnie 3, Maddie 1); "past" 4 (Bonnie 3, Maddie 1); "empty passenger" 3 (Maddie 2, Bonnie 1); "left-foot pass" 3 (Maddie 3); "passenger seat" 3 (Maddie 2, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: floor, ignoring, left-foot, counts]
+
+Bonnie:
+*Bonnie flicks her wrist, the sketchbook inside the bag sliding slightly before she catches it.*
+"I'm not ignoring your pass, Maddie; I'm just driving with my eyes on the road, unlike someone who thinks a mental tally makes them a genius."
+"And before you ask, no, this isn't a GPS for your footwork; it's just to see if we're speeding past the Design District too fast for my insurance."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [12] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie needs to confirm her room assignment and dismiss the implication of a mistake.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "floor" 5 (Maddie 4, Narrator 1); "past" 5 (Bonnie 4, Maddie 1); "counts" 4 (Maddie 4); "data" 4 (Bonnie 3, Maddie 1); "ignoring" 4 (Maddie 2, Bonnie 2); "road" 4 (Bonnie 3, Narrator 1); "empty passenger" 3 (Maddie 2, Bonnie 1); "left-foot pass" 3 (Maddie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: road, white, ignoring]
+
+Bonnie:
+*Bonnie glances over her shoulder, catching Eric's reflection before turning her gaze back to the Miami skyline.*
+"I'm not talking about your tablet data with you, babe. It gets boring when you're not even in the picture."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [13] *I ride the elevator up, walk down the hallway and stop at the suite door to listen.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric stops to listen, prompting the two rivals inside to react to his presence.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 5 (Bonnie 4, Maddie 1); "floor" 5 (Maddie 4, Narrator 1); "past" 5 (Bonnie 4, Maddie 1); "counts" 4 (Maddie 4); "ignoring" 4 (Maddie 2, Bonnie 2); "road" 4 (Bonnie 3, Narrator 1); "turning" 4 (Maddie 2, Bonnie 2); "empty passenger" 3 (Maddie 2, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, road, reflection, turning]
+
+Bonnie:
+*Bonnie's grip tightens on the steering wheel just enough to flatten her knuckles, refusing to acknowledge the silence between the back seats.*
+"If you're going to audit my driving, at least try to keep your feet where they belong." "You think data keeps Coach from handing over the invite?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric stops to listen, prompting the two rivals inside to react to his presence.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, white, steering, ignoring]
+
+Maddie:
+*Maddie crosses her arms and watches the Design District blur past, refusing to look at Eric's offer of a high five.*
+"Don't think I'll celebrate with you if you don't admit your tablet tracks pass speed, not just my kicks."
+"Also, tell Bonnie why she thinks auditing driving helps anyone win a camp invite."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[mood: Bonnie has settled]
+
+>>> [14] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie must react to Eric standing outside the suite door listening.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 6 (Bonnie 5, Maddie 1); "past" 6 (Bonnie 4, Maddie 2); "floor" 5 (Maddie 4, Narrator 1); "counts" 4 (Maddie 4); "driving" 4 (Bonnie 3, Maddie 1); "ignoring" 4 (Maddie 2, Bonnie 2); "road" 4 (Bonnie 3, Narrator 1); "turning" 4 (Maddie 2, Bonnie 2)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, tablet, speed, road]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie taps her manicured nail against the steering wheel, the rhythm sharp enough to match Maddie's footwork.*
+"If that GPS could track how much my heart rate spikes when you talk about 'metrics,' Coach would have banned it by halftime."
+"And don't worry, I'm not counting your kicks; I'm just making sure you don't leave a stain on my leather seats."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie must react to Eric standing outside the suite door listening.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, steering, road, past]
+
+Maddie:
+*Maddie pulls her hood up tighter against the Design District's humidity, refusing to acknowledge the empty passenger seat staring back at them.*
+"If your tablet can't measure pass speed without counting my kicks, then I'll just trust my own eyes and let you drive straight into a pole." "But don't think hiding behind data makes you invisible to Coach Reyes either."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[memory (fact, importance 2): Bonnie claimed she has a date with a girl who cares about her stats. - known by Bonnie, Eric, Maddie]
+
+[memory (fact, importance 2): Bonnie claimed Coach Reyes would ban a GPS that tracks heart rate spikes. - known by Bonnie, Eric, Maddie]
+[mood: Maddie has settled]
+
+[where: Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed]
+
+>>> [15] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie are still arguing about metrics and driving style inside the suite.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 7 (Bonnie 5, Maddie 2); "counts" 6 (Maddie 5, Bonnie 1); "past" 6 (Bonnie 4, Maddie 2); "floor" 5 (Maddie 4, Narrator 1); "empty passenger" 4 (Maddie 3, Bonnie 1); "passenger seat" 4 (Maddie 3, Bonnie 1); "steering wheel" 4 (Bonnie 3, Maddie 1); "drive" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: data, road, past, catching]
+
+[echo: Bonnie repeated ""If your tablet can't measure pass speed without counting my kicks, then I'll just trust my own eyes and let you drive straight into a pole."" (Maddie); ""But don't think hiding behind data makes you invisible to Coach Reyes either."" (Maddie); regenerating]
+
+Bonnie:
+*Bonnie adjusts her grip on the wheel, watching the white Mustang slice through the Design District's humid air.*
+"My heart rate spikes when I'm bored, babe. You can't measure that kind of hunger with a tablet."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are still arguing about metrics and driving style inside the suite.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, tablet, catching, pass]
+
+Maddie:
+*Maddie leans her head back against the cool vinyl, watching the neon signs of the Design District blur into streaks.*
+"You drive like you're apologizing to the steering wheel."
+"Tell Coach I'm bored when we get home so she knows why your tablet's tracking a ghost ride."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [16] *I go back down to the lobby.*
+[perception, Eric: normal | Eric full]
+
+[router: Narrator (low, dialogue) - Eric leaves the car; Narrator sets the scene in the lobby.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "data" 7 (Bonnie 5, Maddie 2); "counts" 6 (Maddie 5, Bonnie 1); "past" 6 (Bonnie 4, Maddie 2); "tablet" 6 (Maddie 4, Bonnie 2); "steering wheel" 5 (Bonnie 3, Maddie 2); "drive" 5 (Maddie 4, Bonnie 1); "floor" 5 (Maddie 4, Narrator 1); "tracking" 5 (Maddie 4, Bonnie 1)]
+
+[overused lately, noted for Narrator: babe, tablet, wheel, pass]
+
+Narrator:
+*The lobby's marble floor reflects the cooling night air, softening the humid Miami weight that clings to the team's cars outside.*
+*A chime rings from the front desk phone, pulling Eric out of his thoughts and toward the glass entrance where Malik stands waiting with a duffel bag slung over one shoulder.*
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+[memory (conversation, importance 3): Maddie told Bonnie to tell Coach Reyes she was bored so the coach knows why Eric's tablet tracked a ghost ride. - known by Bonnie, Maddie, Eric]
+
+[where: Eric: Lobby | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed]
+
+>>> [17] /continue
+
+[The interaction has naturally concluded.]
+[Router: Malik is waiting at the entrance and needs to speak to Eric.]
+
+[Nobody is with Eric. Continuing at Bonnie's Mustang.]
+
+[router: Bonnie (low, dialogue) - Bonnie needs to assert dominance in the car and dismiss Eric's presence.]
+
+[Turn 9 | Off-screen: Bonnie's Mustang | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, tablet, wheel, data]
+
+Bonnie:
+*Bonnie flicks the car's hazard lights on, ignoring the red taillights of a merging sedan ahead.*
+"If your left foot isn't fast enough to keep up with my driving, maybe you should just admit it and ask for a refund."
+
+"I don't need a refund; I need to know if your tablet can track my pass speed before Coach bans GPS from practice."
+[perception, Bonnie: normal | Bonnie full, Maddie full]
+
+[router: Maddie (low, dialogue) - Bonnie needs to assert dominance in the car and dismiss Eric's presence.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, tablet, wheel, track]
+
+Maddie:
+*Maddie leans back against the door, her sneaker tapping a slow rhythm against the floor.*
+"You want to know if it tracks my pass speed? Then stop driving like you're trying to win a race and just drive straight."
+[perception, Maddie: normal | Bonnie full, Maddie full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+======== summary
+[1] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+   choice: Maddie (Maddie decides where to sit.)
+[2] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[3] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[4] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+   car (retried): Maddie: ['Maddie and Bonnie'] ["Maddie crosses her arms over her hoodie, leaning back so she isn't touching Bonnie."]
+[5] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[6] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+   car (retried): Maddie: ['Maddie and Bonnie'] ["Maddie kicks the back of the front seat, just enough to rattle Bonnie's knee."]
+[7] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[8] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[9] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[10] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[11] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[12] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[13] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[14] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed
+[15] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed
+[16] Eric: Lobby | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed
+[17] Eric: Lobby | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (passenger seat) | Malik: not placed
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10m]

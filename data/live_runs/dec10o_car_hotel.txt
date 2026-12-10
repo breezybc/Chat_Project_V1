@@ -1,0 +1,453 @@
+
+>>> [1] *After practice, Bonnie, Maddie and Eric walk out of Cobb Stadium to Bonnie's Mustang. Bonnie gets behind the wheel and Eric climbs into the back.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, mixed) - Bonnie and Maddie settle into the car after practice.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_on_camera]
+
+[cleanup: Bonnie: dropped lines written for others: "Seriously? You're going to drag your feet all over the back of my baby? That'd ruin the upholstery."
+
+"Oh, lighten up," *Maddie replies, sliding into the back right with a bounce that says she already owns the space.*]
+
+Bonnie:
+*Bonnie taps the empty passenger seat with her manicured toe, eyeing Maddie's open car door like it's an insult to her pristine leather.*
+"It's not like this is a funeral home."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Bonnie and Maddie settle into the car after practice.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+Maddie:
+*Maddie hops into the back seat, ignoring Eric's presence to make space for her own opinion.*
+"Don't tell me that's my only option. I'm not driving with a driverless car."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[where: Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed]
+
+>>> [2] *Maddie decides where to sit.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, mixed) - Maddie needs to physically settle into the car after deciding her spot.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[choice: Maddie was asked to choose ("Maddie decides where to sit.") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie grabs the rear-view mirror and checks it, confirming she's stuck behind the wheel of her own opinion.*
+"Fine. I'm sitting here, Eric, so consider your GPS data compromised."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [3] /continue
+
+[router: Maddie (low, dialogue) - Maddie reacts to her new position and the compromised GPS data.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks her sneakers against the back of the seat, trying to shake off the vibration of Bonnie's engine.*
+"Don't worry about my data; I've already recalibrated your GPS to report you as 'leaving' three minutes ago."
+"If you're going to track my speed, at least get in here so we don't look like a broken toy on the road."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [4] *I lean forward between the seats.* That goal today, Maddie. Come on, high five.
+
+[decision: "high five with Maddie" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: seat]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie leans back against the leather, crossing her legs to avoid touching Eric's tablet.*
+"High five? You think I'm going to celebrate with you like we're in a frat house?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's request for a high five with sarcasm.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: seat]
+
+Maddie:
+*Maddie shifts her weight, avoiding any contact with Eric and focusing her glare on Bonnie.*
+"If you're tracking my speed, make sure it doesn't include how fast I'm going to ignore your 'high five' offer." "Save the spreadsheet for later, intern."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[mood: Maddie is angry, because Maddie shifts her weight, avoiding any contact with Eric and focusing her glare on Bonnie.]
+
+>>> [6] *At a red light, Bonnie glances at Maddie.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie exchange glances while waiting at the red light.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: seat]
+
+Bonnie:
+*Bonnie taps the red light button on her dashboard, the white paint gleaming under the stadium lights before she even looks at Eric.*
+"At least my ride isn't leaking data like an old faucet."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie exchange glances while waiting at the red light.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: seat, data]
+
+Maddie:
+*Maddie shifts her hips until she's angled away from Eric, treating him like an airbag waiting to deploy.*
+"If this 'high five' sounds like homework, I'm failing your class before we even park."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [7] /continue
+
+[router: Maddie (low, dialogue) - Maddie needs to respond to Bonnie's jab about the car leaking data.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: seat, data]
+
+Maddie:
+*Maddie crosses her arms over her chest, leaning deep into the corner to keep her elbow from grazing Eric's sleeve.*
+"Don't get used to celebrating with me; I'm still waiting for you to explain why your 'intern' badge lets you sit in the back." "And if that goal was a fluke, then we're going out of our way to make it look like work tomorrow."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [8] *That night, Eric, Bonnie and Maddie are at a hotel for the team gala, checking in at the front desk.*
+
+[memory (conversation, importance 2): Maddie told Eric she would not get used to celebrating with him. - known by Bonnie, Maddie, Eric]
+
+[memory (conversation, importance 3): Maddie told Eric that if his goal was a fluke, they would make it look like work tomorrow. - known by Bonnie, Maddie, Eric]
+
+[time skip: same day, night]
+[  Malik: not placed]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie are checking in at the hotel front desk together.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: data]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie steps up to the front desk, her heel clicking on the polished marble as she leans over the counter with a smile that doesn't quite reach her eyes.*
+"We need two king keys," she tells the staff, using both fingers to gesture at Maddie before pulling out her phone to check Malik's social media stories. "Make sure they're in separate rooms."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are checking in at the hotel front desk together.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: data]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie leans forward, elbows on her knees, and points a manicured nail at Bonnie's retreating back.*
+"If you're so worried about separate rooms, let me know which key card I can swipe to get out of your shadow before we even hit the elevator."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie rejected Maddie (public, matters 1) - Bonnie requested separate rooms for Maddie]
+[  evidence (Bonnie): "Make sure they're in separate rooms."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "hotel room assignments"; confidence high]
+[  Maddie -> Bonnie: warmth -6, tension +6, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little hurt, because Bonnie requested separate rooms for Maddie; was angry]
+
+[where: Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed]
+
+>>> [9] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie argue over room assignments while checking in.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: leans]
+
+Bonnie:
+*Bonnie spins on her heel, dismissing Maddie's threat with a sharp flick of her wrist and the clatter of silver bracelets.*
+"Separate rooms? Pfft."
+[perception, Bonnie: normal, a noise (clatter) | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie argue over room assignments while checking in.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: leans, separate, rooms]
+
+Maddie:
+*Maddie rolls her eyes so hard they feel like they might get stuck, crossing her arms to shield herself from whatever room assignment Bonnie has secretly pre-negotiated.*
+"Pfft? You think this hotel is a prison break, Roberts?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [10] *Bonnie and Maddie take the elevator up to the suite. I stay at the front desk to sort out the bill.*
+[perception, Eric: normal | Eric full]
+
+[router: Narrator (low, dialogue) - Scene transition to the suite; Narrator sets up the next moment.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[overused lately, noted for Narrator: separate, rooms]
+
+Narrator:
+*The lobby's air conditioning hums, cool enough to make the line of check-in guests fidget with their phone notifications.*
+*A concierge in crisp white approaches Eric with a digital tablet, asking if he needs help locating the team's suite key codes before handing them over.*
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+[mood: Maddie has settled]
+
+[where: Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed]
+
+>>> [11] *I text Bonnie.* Did they give you the right room?
+[perception, Eric: text to Bonnie | Eric full, Bonnie heard]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: separate, rooms]
+
+Bonnie:
+*Bonnie ignores the text from Eric and instead pulls her phone open to scroll through Malik's latest story, tapping the screen with precise, manicured nails.*
+"If we're staying in separate rooms just to make you feel safe from my shadow, I guess I'm doing a better job than you think," she says, finally texting Maddie back.
+[perception, Bonnie: text to Eric | Bonnie full, Eric heard, Maddie saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [12] /continue
+
+[The interaction has naturally concluded.]
+[Router: Bonnie responds to Eric's text about the room assignment.]
+
+[Nobody is with Eric. Continuing at The Miami Beach EDITION / Oceanfront Suite.]
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's text while ignoring him in favor of Malik.]
+
+[Turn 7 | Off-screen: The Miami Beach EDITION / Oceanfront Suite | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: separate, rooms, phone]
+
+Bonnie:
+*Bonnie pulls her phone from her bag, typing furiously on the keypad while her legs dangle off the edge of the king-sized bed.*
+"If you're so worried about shadows, maybe don't stare at the door like it's haunted by a ghost who owes money." "I'm calling room service; if we're not ordering sushi in five minutes, I'm blaming your energy for my lack of appetite."
+[perception, Bonnie: text to Eric | Bonnie full, Eric heard, Maddie saw]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Bonnie requested two king keys for Eric and Maddie in separate rooms. - known by Bonnie, Maddie, Eric]
+
+>>> [13] *I ride the elevator up, walk down the hallway and stop at the suite door to listen.*
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Eric is listening at the door, so Bonnie and Maddie inside have a reason to react.]
+
+[where: Eric: The Miami Beach EDITION / Hallway (listening at The Miami Beach EDITION / Oceanfront Suite) | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed]
+
+>>> [14] /continue
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Bonnie is likely to react to Eric eavesdropping at the suite door.]
+
+[Nobody is with Eric. Continuing at The Miami Beach EDITION / Oceanfront Suite.]
+
+[router: Bonnie (low, dialogue) - Bonnie orders room service to assert dominance and ignore Eric's text.]
+
+[Turn 8 | Off-screen: The Miami Beach EDITION / Oceanfront Suite | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: phone, separate, rooms, shadow]
+
+[cleanup: Bonnie: dropped lines written for others: "If you're going to complain about separate rooms, at least bring your own noise-canceling headphones."
+
+"I didn't ask for an earpiece. I asked for a map to the exit," *Maddie counters, tossing her towel onto the couch.*]
+
+Bonnie:
+*Bonnie paces the sitting area, tugging her phone screen to see Malik's latest story pop up, then flicks it away with a sharp snap.*
+"And if that's room service again, tell them to bring wine instead of sushi; this view isn't worth chewing on dry fish."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [15] /continue
+
+[The interaction has naturally concluded.]
+[Router: Bonnie wants to order wine and dismiss the dry fish comment.]
+
+[Nobody is with Eric. Continuing at The Miami Beach EDITION / Oceanfront Suite.]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie are in the suite, likely reacting to Eric's arrival or the room situation.]
+
+[Turn 8 | Off-screen: The Miami Beach EDITION / Oceanfront Suite | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: phone, separate, rooms, shadow]
+
+Bonnie:
+*Bonnie flops back onto the white linen, letting her phone screen glow against the sheer curtains while she ignores the door to the balcony.*
+"If you're waiting for me to ask for room service, you can stand there and watch the ocean until it drowns you."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric heard]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are in the suite, likely reacting to Eric's arrival or the room situation.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: phone, separate, rooms, shadow]
+
+Maddie:
+*Maddie kicks her sneakers against the floorboards, sending a small cloud of dust up toward the sheer curtains.*
+"If we're watching the ocean drown us, at least let me admit it's boring so I can stop pretending to be deep." "Then go take a nap in that tub if you think silence helps your grades."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric heard]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [16] *I go back down to the lobby.*
+[perception, Eric: normal | Eric full]
+
+[router: Narrator (low, dialogue) - Eric returns to the lobby, prompting a scene transition or new event.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "phone" 6 (Bonnie 5, Narrator 1); "ignores" 4 (Maddie 2, Bonnie 2); "room service" 3 (Bonnie 3); "separate rooms" 3 (Bonnie 2, Maddie 1)]
+
+[overused lately, noted for Narrator: phone, screen, service]
+
+Narrator:
+*The lobby bar buzzes with pre-game noise while the concierge hands Eric a printed itinerary for tomorrow's warm-up.*
+*A DJ spins a deep house track near the garden entrance, pulling the crowd toward the pool deck just as a group of teammates laughs too loudly in the background.*
+[perception, Narrator: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: No characters are currently eligible to participate.]
+
+[memory (fact, importance 1): Bonnie prefers wine over sushi. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 1): Maddie thinks watching the ocean is boring. - known by Bonnie, Maddie, Eric]
+
+[where: Eric: The Miami Beach EDITION / Lobby | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed]
+
+>>> [17] /continue
+
+[Meanwhile, at The Miami Beach EDITION / Oceanfront Suite...]
+[initiative: Bonnie acts on: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.]
+
+[router: Bonnie (low, dialogue) - Meanwhile: Bonnie acts on goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.]
+
+[Turn 9 | Off-screen: The Miami Beach EDITION / Oceanfront Suite | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: phone, screen, service]
+
+Bonnie:
+*Bonnie tosses her phone onto the white linen, the screen darkening as she finally drags herself out of the chair and walks to the balcony door.*
+"If you want boring, watch it; I'm going to see if that view can make me jealous."
+[perception, Bonnie: normal | Bonnie full, Maddie full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie continue their bickering about room assignments and food orders.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: phone, screen, white, service]
+
+Maddie:
+*Maddie follows Bonnie onto the balcony, ignoring the sound of the waves crashing below.*
+"Jealousy suits you better than that view." "It's just boring water, but I'll admit it doesn't look like Coach is going to invite us to a party on Tuesday."
+[perception, Maddie: normal | Bonnie full, Maddie full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+======== summary
+[1] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+   choice: Maddie (Maddie decides where to sit.)
+[2] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[3] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[4] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[5] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[6] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[7] Eric: Bonnie's Mustang (back left seat) | Bonnie: Bonnie's Mustang (driver seat) | Maddie: Bonnie's Mustang (back right seat) | Malik: not placed
+[8] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[9] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Check-In Desk | Maddie: The Miami Beach EDITION / Check-In Desk | Malik: not placed
+[10] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+   suite, Bonnie: Eric heard: Bonnie ignores the text from Eric and instead pulls her phone open to scroll through Malik's latest story, tapping the s
+[11] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+   suite, Bonnie: Eric heard: Bonnie pulls her phone from her bag, typing furiously on the keypad while her legs dangle off the edge of the king-sized
+[12] Eric: The Miami Beach EDITION / Check-In Desk | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+[13] Eric: The Miami Beach EDITION / Hallway (listening at The Miami Beach EDITION / Oceanfront Suite) | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+   suite, Bonnie: Eric heard: Bonnie paces the sitting area, tugging her phone screen to see Malik's latest story pop up, then flicks it away with a s
+[14] Eric: The Miami Beach EDITION / Hallway (listening at The Miami Beach EDITION / Oceanfront Suite) | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+   suite, Bonnie: Eric heard: Bonnie flops back onto the white linen, letting her phone screen glow against the sheer curtains while she ignores the d
+   suite, Maddie: Eric heard: Maddie kicks her sneakers against the floorboards, sending a small cloud of dust up toward the sheer curtains. "If we're
+[15] Eric: The Miami Beach EDITION / Hallway (listening at The Miami Beach EDITION / Oceanfront Suite) | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+[16] Eric: The Miami Beach EDITION / Lobby | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+   suite, Bonnie: Eric nothing: Bonnie tosses her phone onto the white linen, the screen darkening as she finally drags herself out of the chair and wal
+   suite, Maddie: Eric nothing: Maddie follows Bonnie onto the balcony, ignoring the sound of the waves crashing below. "Jealousy suits you better than 
+[17] Eric: The Miami Beach EDITION / Lobby | Bonnie: The Miami Beach EDITION / Oceanfront Suite | Maddie: The Miami Beach EDITION / Oceanfront Suite | Malik: not placed
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10o]

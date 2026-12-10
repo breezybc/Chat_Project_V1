@@ -1,0 +1,386 @@
+
+>>> [1] *Saturday night, the Pike house party. Eric, Bonnie, Maddie and Malik have escaped to the kitchen.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - The group has just moved to the kitchen, setting the scene for their interaction.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans against the kitchen island, swiveling her heeled boots to face Malik and letting the noise of the party drown out the quiet tension between them.*
+"Maddie's been eyeing your hydration data like it's a menu item she doesn't get, babe. Maybe you should tell Eric which one of us is actually drinking water."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - The group has just moved to the kitchen, setting the scene for their interaction.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie kicks a red cup with her sneaker, watching the plastic spin before it settles against the island.*
+"I'm checking your data because you're walking around looking like a dehydrated popsicle, Eric. Not because I think Bonnie's a better person to drink water."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked about Maddie obsessing over Eric's hydration]
+[  evidence (Bonnie): "Maddie's been eyeing your hydration data like it's a menu item she doesn't get, babe."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie checking Eric's hydration data"; confidence medium]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie joked about Maddie obsessing over Eric's hydration]
+
+[where: Bonnie: Pike House / Kitchen | Maddie: Pike House / Kitchen | Malik: Pike House / Kitchen | Eric: Pike House / Kitchen]
+
+>>> [2] *Bonnie turns toward the kitchen exit, then stops by the open kitchen door.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie pauses at the door, creating a moment of hesitation before leaving.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie slides her phone off the island, checking the screen time before pocketing it with a sharp snap of her wrist.*
+"Don't start, Eric," she says, turning her heel to block Malik's line of sight to Maddie. "She just wants an excuse to touch your tablet."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [3] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie blocks Malik's view to protect her position and deflect attention.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, island]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe)]
+
+Bonnie:
+*Bonnie shoves her phone deep into her bag and spins on her heels, her platform shoes clicking sharply against the sticky kitchen floor.*
+"Touching the tablet doesn't mean anything. It's just you being jealous because I'm the captain."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Eric (public, matters 1) - Bonnie accused Eric of being jealous]
+[  evidence (Bonnie): "It's just you being jealous because I'm the captain."]
+[  speaker Bonnie -> target Eric (answers Eric), about "Eric's jealousy and Bonnie's status"; confidence medium]
+[  ambiguous, half strength: nothing shows an edge]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [4] *Maddie walks back into her bedroom.* Hey, Malik, who's the defender everyone keeps talking about?
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: babe, island]
+
+Malik:
+*Malik leans his hip against the counter, letting the noise of the party wash over him like static.*
+"She's just trying to get you off your chair so she can tell you how much better her legs look than yours." "Don't worry about it, Eric."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Malik (low, dialogue) - Malik answers the question about the defender while dismissing Eric's concern.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: babe, island]
+
+Malik:
+*Malik spins a plastic red cup on his finger until it wobbles, then catches it with a casual flick of his wrist.*
+"Your hydration data doesn't need my help, Eric. You're overthinking everything in this kitchen."
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] *Friday, the scrimmage. Coach puts Bonnie and Maddie on the same side.*
+
+[memory (fact, importance 2): Bonnie claimed Maddie checks Eric's hydration data because she wants to touch his tablet. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 3): Malik told Eric that Maddie is a defender everyone talks about. - known by Bonnie, Maddie, Malik, Eric]
+
+[time skip: 1 day later]
+[  Malik: Pike House / Malik's Room (stayed)]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Coach's scrimmage pairing forces the rivals to face each other directly.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: island, data]
+
+Bonnie:
+*Bonnie wipes a smudge of turf from her shin guard and steps closer to Eric, invading his personal space with a practiced grace.*
+"Stop looking at that tablet like it's going to save your GPA. You need sleep, not more metrics."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Coach's scrimmage pairing forces the rivals to face each other directly.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, island, data, tablet]
+
+[Maddie described your reaction: "Maddie leans her hip against the edge of the training equipment cart, crossing her ankles and watching Eric frown at the screen."; regenerating]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+[absent: Maddie treated someone not here as present: "Let's get this drill done before Dana catches a glimpse of us arguing in the north stand."" (Dana Kim isn't in this scene); cut from the reply]
+
+Maddie:
+*Maddie plants her sneaker against the training cart and swivels, keeping her eyes on the tablet screen but ignoring the glare from Eric's face.*
+"If you're worried about your GPA, maybe check your sleep schedule instead of guarding your hydration levels like it's a bank account."
+*She taps the glass once with a fingernail, then pulls her hand back as if touching the device burns her.*
+"Coach wants to see who handles pressure, not who protects their own laptop."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Bonnie: Cobb Stadium | Maddie: Cobb Stadium | Malik: Pike House / Malik's Room | Eric: Cobb Stadium]
+
+>>> [7] *I jog over to the defender from earlier.* Good game today.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator as Jess Alvarez (low, dialogue) - Eric approaches a teammate to compliment their performance after the scrimmage.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 4 (Bonnie 3, Maddie 1)]
+
+[overused lately, noted for Jess Alvarez: babe, tablet, kitchen, island]
+
+Narrator (as Jess Alvarez, teammate):
+*The floodlights hum over Cobb Stadium, casting long shadows where the small-sided game continues under Coach Reyes's watchful eye.*
+"You think she's bluffing?" Jess Alvarez asks, leaning against the goalpost with her water bottle and a knowing smirk.
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [8] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie are the defenders Eric approached to compliment.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: tablet, checking]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: "She obviously hasn't seen how many hours I've spent fixing this ankle so Coach won't notice the wobble.""; regenerating]
+
+Bonnie:
+*Bonnie kicks her heeled boot against the grass, sending a tuft of green turf spiraling into the floodlights.*
+"Jess thinks I'm bluffing? She's literally wrong."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie are the defenders Eric approached to compliment.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: literally, tablet, touching]
+
+Maddie:
+*Maddie flicks a stray piece of turf from her cleat onto Bonnie's pristine shin guard, watching it land squarely on the captain's knee.*
+"You're bluffing about Jess? Then prove it before I bet you three bucks that she's already got your number."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie challenged Bonnie to prove she isn't bluffing]
+[  evidence (Maddie): "Then prove it before I bet you three bucks that she's already got your number."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's confidence regarding Jess"; confidence high]
+[  Bonnie -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little amused, because Maddie challenged Bonnie to prove she isn't bluffing]
+
+>>> [9] *The next evening, at Eric's apartment. Bonnie walks to the balcony overlooking Biscayne Bay; Maddie takes the empty chair Malik left by the window.*
+
+[memory (fact, importance 2): Coach Reyes put Bonnie and Maddie on the same side. - known by Bonnie, Maddie, Eric]
+
+[memory (conversation, importance 1): Bonnie told Eric he needs sleep, not more metrics. - known by Bonnie, Maddie, Eric]
+
+[time skip: 1 day later, evening]
+[perception, Eric: normal | Bonnie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie moves to the balcony while Maddie sits in Malik's empty chair.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: literally, tablet, turf, guard]
+
+Bonnie:
+*Bonnie steps onto the balcony, the warm August air cooling the sheen of sweat on her brow while she adjusts the strap of her bag.*
+"You know why I'm here? Because your apartment has better Wi-Fi than the team hotel."
+[perception, Bonnie: normal | Bonnie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Bonnie: Eric's Apartment / Balcony | Maddie: Eric's Apartment | Malik: Pike House / Malik's Room | Eric: Eric's Apartment / Balcony]
+
+>>> [10] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's comment about the Wi-Fi connection.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: literally, turf, guard, bluffing]
+
+Bonnie:
+*Bonnie leans back against the balcony railing, checking her reflection in a dark window before turning her head to look over the parking lot.*
+"Better Wi-Fi is a lie; I'm here because your view of the skyline matches my sketchbook better than yours." "Besides, if you think being alone makes me comfortable, you're wrong, Eric."
+[perception, Bonnie: normal | Bonnie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie opened_up Eric (public, matters 2) - Bonnie admitted she came for his view and art]
+[  evidence (Bonnie): "Better Wi-Fi is a lie; I'm here because your view of the skyline matches my sketchbook better than yours."]
+[  speaker Bonnie -> target Eric (answers Eric), about "her true reason for visiting"; confidence high]
+[  Bonnie -> Eric: familiarity +2]
+
+>>> [11] *Tuesday, the trivia night. Bonnie, Maddie and Malik are at the big table.*
+
+[memory (fact, importance 2): Bonnie said she is at Eric's apartment because his view matches her sketchbook better. - known by Bonnie, Eric]
+
+[time skip: 1 day later, night]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - The user sets the scene for a new location and time, but no specific action or question is directed at anyone yet.]
+
+[Turn 7 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "checking" 4 (Maddie 2, Bonnie 2); "tablet" 4 (Bonnie 3, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: turf, guard, bluffing]
+
+Bonnie:
+*Bonnie slides into the booth across from Malik, letting the noise of the trivia game fade into a low hum as she smooths her skirt over her knees.*
+"You're staring at your phone again. Is it addiction, or just that you've forgotten how to look at a woman who actually knows what night is?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - The user sets the scene for a new location and time, but no specific action or question is directed at anyone yet.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: literally, turf, guard, bluffing]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+[echo: Maddie repeated ""You're staring at your phone again?" (Bonnie); regenerating]
+
+Maddie:
+*Maddie slides her phone face-down onto the mahogany table and taps her knuckles against the rim of her water glass.*
+"Don't be stupid, Eric. My eyes are on you because you're about to ruin this night before it even starts."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Malik (public, matters 1) - Bonnie mocked Malik for staring at his phone instead of her]
+[  evidence (Bonnie): "You're staring at your phone again. Is it addiction, or just that you've forgotten how to look at a woman who actually knows what night is?"]
+[  speaker Bonnie -> target Malik (answers Eric), about "Malik ignoring the group for his phone"; confidence high]
+
+[relationship event: Maddie mocked Eric (public, matters 1) - Maddie mocked Eric for being about to ruin the night]
+[  evidence (Maddie): "Don't be stupid, Eric. My eyes are on you because you're about to ruin this night before it even starts."]
+[  speaker Maddie -> target Eric (answers Eric), about "Eric's potential failure at the trivia night"; confidence medium]
+[  ambiguous, half strength: nothing shows an edge]
+[  Malik -> Bonnie: warmth -5, tension +8, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+[mood: Malik is a little stung, because Bonnie mocked Malik for staring at his phone instead of her]
+
+[where: Bonnie: The Rat | Maddie: The Rat | Malik: The Rat | Eric: The Rat]
+
+>>> [12] *Bonnie walks toward the door, then toward the bartender.*
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Narrator as Bartender (low, mixed) - Bonnie leaves the group to speak with a bartender, requiring narration for her destination.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 5 (Bonnie 3, Maddie 2); "checking" 4 (Maddie 2, Bonnie 2); "phone" 4 (Bonnie 3, Maddie 1); "water" 4 (Maddie 2, Bonnie 1, Narrator 1); "letting the noise" 3 (Bonnie 2, Malik 1)]
+
+[overused lately, noted for Bartender: literally, bluffing, onto]
+
+Narrator (as Bartender, bartender):
+*The trivia host taps the microphone, signaling the end of rounds as laughter spills from the dining area into the pub's main floor.*
+"Final answer locked," the bartender calls out, wiping a spot on the mahogany table near the booth where Eric sits. "Scout is here for the Duke game, rumor has it."
+[perception, Narrator: call to Eric | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [13] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie moves to the bartender, likely to engage with the news about the scout.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "tablet" 6 (Bonnie 3, Maddie 2, Narrator 1); "checking" 4 (Maddie 2, Bonnie 2); "phone" 4 (Bonnie 3, Maddie 1); "water" 4 (Maddie 2, Bonnie 1, Narrator 1); "letting the noise" 3 (Bonnie 2, Malik 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: game, bluffing, onto]
+
+Bonnie:
+*Bonnie taps her manicured nail against the mahogany table, watching the dust motes dance in the dim light.*
+"Finally, some real stakes. Maybe if I win this round, you'll stop checking your phone like it's about to explode."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+======== places
+    Pike House / Kitchen (first at turn 1)
+    Cobb Stadium (first at turn 6)
+    Pike House / Malik's Room (first at turn 6)
+    Eric's Apartment / Balcony (first at turn 9)
+    Eric's Apartment (first at turn 9)
+    The Rat (first at turn 11)
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10v]

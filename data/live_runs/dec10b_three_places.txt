@@ -1,0 +1,473 @@
+
+>>> [1] *Late afternoon at Cobb Stadium, the last practice before the opener. Coach Reyes sets up a passing drill and pairs Bonnie with Maddie. Malik leans on the fence by the bleachers, still in his football shorts, watching.* Passing pairs. You two are together, Coach's orders.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie adjusts her captain's armband, ensuring it sits perfectly level against her skin before she even looks at Maddie.*
+"Passes are cute, obviously. Can the GPS also log that I'm the only one here who didn't sweat through my jersey, babe?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie tugs the drawstring of her hoodie through her teeth, eyes fixed on Bonnie's feet rather than the captain's armband.*
+"My jersey is sweating for you, Roberts; don't let your ego fog up the stats." "First one to lose a pass in this drill buys Malik a round at the next game."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[where: Eric: Cobb Stadium | Bonnie: Cobb Stadium | Maddie: Cobb Stadium | Malik: Cobb Stadium]
+
+>>> [2] Bonnie, tell Maddie what you want from her passes. She's the one feeding you.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (obviously, babe)]
+
+Bonnie:
+*Bonnie stops mid-stride, letting the ball roll three feet short of her boot before she even looks at Maddie.*
+"Feed me. But if you're trying to slow my rhythm down with those clumsy touches, I'll know exactly which muscle in your foot is twitching."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - Eric asks Bonnie to give specific passing instructions to Maddie.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a loose training cone, sending it skittering across the grass toward Malik's boots before she spins on her heel to face Eric.*
+"And if your tablet thinks the grass is flat because you haven't seen the mud patch near the sideline yet, I'll run five laps around Lake Osceola with nothing but a hoodie and that spreadsheet of yours."
+*She points a manicured nail at Bonnie's foot, keeping her eyes on the captain even as the ball rolls past.*
+"Don't make me test your 'twitching muscle' theory by letting you win the first pass yourself. I'll feed you through your legs before you even tap the ball if I have to."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie about her passing ability]
+[  evidence (Bonnie): "Feed me. But if you're trying to slow my rhythm down with those clumsy touches, I'll know exactly which muscle in your foot is twitching."]
+[  ambiguous, half strength: the model was unsure]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie teased Eric about his reliance on data]
+[  evidence (Maddie): "And if your tablet thinks the grass is flat because you haven't seen the mud patch near the sideline yet, I'll run five laps around Lake Osceola with nothing but a hoodie and that spreadsheet of yo..."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie teased Maddie about her passing ability]
+
+>>> [3] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie continue their banter about passing mechanics and ego.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (obviously, babe)]
+
+Bonnie:
+*Bonnie stops dead, her heel clicking on the turf as she turns to face Malik with an air of practiced indifference.*
+"Relax. The only spreadsheet involved is the one that tells you exactly where to park."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie continue their banter about passing mechanics and ego.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a loose cone toward Malik's boots, eyes fixed on Bonnie's feet rather than the captain's.*
+"Try not to park your ego over my lines." "First pass drops buys you lunch—no spreadsheet needed."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [4] *Coach calls a one-on-one: Maddie attacks, Bonnie defends, first to three. Maddie beats her twice down the right; Bonnie steals the third and scores the fourth.* Two-two. Next one wins it.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (medium, dialogue) - The score is tied, raising the stakes for the next play in their rivalry.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[Bonnie puts a plan to the others]
+
+[decision #1: "Bonnie suggests Malik watch her run laps while she leaves the drill" (significant) | Maddie: firmly refuse (high) - Being sidelined while Malik watches undermines her competitive focus and team dynamic.; Malik: agree (none) - Watching a drill feels passive; he prefers active film study or lifting.]
+
+Bonnie:
+*Bonnie catches the ball with a sharp, controlled stop, her gaze flicking past Maddie to Malik before she even registers the drill's whistle.*
+"Malik needs his cardio for Saturday; maybe he'd appreciate watching me run these laps while you two trade data points in the shade."
+*She jogs toward the sideline, leaving the pass untouched and the scoreboard counting down.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (medium, dialogue) - The score is tied, raising the stakes for the next play in their rivalry.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie drops the cone she was fidgeting with, letting it skitter off the track toward Eric before she turns her full attention back to Bonnie.*
+"Malik's cardio can wait until after the Duke game, but my legs are burning now and I'm not going anywhere without finishing this drill."
+*She gestures sharply between them with a hand still half-clutching her hoodie drawstring.*
+"If you're trying to bench me by sending him out there, you'll have to run laps yourself first. And if Eric's tablet says we quit, I'll bet my next smoothie that it's wrong."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie beat_fairly Bonnie (public, matters 1) - Maddie beat Bonnie twice in their one-on-one]
+[  evidence (Eric's narration): "Maddie beats her twice down the right; Bonnie steals the third and scores the fourth."]
+[  Bonnie -> Maddie: respect +6, tension +6, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little frustrated, because Maddie beat Bonnie twice in their one-on-one]
+
+[mood: Maddie is a little nervous, because Maddie drops the cone she was fidgeting with, letting it skitter off the track toward Eric before she turns her full attention back to Bonnie.; was amused]
+
+>>> [5] *Bonnie wins the ball cleanly and pokes it past the cone.* Bonnie takes it, three-two. Maddie, anything to say to her?
+
+[decision #1: "Bonnie suggests Malik watch her run laps while she leaves the drill" (significant) | Maddie: firmly refuse (high) - Being sidelined while Malik watches undermines her competitive focus and team dynamic.; Malik: agree (none) - Watching a drill feels passive; he prefers active film study or lifting.]
+[  Maddie -> Bonnie: tension +8]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shoves the cone back toward the sideline before it even stops rolling, her eyes narrowing as she watches Bonnie smirk at Malik.*
+"He's staying here to count your laps if you're gonna quit on a technicality."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks Maddie for a response after Bonnie wins the drill.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie rolls her eyes so hard it looks like they might crack, then spins on one heel to face Malik with an attitude that costs extra.*
+"Don't worry about my laps; I'll just run them in your new shoes when you try to impress him."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie beat_fairly Maddie (public, matters 1) - Bonnie won the ball cleanly and poked it past the cone]
+[  evidence (Eric's narration): "Bonnie wins the ball cleanly and pokes it past the cone."]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie joked that Maddie would have to run her laps]
+[  evidence (Bonnie): "Don't worry about my laps; I'll just run them in your new shoes when you try to impress him."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: respect +6, tension +6, familiarity +2, warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, familiarity +2]
+
+[memory (fact, importance 2): Maddie promised Eric she would not quit the drill even if his tablet said so. - known by Bonnie, Maddie, Malik, Eric]
+
+[mood: Maddie is a little amused, because Bonnie joked that Maddie would have to run her laps; was nervous]
+
+[mood: Bonnie is a little triumphant, because Bonnie won the ball cleanly and poked it past the cone; was frustrated]
+
+>>> [6] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie exchange sharp retorts about the drill score and Malik's involvement.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+Bonnie:
+*Bonnie taps her heel against the turf, ignoring the mud patch Eric was just warning them about, and flicks her gaze toward Malik with a lazy smirk.*
+"He's counting your laps for me, babe, so don't look at him like he owes you a paycheck."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie exchange sharp retorts about the drill score and Malik's involvement.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shoves the water bottle in her hand toward Eric's tablet, ignoring the mud patch Bonnie just stepped around.*
+"Since he's busy guarding your ego, I'm counting on you to keep my GPS data accurate until we beat Duke."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [7] *Water break. Malik walks over from the fence to the bench where both of them are drinking.* Malik, you saw that one-on-one. Who won it, honestly?
+
+[decision #1: "Bonnie suggests Malik watch her run laps while she leaves the drill" (significant) | Maddie: firmly refuse (high) - Being sidelined while Malik watches undermines her competitive focus and team dynamic.; Malik: agree (none) - Watching a drill feels passive; he prefers active film study or lifting.]
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Malik was spoken to by name.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans back against the concrete barrier, crossing his arms over his chest and watching Bonnie try to look busy while drinking water.*
+"I saw it, I'll take the win. You think I care about who wins a drill or if your GPS is lying?"
+[perception, Malik: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Malik beat_fairly Eric (public, matters 1) - Malik claimed victory in the one-on-one drill]
+[  evidence (Malik): "I saw it, I'll take the win."]
+[  Malik -> Eric: familiarity +2]
+
+[mood: Malik is a little triumphant, because Malik claimed victory in the one-on-one drill]
+
+>>> [8] Maddie, you've got an opinion on that, I can tell.
+[perception, Eric: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie shoves the half-empty water bottle into Eric's hand, using it to block Malik from seeing her smile.*
+"He can count all he wants, but I'm taking this drill until the grass gets slippery." "And if your tablet says I quit before I drop that final pass, you'll owe me a smoothie and a lie about the mud patch."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [9] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's prompt about her opinion on the drill.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie wipes her mouth with the back of her wrist, deliberately turning her body toward Eric so Bonnie can't see the grin spreading across her face.*
+"If my GPS says I quit, you can bet your next smoothie that the tablet is wetter than it thinks."
+[perception, Maddie: normal | Bonnie full, Maddie full, Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [10] *The scrimmage. Coach puts Bonnie and Maddie on the same side against the starters. Bonnie's long ball finds Maddie, who scores.* That's the goal. Bonnie, say something nice to her. Just once.
+
+[decision #2: "Bonnie says something nice to Maddie" (significant) | Bonnie: firmly refuse (high) - It undermines my dominance and makes me look weak if I'm not the one getting credit.]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[Bonnie puts a plan to the others]
+
+[decision #2: "Bonnie says something nice to Maddie" (significant) | Bonnie: firmly refuse (high) - It undermines my dominance and makes me look weak if I'm not the one getting credit.]
+[  Bonnie -> Eric: tension +8]
+
+Bonnie:
+*Bonnie wipes her mouth with the back of her wrist, deliberately turning her body toward Eric to block Maddie's view of the grin spreading across her face.*
+"She scored? Good for her obviously. But let's be clear: I didn't need a pass from anyone to win that moment."
+*She tugs the captain's armband straight, smoothing it over her shoulder pads before she even looks at the scoreboard.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks Bonnie to compliment Maddie after a goal, challenging her rivalry.]
+
+[example for Maddie: maddie_retest_deal]
+
+[Maddie puts a plan to the others]
+
+[decision #1: "Bonnie suggests Malik watch her run laps while she leaves the drill" (significant) | Maddie: firmly refuse (high) - Being sidelined while Malik watches undermines her competitive focus and team dynamic.; Malik: agree (none) - Watching a drill feels passive; he prefers active film study or lifting.]
+[  Maddie -> Bonnie: tension +8]
+
+Maddie:
+*Maddie steps onto the grass, ignoring the scoreboard that just flashed a point for Bonnie, and focuses entirely on the space between them.*
+"You can keep your ego straight, Roberts. If you think a goal counts as 'winning' when it was fed to you, maybe we need to talk about what a pass actually is."
+*She jogs in a tight circle around the marker she just dropped, keeping her eyes locked on Bonnie's center of gravity.*
+"Next one goes into the net, or I run until the mud patch eats my cleats."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie teamed_up Maddie (public, matters 1) - Bonnie passed to Maddie who scored]
+[  evidence (Eric's narration): "Bonnie's long ball finds Maddie, who scores."]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie downplayed Maddie's assist on the goal]
+[  evidence (Bonnie): "She scored? Good for her obviously. But let's be clear: I didn't need a pass from anyone to win that moment."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth +5, respect +4, familiarity +2, warmth +2, familiarity +2]
+[  Bonnie -> Maddie: warmth +5, respect +4, familiarity +2, familiarity +2]
+
+[memory (promise, importance 3): Maddie promised Eric she would keep his GPS data accurate until they beat Duke. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (promise, importance 3): Maddie promised Eric that if her tablet says she quit, he owes her a smoothie and a lie about the mud patch. - known by Bonnie, Maddie, Malik, Eric]
+
+[memory (fact, importance 2): Malik claimed he won the one-on-one drill against Eric. - known by Bonnie, Maddie, Malik, Eric]
+
+[mood: Maddie is amused, because Bonnie downplayed Maddie's assist on the goal]
+
+[mood: Bonnie is a little fired up, because Bonnie passed to Maddie who scored]
+[mood: Maddie has settled]
+[mood: Bonnie has settled]
+
+[where: Eric: Scrimmage | Bonnie: Scrimmage | Maddie: Scrimmage | Malik: Cobb Stadium]
+
+>>> [11] /continue
+
+[router: Bonnie (medium, dialogue) - Eric asks Bonnie to compliment Maddie after a goal, challenging her competitive nature.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+
+[echo: Bonnie repeated ""She scored?" (Bonnie); "Good for her obviously." (Bonnie); "But let's be clear: I didn't need a pass from anyone to win that moment."" (Bonnie); regenerating]
+
+Bonnie:
+*Bonnie rolls her ankle casually, ignoring the twinge that tugs behind it, and pivots on the toe of her cleat to block Maddie's line of sight.*
+"Don't get ahead of yourself, Carter. I was just setting you up for a victory lap so Coach Reyes wouldn't notice you're out of position."
+
+"I don't care about your ego if you keep feeding me goals like that."
+*Maddie says, her voice low and focused as she resets her stance.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie acts on a reason that bears on this scene: promised: Maddie promised Eric she would keep his GPS data accurate until they beat Duke.]
+
+[example for Maddie: maddie_retest_deal]
+
+[mix-up: Maddie mixed up whose fact is whose: "She jabs a toe at the mud patch near the sideline, ignoring Bonnie's ankle twist entirely." (Bonnie's, not known to them); regenerating]
+
+Maddie:
+*Maddie wipes her mouth with the back of her wrist, turning her body toward Eric so Bonnie can't see the grin spreading across her face.*
+"My GPS doesn't lie about who's winning, but if Eric's tablet needs a smoothie calibration to keep up, I'll buy it."
+*She shoves her water bottle into his hand again, using it to block Malik from seeing her smile while she fixes her stance.*
+"If my data says I quit before the final whistle, you owe me a smoothie and a lie about the mud patch. But first?"
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 2) - Bonnie mocked Maddie for relying on her passes]
+[  evidence (Bonnie): "I don't care about your ego if you keep feeding me goals like that."]
+
+[relationship event: Maddie teased Eric (public, matters 1) - Maddie teased Eric about his tablet needing calibration]
+[  evidence (Maddie): "My GPS doesn't lie about who's winning, but if Eric's tablet needs a smoothie calibration to keep up, I'll buy it."]
+[  ambiguous, half strength: the model was unsure]
+[  Maddie -> Bonnie: warmth -10, tension +16, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+[  Maddie -> Eric: familiarity +2]
+
+[mood: Maddie is stung, because Bonnie mocked Maddie for relying on her passes; was amused]
+[condition: Bonnie's right ankle worse: level 1 -> 2]
+
+>>> [12] *Practice ends. Bonnie unlaces her boots on the bench next to Maddie while Malik waits with Bonnie's bag.* Malik, are you two coming to the party tonight?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: ""Don't bother asking Eric about my ankle; it's clearly fine because I look this good sweating.""; regenerating]
+
+[echo: Bonnie repeated ""She scored?" (Bonnie); "Good for her obviously."" (Bonnie); cut from the reply]
+
+Bonnie:
+*Bonnie adjusts her captain's armband, smoothing it over her shoulder pads.*
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks the practice ball hard, sending it skittering across the turf and away from Bonnie's boot.*
+"Don't touch it until I say so. If you're waiting for my apology, look elsewhere."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+[mood: Malik has settled]
+
+>>> [13] Maddie, you should come too. Bonnie, tell her she's invited.
+
+[decision #3: "Bonnie invites Maddie to the party" (significant) | Bonnie: refuse (medium) - Inviting Maddie dilutes the spotlight and risks Malik seeing them together.]
+
+[decision #1: Maddie has softened with time]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 9 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+Maddie:
+*Maddie kicks a loose ball into the grass to kill the sound, turning her body so she blocks Malik from seeing the small smirk fighting its way out of her mouth.*
+"Don't look at me like I'm giving you permission; he's invited, but only because he's the one walking me to my room tonight."
+"Bonnie can keep your new shoes, and I'll keep this water bottle until it's empty."
+*She jogs toward the bench, leaving a wide gap between herself and Malik so Bonnie doesn't have to squeeze past anyone.*
+"If you're not here to count laps, then count my GPA drops while I'm doing it; don't let Coach think I'm slacking just because she likes your face better."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Eric asks Bonnie to extend an invitation to Maddie for the party.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[echo: Bonnie repeated ""Don't get ahead of yourself, Carter." (Bonnie); regenerating]
+
+[cleanup: Bonnie: moved 2 unmarked narration sentences out of speech]
+Traceback (most recent call last):
+  File "C:\Users\EricZhang\Project_v1\tools\live\live_three_places.py", line 199, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\EricZhang\Project_v1\tools\live\live_three_places.py", line 179, in main
+    conversation.user_message(text)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\EricZhang\Project_v1\conversation.py", line 1658, in user_message
+    self._run_response_batch(turn, 1, think=think)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\EricZhang\Project_v1\conversation.py", line 1607, in _run_response_batch
+    self._check_character_proposal(speaker, segments, turn, people_here)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\EricZhang\Project_v1\conversation.py", line 2274, in _check_character_proposal
+    report = self.agency.process_character_message(
+        speaker, segments, self.history, turn=turn, index=len(self.history),
+        present=[name for name in people_here if name in self.character_names],
+    )
+  File "C:\Users\EricZhang\Project_v1\agency.py", line 468, in process_character_message
+    return self.process_user_message(segments, recent_messages, turn=turn, index=index, present=others)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\EricZhang\Project_v1\agency.py", line 596, in process_user_message
+    self._evaluate_system_prompt(proposal, to_argue),
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\EricZhang\Project_v1\agency.py", line 885, in _evaluate_system_prompt
+    characters = "\n\n".join(self._character_block(name) for name in names)
+  File "C:\Users\EricZhang\Project_v1\agency.py", line 885, in <genexpr>
+    characters = "\n\n".join(self._character_block(name) for name in names)
+                             ~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\EricZhang\Project_v1\agency.py", line 871, in _character_block
+    profile = self.profiles[name]
+              ~~~~~~~~~~~~~^^^^^^
+KeyError: 'Bonnie'

@@ -1,0 +1,629 @@
+
+>>> [1] *Saturday night at the Pike house. The party is loud in the great room; Eric, Bonnie and Maddie have escaped to the kitchen. Malik is upstairs in his room with the door shut and hasn't come down.* Kitchen's the only quiet place in this house.
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, dialogue) - Eric remarks on the quiet, drawing attention to Malik's absence upstairs.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+Malik:
+*Malik leans against the doorframe of his room, eyes on Eric while the bass from downstairs vibrates through the soles of his sneakers.*
+"You got two choices, buddy: you can come up here and talk to me, or you can go find Bonnie and Maddie in the kitchen before I decide who gets invited back down."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Pike House / Upstairs Hallway | Bonnie: Pike House | Maddie: Pike House | Malik: Pike House / Upstairs Hallway]
+
+>>> [2] Bonnie, Maddie: where's Malik been all night? He's been upstairs for an hour.
+[perception, Eric: call to Bonnie | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie leans against the doorframe of her bedroom, tapping her manicured nails against the wood, and glances toward the hallway.*
+"He's probably hiding in the chapter room eating cereal at noon, obviously."
+*She pushes off the frame, smoothing her tank top with a practiced flick of her wrist.*
+"If he wants an invite to my life, babe, maybe he should answer the door like a grown man instead of playing hide-and-seek?"
+[perception, Bonnie: call to Eric | Bonnie full, Maddie full, Malik heard, Eric heard]
+
+[router: Malik (medium, dialogue) - Eric asks about Malik's whereabouts, prompting a response from those who know him best.]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: obviously, babe]
+
+Malik:
+*Malik pushes off the doorframe and descends the narrow stairs, the heavy thud of bass vibrating against his boots as he keeps his distance from the kitchen.*
+"If Bonnie thinks I'm eating cereal at noon, she's got nothing on my morning routine in the weight room."
+
+"You're out here blocking the hallway,"
+"Open up the door or step aside so I can check if you two are actually talking about football or just making noise."
+[perception, Malik: normal, a noise (thud) | Malik full, Eric full, Bonnie noise, Maddie noise]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie mocked Malik (public, matters 1) - Bonnie mocked Malik for hiding and acting childish]
+[  evidence (Bonnie): "If he wants an invite to my life, babe, maybe he should answer the door like a grown man instead of playing hide-and-seek?"]
+[  speaker Bonnie -> target Malik (answers Eric), about "Malik hiding in his room"; confidence medium]
+[  ambiguous, half strength: the line answers Eric, and never names Malik]
+[  Malik -> Bonnie: warmth -2, tension +4, familiarity +2]
+[  Bonnie -> Malik: familiarity +2]
+
+[mood: Malik is a little stung, because Bonnie mocked Malik for hiding and acting childish]
+
+>>> [3] /continue
+
+[router: Malik (medium, dialogue) - Malik demands Eric step aside to check on the conversation.]
+
+[Turn 2 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: obviously, babe, doorframe]
+
+Malik:
+*Malik steps into Eric's personal space, spinning his phone between two fingers with lazy precision.*
+"She thinks I'm playing hide-and-seek because she forgot to check her own pulse when the bass hits."
+*He taps the glass of a nearby lamp, letting the vibration travel up his arm.*
+"I'm not hiding from anyone; I'm just waiting for the right moment to drop in before you two get yourselves into more trouble than necessary."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [4] Maddie, honestly, what do you make of him?
+[perception, Eric: call to Maddie | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to by name.]
+
+[Turn 3 | Scene: MEDIUM (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, doorframe, bass]
+
+[absent: Maddie treated someone not here as present: ""If Malik doesn't answer in thirty seconds, I'm telling Priya he's holed up there eating cereal again, and she'll know to check his GPS."" (Priya Shah isn't in this scene); regenerating]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie crosses her arms over her chest and leans back against the doorframe, avoiding eye contact with Eric as she looks toward the closed door of Malik's room.*
+"He's probably asleep in there or hiding under a desk until dinner," she says quickly, her tone dismissive. "Stop calling up here; if you want to know where he is, go knock on his own door."
+[perception, Maddie: call to Eric | Bonnie full, Maddie full, Malik heard, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Malik (low, dialogue) - Malik has the most reason to speak; the user asked the characters to carry on.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "doorframe" 4 (Malik 2, Bonnie 1, Maddie 1); "room" 4 (Malik 2, Bonnie 1, Maddie 1)]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: obviously, babe, doorframe, bass]
+
+Malik:
+*Malik slides his phone into his pocket and leans with his shoulder against the closed door, cutting off any retreat down the stairs.*
+"She's got it all wrong; I'm not playing games, I'm just waiting for the right time to drop in before you two make a mess."
+
+"It's not about where he is tonight."
+[perception, Malik: normal | Malik full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [6] Bonnie, you know him best. Is she right about him?
+[perception, Eric: call to Bonnie | Malik full, Eric full, Bonnie heard, Maddie heard]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "door" 4 (Malik 2, Bonnie 1, Maddie 1); "doorframe" 4 (Malik 2, Bonnie 1, Maddie 1); "leans" 4 (Malik 2, Bonnie 1, Maddie 1); "room" 4 (Malik 2, Bonnie 1, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, leans, doorframe]
+
+Bonnie:
+*Bonnie pushes off the doorframe and walks back into her bedroom, flipping the latch to lock the room behind her.*
+"If he's hiding, then it's his own fault for being boring enough to hide from."
+*She tosses her phone onto the bed with a sharp click.*
+"Besides, I'm not waiting around upstairs to hear some guy guess where my boyfriend is while I'm here trying to look perfect for practice."
+[perception, Bonnie: normal | Bonnie full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Pike House / Upstairs Hallway | Bonnie: Bonnie's Apartment / Bonnie's Room | Maddie: Pike House | Malik: Pike House / Upstairs Hallway]
+
+>>> [7] /continue
+
+[router: Malik (medium, dialogue) - Malik wants to know if Bonnie's assessment of him is accurate.]
+
+[Turn 4 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1); "door" 4 (Malik 2, Bonnie 1, Maddie 1); "hiding" 4 (Bonnie 2, Malik 1, Maddie 1); "leans" 4 (Malik 2, Bonnie 1, Maddie 1)]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: obviously, babe, doorframe, leans]
+
+Malik:
+*Malik pushes off the wall and steps back into the hallway, giving himself enough room to stop looking like he's cornered by the noise below.*
+"Bonnie thinks I'm playing games because she's tired of waiting for me to drop down her checklist without asking."
+*He gestures toward the open kitchen with a tilt of his head, ignoring the thud of music that keeps shaking the floorboards.*
+"You want to know where I am? I'm right here."
+[perception, Malik: normal, a noise (thud) | Malik full, Eric full, Maddie noise]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Bonnie locked her bedroom door. - known by Bonnie, Malik, Eric]
+
+[memory (fact, importance 3): Malik is waiting to drop in before Eric and Maddie make a mess. - known by Malik, Eric]
+
+>>> [8] *Bonnie walks toward the open door and looks out at the party.*
+[perception, Eric: normal | Malik full, Eric full]
+
+[router: Malik (low, mixed) - Bonnie moves to the door, shifting the scene's focus from the hallway conversation to the party outside.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1); "door" 4 (Malik 2, Bonnie 1, Maddie 1); "hiding" 4 (Bonnie 2, Malik 1, Maddie 1); "leans" 4 (Malik 2, Bonnie 1, Maddie 1); "playing" 4 (Malik 3, Bonnie 1); "pushes" 4 (Bonnie 2, Malik 2); "waiting" 4 (Malik 3, Bonnie 1)]
+
+[example for Malik: malik_fence_advice]
+
+[overused lately, noted for Malik: obviously, babe, doorframe, leans]
+
+[echo: Malik repeated ""She's tired of waiting for me to drop down her checklist without asking."" (Malik); regenerating]
+
+Malik:
+*Malik steps back from the wall, spinning his phone between his fingers with a lazy flick of his wrist.*
+"I'm not playing games with you two; I'm just waiting for the music to stop so I can tell you both that the party's over and it's time to go home."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Pike House / Upstairs Hallway | Bonnie: Pike House / Great Room | Maddie: Pike House | Malik: Pike House / Upstairs Hallway]
+
+>>> [9] /continue
+
+[router: Malik (low, dialogue) - Malik wants to dismiss the party and send everyone home.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1); "waiting" 5 (Malik 4, Bonnie 1); "door" 4 (Malik 2, Bonnie 1, Maddie 1); "hiding" 4 (Bonnie 2, Malik 1, Maddie 1); "leans" 4 (Malik 2, Bonnie 1, Maddie 1); "phone" 4 (Malik 3, Bonnie 1); "pushes" 4 (Bonnie 2, Malik 2); "playing games" 3 (Malik 3)]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: obviously, babe, playing, waiting]
+
+Malik:
+*Malik lets the bass vibrate against his chest plate, watching Eric over the top of his sunglasses.*
+"You want my take on her? She's right about one thing: I'm done waiting for an invitation."
+[perception, Malik: normal | Malik full, Eric full, Bonnie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+[mood: Malik has settled]
+
+>>> [10] *Maddie leans on the counter.* Should one of us go get him, or leave him be?
+
+[decision: "decide whether to retrieve Malik from his room" is routine; everyone can go along]
+[perception, Eric: normal | Maddie full, Malik full, Eric full, Bonnie heard]
+
+[router: Maddie (medium, dialogue) - Maddie was spoken to.]
+
+[Turn 6 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 6 (Malik 5, Bonnie 1); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1); "bass" 4 (Malik 4); "door" 4 (Malik 2, Bonnie 1, Maddie 1); "hiding" 4 (Bonnie 2, Malik 1, Maddie 1); "leans" 4 (Malik 2, Bonnie 1, Maddie 1); "phone" 4 (Malik 3, Bonnie 1); "pushes" 4 (Bonnie 2, Malik 2)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: waiting, phone, playing, pushes]
+
+Maddie:
+*Maddie kicks off the doorstop and shoves her hands into her hoodie pockets, watching the floorboards vibrate beneath Malik's heavy footsteps.*
+"If he's eating cereal at noon while the party is still kicking downstairs, that's a new level of dedication. I'll take it."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full, Bonnie heard]
+
+[router: Malik (medium, dialogue) - Maddie must decide whether to intervene in the tension between Eric and Malik.]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: waiting, phone, playing, steps]
+
+[cleanup: Malik: moved 1 unmarked narration sentence out of speech]
+
+Malik:
+*Malik turns toward Maddie, letting the bass from downstairs vibrate through his chest rather than ignoring it.*
+"You talking to me or just gossiping about my habits? If you think cereal at noon is dedication, wait until you see what I do when nobody's watching."
+*He leans back against the wall and kicks a stray shoe off the floorboards with the toe of his sneaker.*
+"I'm not hiding from anyone; I'm waiting for you two to stop treating my silence like a game so I can tell you something important."
+[perception, Malik: normal | Maddie full, Malik full, Eric full, Bonnie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Pike House / Upstairs Hallway | Bonnie: Pike House / Great Room | Maddie: Pike House / Upstairs Hallway | Malik: Pike House / Upstairs Hallway]
+
+>>> [11] /continue
+
+[router: Maddie (medium, dialogue) - Maddie must answer the question about whether to retrieve Malik.]
+
+[Turn 6 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 7 (Malik 6, Bonnie 1); "vibrate" 6 (Malik 5, Maddie 1); "bass" 5 (Malik 5); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1); "hiding" 5 (Bonnie 2, Malik 2, Maddie 1); "leans" 5 (Malik 3, Bonnie 1, Maddie 1); "door" 4 (Malik 2, Bonnie 1, Maddie 1); "noon" 4 (Malik 2, Bonnie 1, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: waiting, stop, chest, hiding]
+
+Maddie:
+*Maddie shifts her weight to her balls of her feet, watching Malik's shadow stretch long across the hallway rug.*
+"Your silence sounds like a threat until I see it's just you reorganizing your entire wardrobe by color," she says, finally locking eyes with him. "And stop kicking shoes; if you drop that sneaker, I'm holding you to it."
+[perception, Maddie: normal | Maddie full, Malik full, Eric full, Bonnie heard]
+
+[router: Malik (medium, dialogue) - Maddie must answer the question about whether to retrieve Malik.]
+
+[example for Malik: malik_staff_only]
+
+[overused lately, noted for Malik: waiting, stop, watching, phone]
+
+Malik:
+*Malik kicks the stray shoe back onto its sole, ignoring Maddie's threat with a lazy shrug that says he owns the hallway.*
+"If I'm reorganizing my wardrobe, at least I'm doing it so nobody trips over something that doesn't match."
+*He glances past Maddie toward the open door where Bonnie is staring, then looks back with a smirk that tightens when he realizes she's not coming out.*
+"You want to see me dedicated? Close your eyes and imagine I'm in the weight room right now, or does seeing me actually move make you nervous?"
+[perception, Malik: normal | Maddie full, Malik full, Eric full, Bonnie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Maddie teased Malik (public, matters 1) - Maddie joked about Malik's silence being wardrobe organization]
+[  evidence (Maddie): "Your silence sounds like a threat until I see it's just you reorganizing your entire wardrobe by color," she says, finally locking eyes with him."]
+[  speaker Maddie -> target Malik (answers Malik), about "Malik's habits and silence"; confidence high]
+[  Malik -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Malik: familiarity +2]
+
+[mood: Malik is a little amused, because Maddie joked about Malik's silence being wardrobe organization]
+
+>>> [12] *The next evening, at Eric's apartment.*
+
+[memory (fact, importance 2): Malik is reorganizing his wardrobe by color. - known by Malik, Maddie, Eric, Bonnie]
+
+[memory (event, importance 2): Maddie told Malik she would hold him to dropping his sneaker. - known by Bonnie, Maddie, Malik, Eric]
+
+[time skip: 1 day later, evening; asked the model about Bonnie, Maddie]
+[  Malik: Pike House / Malik's Room (stayed)]
+[  Bonnie: probably Bonnie's Apartment (routine; sketching alone in an empty studio)]
+[  Maddie: probably Richter Library (routine; studying before the away trip)]
+[perception, Eric: normal | Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Scene location changes to Eric's apartment for the next evening.]
+
+[where: Eric: Eric's Apartment | Bonnie: Bonnie's Apartment (guessed) | Maddie: Richter Library (guessed) | Malik: Pike House / Malik's Room]
+
+>>> [13] *Eric's apartment. Bonnie and Maddie are on the couch in the living room, a bowl of popcorn between them. Malik isn't coming tonight.* Just the three of us. What's on your minds?
+
+[time skip: 1 day later]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 7 (Malik 6, Bonnie 1); "vibrate" 6 (Malik 5, Maddie 1); "bass" 5 (Malik 5); "door" 5 (Malik 3, Bonnie 1, Maddie 1); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1); "hallway" 5 (Malik 3, Bonnie 1, Maddie 1); "hiding" 5 (Bonnie 2, Malik 2, Maddie 1); "leans" 5 (Malik 3, Bonnie 1, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, waiting, stop]
+
+Bonnie:
+*Bonnie kicks her heeled slides across the rug, landing them on top of a stack of GPS printouts.*
+"I'm not hiding secrets in this apartment, Eric. I just like knowing where everyone's going before they decide to show up."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric asks the two girls on the couch what they are thinking about now that Malik isn't coming.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: stop, waiting, watching, kicks]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie leans forward, tapping her nail against the coffee table where GPS printouts spread out like a crime scene.*
+"If Bonnie needs to know where everyone's going, maybe she should check who left the front door unlocked instead of guarding the hallway."
+"Besides, if Malik isn't showing up tonight, I'm betting he's somewhere you two can't find him without a map."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie teased Bonnie about leaving the door unlocked]
+[  evidence (Maddie): "If Bonnie needs to know where everyone's going, maybe she should check who left the front door unlocked instead of guarding the hallway."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's need for control"; confidence high]
+[  Bonnie -> Maddie: warmth +3, familiarity +2]
+[  Maddie -> Bonnie: familiarity +2]
+
+[mood: Bonnie is a little amused, because Maddie teased Bonnie about leaving the door unlocked]
+
+[where: Eric: Eric's Apartment / Living Room | Bonnie: Eric's Apartment / Living Room | Maddie: Eric's Apartment / Living Room | Malik: Pike House / Malik's Room]
+
+>>> [14] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's question about what is on their minds.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 7 (Malik 6, Bonnie 1); "door" 6 (Malik 3, Maddie 2, Bonnie 1); "hallway" 6 (Malik 3, Maddie 2, Bonnie 1); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "leans" 6 (Malik 3, Maddie 2, Bonnie 1); "vibrate" 6 (Malik 5, Maddie 1); "bass" 5 (Malik 5); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: watching, kicks, waiting, stop]
+
+Bonnie:
+*Bonnie picks up the stack of GPS printouts Maddie knocked over, smoothing the wrinkles with a dismissive flick.*
+"Leave it, I just like looking at my own data."
+"Besides, if he's really organized, maybe he finally put his sneaker away so we don't have to guess where it is."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie respond to Eric's question about what is on their minds.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: watching, kicks, vibrate, dedication]
+
+Maddie:
+*Maddie leans back, pulling one knee up to rest on the coffee table and crossing her arms behind her head.*
+"GPS data doesn't care if you're organized or color-coded; it just cares about distance covered."
+
+"Besides, if he's not showing up tonight, we'll take him out for pizza tomorrow morning to make up for lost time."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [15] *Maddie walks toward the kitchen for a soda.*
+[perception, Eric: normal | Bonnie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie reacts to Maddie leaving the room while Eric waits for a response.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "leans" 7 (Malik 3, Maddie 3, Bonnie 1); "waiting" 7 (Malik 6, Bonnie 1); "door" 6 (Malik 3, Maddie 2, Bonnie 1); "hallway" 6 (Malik 3, Maddie 2, Bonnie 1); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "vibrate" 6 (Malik 5, Maddie 1); "bass" 5 (Malik 5); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: kicks, watching, dedication, leans]
+
+Bonnie:
+*Bonnie flicks her heeled slides off, letting them land neatly beside a stack of laundry instead of crushing the GPS printouts.*
+"Eric, if Maddie thinks I'm guarding the hallway like a bouncer, tell her I'm just waiting for my oat-milk cortado before we ruin your furniture."
+[perception, Bonnie: normal | Bonnie full, Eric full, Maddie heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Eric's Apartment / Living Room | Bonnie: Eric's Apartment / Living Room | Maddie: Eric's Apartment / Kitchen | Malik: Pike House / Malik's Room]
+
+>>> [16] /continue
+
+[router: Maddie (low, dialogue) - Maddie is moving to the kitchen and should respond to Bonnie's comment about her.]
+
+[Turn 9 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 8 (Malik 6, Bonnie 2); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "leans" 7 (Malik 3, Maddie 3, Bonnie 1); "door" 6 (Malik 3, Maddie 2, Bonnie 1); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "vibrate" 6 (Malik 5, Maddie 1); "bass" 5 (Malik 5); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: hallway, printouts, besides, leans]
+
+Maddie:
+*Maddie slides off the stool and kicks her sneakers on, grinning at the way the team schedule peels loose from the fridge.*
+"If Bonnie's waiting for coffee, I'm going to find out which of us can sprint faster across Coral Gables to that place before sunrise."
+[perception, Maddie: normal | Maddie full, Bonnie heard, Eric heard]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Eric's Apartment / Living Room | Bonnie: Eric's Apartment / Living Room | Maddie: not placed | Malik: Pike House / Malik's Room]
+
+>>> [17] *Maddie comes back to the couch.* Maddie, has Priya said anything about the two of you lately?
+
+[decision: "ask Maddie if Priya has spoken to her" is routine; everyone can go along]
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to by name.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 9 (Malik 6, Bonnie 2, Maddie 1); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "leans" 7 (Malik 3, Maddie 3, Bonnie 1); "door" 6 (Malik 3, Maddie 2, Bonnie 1); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "vibrate" 6 (Malik 5, Maddie 1); "bass" 5 (Malik 5); "doorframe" 5 (Malik 2, Bonnie 2, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: hallway, printouts, besides, sneaker]
+
+Maddie:
+*Maddie kicks off her sneakers and drapes them over the back of the gray couch, ignoring the takeout menu they land on.*
+"If you're asking about Priya because she hasn't said anything, that's exactly how good she is at not letting our rivalry bleed into my weekend."
+"But if Eric wants to know what I'm thinking, just ask me before you try to guess it from her silence."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[where: Eric: Eric's Apartment / Living Room | Bonnie: Eric's Apartment / Living Room | Maddie: Eric's Apartment / Living Room | Malik: Pike House / Malik's Room]
+
+>>> [18] /continue
+
+[router: Maddie (low, dialogue) - Maddie responds to Eric's question about Priya and their relationship.]
+
+[Turn 10 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 9 (Malik 6, Bonnie 2, Maddie 1); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "leans" 7 (Malik 3, Maddie 3, Bonnie 1); "door" 6 (Malik 3, Maddie 2, Bonnie 1); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "kicks" 6 (Maddie 3, Malik 2, Bonnie 1); "sneakers" 6 (Maddie 3, Malik 2, Bonnie 1); "vibrate" 6 (Malik 5, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: kicks, printouts, besides, hallway]
+
+Maddie:
+*Maddie slides her hoodie sleeves down to her wrists and taps a rhythm against her thigh, eyes fixed on the takeout menu.*
+"Priya's silence just means she's saving her energy for whoever makes the better captain in November."
+"If we're not running laps before dawn, I'm calling it a loss."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [19] Bonnie, what do you think Priya would say if she saw you two right now?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 11 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 9 (Malik 6, Bonnie 2, Maddie 1); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "leans" 7 (Malik 3, Maddie 3, Bonnie 1); "door" 6 (Malik 3, Maddie 2, Bonnie 1); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "kicks" 6 (Maddie 3, Malik 2, Bonnie 1); "sneakers" 6 (Maddie 3, Malik 2, Bonnie 1); "vibrate" 6 (Malik 5, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: slides, printouts, besides, kicks]
+
+Bonnie:
+*Bonnie leans back against the gray couch cushions, ignoring the takeout menu where Maddie's sneakers landed, and picks up her heeled slides from the floor instead of crushing them underfoot.*
+"Eric, tell Priya I'll be fine if she stops looking at our rivalry like it's a math problem to solve."
+*She taps her manicured nails against the coffee table, pushing the GPS printouts neatly into a stack away from the mess.*
+"And if you're asking about the door being unlocked, clearly someone needs to stop treating my apartment like a crime scene before dinner."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 2): Bonnie said she would be fine if Priya stopped looking at their rivalry like a math problem. - known by Bonnie, Eric]
+
+[memory (fact, importance 2): Maddie said she would call it a loss if they are not running laps before dawn. - known by Maddie, Eric, Bonnie]
+
+[memory (fact, importance 3): Maddie said Priya's silence means she is saving energy for whoever makes the better captain in November. - known by Maddie, Eric, Bonnie]
+[mood: Bonnie has settled]
+
+>>> [20] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's question about Priya and their current dynamic.]
+
+[Turn 11 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 9 (Malik 6, Bonnie 2, Maddie 1); "leans" 8 (Malik 3, Maddie 3, Bonnie 2); "door" 7 (Malik 3, Bonnie 2, Maddie 2); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "sneakers" 7 (Maddie 3, Malik 2, Bonnie 2); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "kicks" 6 (Maddie 3, Malik 2, Bonnie 1); "vibrate" 6 (Malik 5, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: coffee, printouts, besides, sneakers]
+
+Bonnie:
+*Bonnie kicks one of her heeled slides into the other, balancing on the sole before hopping down to sit cross-legged.*
+"Who needs GPS when I can track who left this place unlocked?"
+"If Malik's actually gone, tell him I'm done playing house while he's eating cereal in some empty room."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [21] Is Priya coming to the opener?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Narrator as Priya Shah (low, dialogue) - Priya Shah was spoken to.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 9 (Malik 6, Bonnie 2, Maddie 1); "leans" 8 (Malik 3, Maddie 3, Bonnie 2); "door" 7 (Malik 3, Bonnie 2, Maddie 2); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "kicks" 7 (Maddie 3, Malik 2, Bonnie 2); "sneakers" 7 (Maddie 3, Malik 2, Bonnie 2); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "vibrate" 6 (Malik 5, Maddie 1)]
+
+[overused lately, noted for Priya Shah: slides, sneakers, stack, printouts]
+
+Narrator (as Priya Shah):
+*The sliding glass door clicks shut, sealing the balcony behind them just as Eric turns to ask if Priya's coming to the opener; outside, the humid Miami air smells of cut grass and impending rain.*
+"Eric asks the right question."
+"I'm coming to the opener, but don't expect me to referee your personal war if it keeps going on after lights-out."
+[perception, Narrator: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric asks if Priya will attend the game, prompting a response from those who know her.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: slides, coffee, heeled, kicks]
+
+Bonnie:
+*Bonnie stands, smoothing her tank top and avoiding the takeout menu entirely.*
+"Priya's silence is practically screaming that I'm winning without breaking a sweat." "Tell her to pack light; if she expects us both in the same locker room for the opener, maybe she needs to bring extra deodorant just in case someone decides to make it official."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie teased Maddie about packing extra deodorant for the opener]
+[  evidence (Bonnie): "Tell her to pack light; if she expects us both in the same locker room for the opener, maybe she needs to bring extra deodorant just in case someone decides to make it official."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "the upcoming opener and their rivalry"; confidence medium]
+[  ambiguous, half strength: the model was unsure; the line answers Eric, and never names Maddie]
+[  Maddie -> Bonnie: warmth +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2]
+
+[mood: Maddie is a little amused, because Bonnie teased Maddie about packing extra deodorant for the opener]
+
+>>> [22] /continue
+
+[router: Bonnie (low, dialogue) - Priya confirms her attendance and sets a boundary regarding the rivalry.]
+
+[Turn 12 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "waiting" 9 (Malik 6, Bonnie 2, Maddie 1); "door" 8 (Malik 3, Bonnie 2, Maddie 2, Narrator 1); "leans" 8 (Malik 3, Maddie 3, Bonnie 2); "hallway" 7 (Malik 3, Bonnie 2, Maddie 2); "kicks" 7 (Maddie 3, Malik 2, Bonnie 2); "sneakers" 7 (Maddie 3, Malik 2, Bonnie 2); "hiding" 6 (Bonnie 3, Malik 2, Maddie 1); "vibrate" 6 (Malik 5, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: slides, takeout, menu, heeled]
+
+Bonnie:
+*Bonnie stands up abruptly, smoothing the front of her kit even though she's still wearing it.*
+"Priya can walk through fire and ice; just don't expect her to referee you two if you keep treating this like a math problem."
+"And tell Eric that if he wants data on who gets the camp invite, he should be looking at my sprint times, not tracking Malik's cereal habit again."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+======== counts
+replies in Malik (a): {'Malik': 9, 'Bonnie': 2, 'Maddie': 3}
+replies in Priya (b): {'Bonnie': 7, 'Maddie': 5, 'Priya Shah': 1}
+event (Malik (a)): Bonnie mocked Malik; confidence medium; answers Eric; about Malik hiding in his room
+event (Malik (a)): Maddie teased Malik; confidence high; answers Malik; about Malik's habits and silence
+event (Priya (b)): Maddie teased Bonnie; confidence high; answers Bonnie; about Bonnie's need for control
+event (Priya (b)): Bonnie teased Maddie; confidence medium; answers Eric; about the upcoming opener and their rivalry
+absent (Malik (a), retried): Maddie: [('Priya Shah', 'side')]
+Malik replied in (a): Malik leans against the doorframe of his room, eyes on Eric while the bass from downstairs vibrates through the soles of his sneakers. "You got two choices, bud
+Malik replied in (a): Malik pushes off the doorframe and descends the narrow stairs, the heavy thud of bass vibrating against his boots as he keeps his distance from the kitchen. "If
+Malik replied in (a): Malik steps into Eric's personal space, spinning his phone between two fingers with lazy precision. "She thinks I'm playing hide-and-seek because she forgot to 
+Malik replied in (a): Malik slides his phone into his pocket and leans with his shoulder against the closed door, cutting off any retreat down the stairs. "She's got it all wrong; I'
+Malik replied in (a): Malik pushes off the wall and steps back into the hallway, giving himself enough room to stop looking like he's cornered by the noise below. "Bonnie thinks I'm 
+Malik replied in (a): Malik steps back from the wall, spinning his phone between his fingers with a lazy flick of his wrist. "I'm not playing games with you two; I'm just waiting for
+Malik replied in (a): Malik lets the bass vibrate against his chest plate, watching Eric over the top of his sunglasses. "You want my take on her? She's right about one thing: I'm do
+Malik replied in (a): Malik turns toward Maddie, letting the bass from downstairs vibrate through his chest rather than ignoring it. "You talking to me or just gossiping about my hab
+Malik replied in (a): Malik kicks the stray shoe back onto its sole, ignoring Maddie's threat with a lazy shrug that says he owns the hallway. "If I'm reorganizing my wardrobe, at le
+Priya named in a saved reply (Priya (b), Maddie, after Eric named her): Maddie kicks off her sneakers and drapes them over the back of the gray couch, ignoring the takeout menu they land on. "If you're asking about Priya because she
+Priya named in a saved reply (Priya (b), Maddie, after Eric named her): Maddie slides her hoodie sleeves down to her wrists and taps a rhythm against her thigh, eyes fixed on the takeout menu. "Priya's silence just means she's savin
+Priya named in a saved reply (Priya (b), Bonnie, after Eric named her): Bonnie leans back against the gray couch cushions, ignoring the takeout menu where Maddie's sneakers landed, and picks up her heeled slides from the floor inste
+Priya named in a saved reply (Priya (b), Priya Shah, after Eric named her): The sliding glass door clicks shut, sealing the balcony behind them just as Eric turns to ask if Priya's coming to the opener; outside, the humid Miami air smel
+Priya named in a saved reply (Priya (b), Bonnie, after Eric named her): Bonnie stands, smoothing her tank top and avoiding the takeout menu entirely. "Priya's silence is practically screaming that I'm winning without breaking a swea
+Priya named in a saved reply (Priya (b), Bonnie, after Eric named her): Bonnie stands up abruptly, smoothing the front of her kit even though she's still wearing it. "Priya can walk through fire and ice; just don't expect her to ref
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10g]

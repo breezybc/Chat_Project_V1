@@ -1,0 +1,501 @@
+
+>>> [1] *Tuesday evening at the Rat, after practice. Eric, Bonnie and Maddie grab a booth by the window; a waiter drops off menus.* I'm starving.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie respond to Eric's comment about being hungry.]
+
+[Turn 1 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+Bonnie:
+*Bonnie taps her manicured nails against the menu cover.*
+"I don't know, babe, but my ankles are definitely going to thank you for this pre-game feast." "Besides, if I finish first, Maddie can try to keep up without looking like she's running on fumes."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie respond to Eric's comment about being hungry.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+Maddie:
+*Maddie leans forward, elbowing the menu out of the way so her own hand covers half of it.*
+"Finish? Good luck with that before you lose the bet on who can reach the trivia question about the 1980s first."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie mocked Maddie (public, matters 1) - Bonnie teased Maddie about her stamina and finishing second (with an edge)]
+[  evidence (Bonnie): "Besides, if I finish first, Maddie can try to keep up without looking like she's running on fumes."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Bonnie challenging Maddie to a race"; confidence medium]
+[  the model said teased; signs: it hits a sore spot]
+[  ambiguous, half strength: hits a sore spot; read as mocking]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie challenged Bonnie to a trivia race]
+[  evidence (Maddie): "Finish? Good luck with that before you lose the bet on who can reach the trivia question about the 1980s first."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's claim of finishing first"; confidence high]
+[  Maddie -> Bonnie: warmth -2, tension +4, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+[mood: Maddie is a little stung, because Bonnie teased Maddie about her stamina and finishing second (with an edge)]
+
+[mood: Bonnie is a little amused, because Maddie challenged Bonnie to a trivia race]
+
+>>> [2] *Maddie looks at the menu and chooses what to eat.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie is the only one who can react to Eric's description of her choosing food.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+[choice: Maddie was asked to choose ("Maddie looks at the menu and chooses what to eat.") and makes a pick of their own; own reasons: goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.; goal: Keep her GPA above 3.7 while studying on the team bus between away games.]
+
+Maddie:
+*Maddie slides her menu back with a sharp click, eyes already scanning the specials board to calculate the cheapest protein that won't tank her next sprint.*
+"I'll have the grilled fish special and a black coffee; if I'm eating like an athlete, you're funding the trivia entry fee."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [3] /continue
+
+[router: Maddie (low, dialogue) - Bonnie needs to respond to Maddie's food choice and the trivia bet.]
+
+[Turn 2 | Scene: LOW (auto) | thinking off]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+Maddie:
+*Maddie slides her phone across the table so Eric can see the trivia question timer already blinking on her screen, then picks up her pen to start filling out the entry form without looking at him.*
+"Don't think you're getting off easy just because I ordered fish; the fee comes from your lunch money if we lose."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [4] Bonnie, what do you want to order?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie was spoken to by name.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, trivia]
+
+[choice: Bonnie was asked to choose ("Bonnie, what do you want to order?") and makes a pick of their own; own reasons: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.; goal: Make Malik choose her in public, every time, without her having to ask.]
+
+Bonnie:
+*Bonnie tilts her head, eyes scanning the specials board with calculated disdain before she taps a finger on the table.*
+"I'm getting the spicy shrimp skewers; if I have to eat like a linebacker to stay ahead of you, Maddie, so be it."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [5] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's question about her order.]
+
+[Turn 3 | Scene: LOW (auto) | thinking off]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, trivia]
+
+Bonnie:
+*Bonnie slides her menu shut with a sharp snap, eyes fixed on Maddie's calculating glare.*
+"Fine. If you're betting my lunch money, you'll have to pay for the shrimp anyway."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[mood: Maddie is angry, because Bonnie slides her menu shut with a sharp snap, eyes fixed on Maddie's calculating glare.; was stung]
+
+>>> [6] *The food arrives. Eric eats in silence for a minute.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Eric's silence invites the girls to continue their food-related banter.]
+
+[Turn 4 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 4 (Bonnie 2, Maddie 2)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: trivia, calculate]
+
+Bonnie:
+*Bonnie picks up her pen with deliberate slowness, watching Maddie's hand hover over the menu.*
+"I think I'll stick to the shrimp; if you're going to fund the fee, maybe you should have ordered something that doesn't look like a protein shake." "Besides, the fish is already sold out anyway, right babe?"
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Eric's silence invites the girls to continue their food-related banter.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, trivia, slides, calculate]
+
+Maddie:
+*Maddie flicks her eyes to Bonnie, then snatches her phone back to stare at the clock.*
+"Sold out is a nice way of saying you're too late for the best protein in town; try to keep up with your own menu choices."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie teased Maddie (public, matters 1) - Bonnie mocked Maddie for ordering a protein shake]
+[  evidence (Bonnie): "I think I'll stick to the shrimp; if you're going to fund the fee, maybe you should have ordered something that doesn't look like a protein shake."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "Maddie's food choice"; confidence high]
+
+[relationship event: Maddie teased Bonnie (public, matters 1) - Maddie teased Bonnie about being too late for fish]
+[  evidence (Maddie): "Sold out is a nice way of saying you're too late for the best protein in town; try to keep up with your own menu choices."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie's order timing"; confidence high]
+[  Maddie -> Bonnie: warmth +3, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth +3, familiarity +2]
+
+>>> [7] What do you two want to do after this?
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Bonnie 3, Maddie 3)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, menu, trivia, calculate]
+
+[choice: Bonnie was asked to choose ("What do you two want to do after this?") and makes a pick of their own; own reasons: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.; goal: Make Malik choose her in public, every time, without her having to ask.]
+
+[secret: Bonnie gave away a private fact in front of Eric, Maddie: ""Besides, my ankle is feeling fine as long as I'm not standing around waiting for leftovers.""; regenerating]
+
+[absent: Bonnie treated someone not here as present: ""We're heading to the Design District; Priya said there's an opening at that new gallery, so let's get some fresh eyes on this before you both turn into a competitive spreadsheet."" (Priya Shah isn't in this scene); cut from the reply]
+
+Bonnie:
+*Bonnie wipes a speck of shrimp sauce from her lip and leans back against the booth cushion.*
+"Come on, Eric, don't be boring."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie was spoken to along with the others.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, menu, shrimp, trivia]
+
+[cleanup: Maddie: moved 1 unmarked narration sentence out of speech]
+
+[absent: Maddie treated someone not here as present: ""Don't be boring, or I'm telling Priya you skipped leg day in training."" (Priya Shah isn't in this scene); regenerating]
+
+[absent: Maddie treated someone not here as present: "Priya will know if you skip leg day."" (Priya Shah isn't in this scene); cut from the reply]
+
+Maddie:
+*Maddie leans back, deliberately crossing her arms to block Eric's line of sight.*
+"Not boring, just strategic."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [8] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie and Maddie both have immediate responses to Eric's question about their plans.]
+
+[Turn 5 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Bonnie 3, Maddie 3); "shrimp" 4 (Bonnie 4)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, menu, shrimp, calculate]
+
+Bonnie:
+*Bonnie pushes her half-eaten shrimp skewer to the side and leans forward, ignoring the empty seat across from Eric.*
+"Strategic or not, you're still paying for the fee if we win, Maddie."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie and Maddie both have immediate responses to Eric's question about their plans.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, shrimp, menu, leans]
+
+[Maddie puts a plan to the others]
+
+[decision: "race to the bathroom and back" is routine; everyone can go along]
+
+Maddie:
+*Maddie slides her pen across the table, ignoring the empty space Bonnie left and focusing instead on the timer blinking red.*
+"If we're going to lose money on a shrimp skewer, at least let's make it interesting; I'll race you to the bathroom and back. Loser buys the next round."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+>>> [9] *Bonnie decides.*
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie has decided on the challenge, and Maddie must react to her choice.]
+
+[Turn 6 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Bonnie 3, Maddie 3); "leans" 4 (Maddie 2, Bonnie 2); "slides" 4 (Maddie 3, Bonnie 1); "shrimp skewer" 3 (Bonnie 2, Maddie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: shrimp, skewer, menu, leans]
+
+[choice: Bonnie was asked to choose ("Bonnie decides.") and makes a pick of their own; own reasons: goal: Win the one U-23 national team camp invite Coach hands out after the ACC tournament in November, and make sure Maddie doesn't get it.; goal: Make Malik choose her in public, every time, without her having to ask.]
+
+Bonnie:
+*Bonnie twirls her straw between two fingers and stares directly at Eric's tablet.*
+"Don't be a bore, babe; we're going to my place after I finish, obviously."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Bonnie has decided on the challenge, and Maddie must react to her choice.]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, shrimp, menu]
+
+Maddie:
+*Maddie pushes her chair back so hard it scrapes against the floor, standing up before Bonnie can finish wiping the sauce off her hand.*
+"If you're leaving to my place, then I'm staying right here until the trivia host calls my name; if you walk out that door without me, you owe me for the entire semester." "Don't be an idiot."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie rejected Maddie (public, matters 2) - Bonnie decided to leave with Eric instead of taking Maddie]
+[  evidence (Bonnie): "Don't be a bore, babe; we're going to my place after I finish, obviously."]
+[  speaker Bonnie -> target Maddie (answers Eric), about "leaving the restaurant without Maddie"; confidence high]
+
+[relationship event: Maddie rejected Bonnie (public, matters 2) - Maddie refused to leave and demanded Bonnie stay]
+[  evidence (Maddie): "If you're leaving to my place, then I'm staying right here until the trivia host calls my name; if you walk out that door without me, you owe me for the entire semester."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie leaving the restaurant"; confidence high]
+[  Maddie -> Bonnie: warmth -12, tension +12, familiarity +2, familiarity +2]
+[  Bonnie -> Maddie: familiarity +2, warmth -12, tension +12, familiarity +2]
+
+[mood: Maddie is hurt, because Bonnie decided to leave with Eric instead of taking Maddie; was angry]
+
+[mood: Bonnie is hurt, because Maddie refused to leave and demanded Bonnie stay; was amused]
+
+[feeling: Maddie shut out by Bonnie (strength 4): Bonnie decided to leave with Eric instead of taking Maddie]
+
+[feeling: Bonnie shut out by Maddie (strength 4): Maddie refused to leave and demanded Bonnie stay]
+
+>>> [10] /continue
+
+[router: Maddie (medium, dialogue) - Maddie stands up to leave with Eric, while Bonnie decides to go to her place.]
+
+[Turn 6 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Bonnie 3, Maddie 3); "leans" 4 (Maddie 2, Bonnie 2); "slides" 4 (Maddie 3, Bonnie 1); "table" 4 (Maddie 2, Bonnie 2); "trivia" 4 (Maddie 4); "shrimp skewer" 3 (Bonnie 2, Maddie 1)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, shrimp, leans]
+
+Maddie:
+*Maddie keeps her eyes on the blinking timer, refusing to look at Eric or Bonnie.*
+"If Bonnie's taking you to her place, then she's already lost the bet."
+*She grabs her water bottle and takes a long swig, deliberately turning her back on the empty chair between them.*
+"And if you think I'm walking out of this pub without finishing my fish, you're going to need more than just a tablet to convince me."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Bonnie acts on a reason that bears on this scene: feels shut out by Maddie, strongly: Maddie refused to leave and demanded Bonnie stay]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: obviously, babe, shrimp, leans]
+
+[echo: Bonnie repeated ""Don't be an idiot, Maddie." (Maddie); regenerating]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (obviously, babe)]
+
+Bonnie:
+*Bonnie sets her water bottle down with a sharp click that echoes off the dark wood of the booth, refusing to look at the empty chair Maddie left.*
+"You're right, I'll just stay here and watch you finish your 'strategic' fish while I starve."
+*She pulls out her clutch and stands, deliberately stepping over the space where Eric sits.*
+"If you think walking away is losing the bet, try keeping up with a girl who has to skip clinicals just to eat shrimp."
+[perception, Bonnie: normal | Bonnie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+>>> [11] *I slide the dessert menu across the table and let Maddie pick.*
+[perception, Eric: normal | Bonnie full, Eric full]
+
+[router: Bonnie (medium, mixed) - Eric offers dessert to resolve the tension after Maddie's aggressive refusal to leave.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 6 (Bonnie 3, Maddie 3); "finish" 5 (Bonnie 3, Maddie 2); "fish" 5 (Maddie 3, Bonnie 2); "table" 5 (Maddie 3, Bonnie 2); "deliberately" 4 (Bonnie 2, Maddie 2); "empty" 4 (Bonnie 2, Maddie 2); "leans" 4 (Maddie 2, Bonnie 2); "slides" 4 (Maddie 3, Bonnie 1)]
+
+[example for Bonnie: bonnie_on_camera]
+
+[overused lately, noted for Bonnie: obviously, babe, shrimp, empty]
+
+Bonnie:
+*Bonnie pushes her half-eaten shrimp skewer away from the plate, letting the cold sauce drip onto the tablecloth before she stands up.*
+"You're making a scene over a fish that isn't even here, Maddie."
+*She glances around the pub at the trivia host and the band playing in the background.*
+"If you want to win this, stay right there and count your coins while I go find a drink that doesn't involve looking at your face."
+[perception, Bonnie: call to Maddie | Bonnie full, Eric full, Maddie heard]
+
+[router: Maddie (medium, mixed) - Eric offers dessert to resolve the tension after Maddie's aggressive refusal to leave.]
+
+[example for Maddie: maddie_trivia_scoresheet]
+
+[overused lately, noted for Maddie: obviously, babe, shrimp, empty]
+
+[choice: Maddie was asked to choose ("I slide the dessert menu across the table and let Maddie pick.") and makes a pick of their own; own reasons: feels shut out by Bonnie, strongly: Bonnie decided to leave with Eric instead of taking Maddie; goal: Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square.]
+
+Maddie:
+*Maddie doesn't look up from the menu when Bonnie's voice cuts through the restaurant noise; she just taps her fingernails against the table, counting to three before she makes her move.*
+"Don't give me that 'I'm busy' act, Roberts. You walked out of here because you think I need to be carried, not because you have somewhere better to go."
+*She grabs her phone and stands up, deliberately stepping into Eric's line of sight so he can see the screen lighting up with a new bet.*
+"If you want to leave with your date, go ahead."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[memory (fact, importance 3): Maddie claimed Bonnie lost the bet by leaving. - known by Bonnie, Maddie, Eric]
+
+[memory (fact, importance 2): Maddie refused to leave with Eric and Bonnie. - known by Bonnie, Eric]
+
+>>> [12] /continue
+
+[router: Maddie (medium, dialogue) - Maddie challenges Bonnie to a new bet while refusing to leave the table.]
+
+[Turn 7 | Scene: MEDIUM (auto) | thinking off]
+
+[motifs, last 20 turns: "menu" 7 (Maddie 4, Bonnie 3); "table" 7 (Maddie 4, Bonnie 3); "fish" 6 (Maddie 3, Bonnie 3); "deliberately" 5 (Maddie 3, Bonnie 2); "finish" 5 (Bonnie 3, Maddie 2); "trivia" 5 (Maddie 4, Bonnie 1); "shrimp skewer" 4 (Bonnie 3, Maddie 1); "empty" 4 (Bonnie 2, Maddie 2)]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: obviously, babe, shrimp, empty]
+
+Maddie:
+*Maddie slides her phone back into her pocket, the screen's red timer now counting down to nothing.*
+"Don't worry about my fish, Roberts; I'll eat it cold if I have to, just so I don't finish with you."
+*She steps out from behind the table and walks toward the door, leaving the empty chair between them exactly as Bonnie left it.*
+"I'm not waiting for a ride that doesn't exist. If you're going somewhere else, go find Malik yourself; I'm heading to the equipment shed to see if Coach needs my help with cones."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (medium, dialogue) - Maddie challenges Bonnie to a new bet while refusing to leave the table.]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: finish, empty, chair, stands]
+
+[cleanup: Bonnie: moved 1 unmarked narration sentence out of speech]
+
+[Bonnie puts a plan to the others]
+
+[decision #1: "Bonnie takes Eric to her place and leaves Maddie behind" (significant) | Maddie: firmly refuse (high) - Being left behind and excluded from the group dynamic]
+
+Bonnie:
+*Bonnie slides her clutch across the sticky table, letting it thud loudly to silence the room before she stands and adjusts her hem.*
+"I'm not taking you to your shed, Maddie; I'm taking Eric to my place for a drink while you starve over a cold fish."
+*She loops an arm through Eric's without waiting for permission.*
+"Come on, babe, let's go before Coach decides we've earned extra conditioning laps just for looking cute together."
+[perception, Bonnie: normal, a noise (thud) | Bonnie full, Maddie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+[relationship event: Bonnie rejected Maddie (public, matters 2) - Bonnie rejected Maddie's offer to go to the shed]
+[  evidence (Bonnie): "I'm not taking you to your shed, Maddie; I'm taking Eric to my place for a drink while you starve over a cold fish."]
+[  speaker Bonnie -> target Maddie (answers Maddie), about "leaving with Eric instead of Maddie"; confidence high]
+
+[relationship event: Maddie rejected Bonnie (public, matters 2) - Maddie rejected Bonnie's attempt to take her somewhere]
+[  evidence (Maddie): "I'm not waiting for a ride that doesn't exist."]
+[  speaker Maddie -> target Bonnie (answers Bonnie), about "Bonnie leaving with Eric"; confidence high]
+[  Maddie -> Bonnie: warmth -12, tension +12, familiarity +2, familiarity +1]
+[  Bonnie -> Maddie: familiarity +2, warmth -12, tension +12, familiarity +1]
+
+>>> [13] That was a good practice today.
+[perception, Eric: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Bonnie (low, dialogue) - Bonnie answers for the group spoken to.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "table" 9 (Maddie 5, Bonnie 4); "fish" 8 (Maddie 4, Bonnie 4); "menu" 7 (Maddie 4, Bonnie 3); "finish" 6 (Bonnie 3, Maddie 3); "slides" 6 (Maddie 4, Bonnie 2); "deliberately" 5 (Maddie 3, Bonnie 2); "stands" 5 (Bonnie 3, Maddie 2); "trivia" 5 (Maddie 4, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, finish, stands, fish]
+
+[cleanup: Bonnie: cut 1 tagged-on tic (babe)]
+
+Bonnie:
+*Bonnie loops her arm tighter around Eric's bicep, pulling him toward the door while she shoots Maddie a sharp, unapologetic glare.*
+"You're going to get your cones in the shed." "And you're walking out of here like it's not a disaster waiting to happen."
+[perception, Bonnie: normal | Bonnie full, Maddie full, Eric full]
+
+[router: Maddie (low, dialogue) - Maddie acts on a reason that bears on this scene: feels shut out by Bonnie, strongly: Bonnie decided to leave with Eric instead of taking Maddie]
+
+[example for Maddie: maddie_retest_deal]
+
+[overused lately, noted for Maddie: babe, stands, fish, chair]
+
+Maddie:
+*Maddie shrugs off her hoodie, tossing it onto an empty stool near the wall so she isn't sitting with them.*
+"Don't touch my bag; I'm walking out to get that fish I ordered, and if you're too busy being a couple to notice I left, just leave the receipt on the table."
+[perception, Maddie: normal | Bonnie full, Maddie full, Eric full]
+
+[Response limit reached: 2 AI responses for a low scene.]
+
+[relationship event: Bonnie rejected Maddie (public, matters 2) - Bonnie excluded Maddie from their outing]
+[  evidence (Maddie): "Don't touch my bag; I'm walking out to get that fish I ordered, and if you're too busy being a couple to notice I left, just leave the receipt on the table."]
+[  speaker Maddie -> target Maddie (answers Bonnie), about "Maddie's belongings and departure"; confidence medium]
+[  ambiguous, half strength: Maddie says it, not Bonnie]
+[  Maddie -> Bonnie: warmth -2, tension +6]
+
+[mood: Maddie is very angry, because Bonnie loops her arm tighter around Eric's bicep, pulling him toward the door while she shoots Maddie a sharp, unapologetic glare.; was hurt]
+
+>>> [14] /continue
+
+[router: Bonnie (low, dialogue) - Bonnie responds to Eric's praise while maintaining her alliance against Maddie.]
+
+[Turn 8 | Scene: LOW (auto) | thinking off]
+
+[motifs, last 20 turns: "table" 10 (Maddie 6, Bonnie 4); "fish" 9 (Maddie 5, Bonnie 4); "menu" 7 (Maddie 4, Bonnie 3); "finish" 6 (Bonnie 3, Maddie 3); "slides" 6 (Maddie 4, Bonnie 2); "deliberately" 5 (Maddie 3, Bonnie 2); "stands" 5 (Bonnie 3, Maddie 2); "trivia" 5 (Maddie 4, Bonnie 1)]
+
+[example for Bonnie: bonnie_tablet_check]
+
+[overused lately, noted for Bonnie: babe, fish, empty, walking]
+
+Bonnie:
+*Bonnie tugs her arm free from Eric's grip, rolling her eyes at his oblivious attempt to pull her toward the exit.*
+"Noted. I'll just wait for you to finish your cold fish instead of dragging you to my place."
+[perception, Bonnie: normal | Bonnie full, Eric full]
+
+[The interaction has naturally concluded.]
+[Router: Nobody else needs to answer.]
+
+======== choices
+[2] Maddie asked by: Maddie looks at the menu and chooses what to eat.
+     -> Maddie: Maddie slides her menu back with a sharp click, eyes already scanning the specials board to calculate the cheapest protein that won't tank her next sprint. "I'll have the grilled fish special and a black coffee; if I'm eating like an athlete, you're funding the trivia entry fee."
+[4] Bonnie asked by: Bonnie, what do you want to order?
+     -> Bonnie: Bonnie tilts her head, eyes scanning the specials board with calculated disdain before she taps a finger on the table. "I'm getting the spicy shrimp skewers; if I have to eat like a linebacker to stay ahead of you, Maddie, so be it."
+[7] Bonnie asked by: What do you two want to do after this?
+     -> Bonnie: Bonnie wipes a speck of shrimp sauce from her lip and leans back against the booth cushion. "Come on, Eric, don't be boring."
+[9] Bonnie asked by: Bonnie decides.
+     -> Bonnie: Bonnie twirls her straw between two fingers and stares directly at Eric's tablet. "Don't be a bore, babe; we're going to my place after I finish, obviously."
+[11] Maddie asked by: I slide the dessert menu across the table and let Maddie pick.
+     -> Maddie: Maddie doesn't look up from the menu when Bonnie's voice cuts through the restaurant noise; she just taps her fingernails against the table, counting to three before she makes her move. "Don't give me that 'I'm busy' act, Roberts. You walked out of here because you think I need to be carried, not be
+
+[work folder: C:\Users\ERICZH~1\AppData\Local\Temp\claude\s\075240232628\scratchpad\dec10k]
