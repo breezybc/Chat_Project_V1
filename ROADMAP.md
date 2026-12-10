@@ -4,7 +4,7 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 
 This file covers where things stand and what's next: the open tasks, the tests to run, the open errors, and the details of the open tasks. Everything already done is at the bottom: completed tasks, fixed errors, then reference notes (hardware, what's built, settled decisions). The detailed history of each phase is in [BUILD_LOG.md](BUILD_LOG.md).
 
-*Last updated Dec 9, 4 PM: cleaned up (Eric's ask). The open tasks and the live tests come first; the earlier update notes moved to [Completed tasks](#completed-tasks).*
+*Last updated Dec 10: errors 10 and 31 and the ankle as a minor fact, fixed offline (John's ask; BUILD_LOG.md, "Dec 10"); live checks are row 9 of [Tests to run](#tests-to-run). Dec 9, 4 PM: cleaned up (Eric's ask).*
 
 ## Contents
 1. [Status at a glance](#status-at-a-glance)
@@ -74,7 +74,7 @@ In order:
 
 ## Tests to run
 
-**Offline:** 934 tests pass (Dec 9, 4:20 PM). Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
+**Offline:** 947 of 951 tests pass (Dec 10). The 4 failures need the Dec 9 Pitch Rivals cards (retires, conditions, details), which aren't on GitHub yet. Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
 
 **Live:** these need Ollama running. Run them with `.venv\Scripts\python.exe`; outputs go under `data/live_runs/`. None of these has passed live yet.
 
@@ -88,6 +88,7 @@ In order:
 | 6 | A compromise argued (error 52) | `tools/live/live_persuasion.py --runs 2` | In "pressured_favor", the favor (his lift moved to seven) is rated as an argument on the open decision, not as a new proposal |
 | 7 | The night skip's stale reason | `tools/live/live_night_skip.py` | Someone who went home no longer counts "out tonight" as a reason to stay up |
 | 8 | Errors 48–50 (fixed Dec 9, 4 PM) | `tools/live/live_intimate_scene.py`, `tools/live/live_character_state.py`, `tools/live/live_walk_ons.py` | 48: in scene 3, Bonnie's "Smoothie order? Really?" reaches the room and only her whisper is private (Eric and Malik see "Bonnie whispers something to Maddie."). 49: in scene 1, Maddie (not named) stays unplaced, not in Eric's apartment. 50: a side character the narrator voices is named as themselves, and memory says it was them ("Owen Patel told Eric…") |
+| 9 | Errors 10 and 31 and the minor ankle (Dec 10) | `tools/live/live_long_play.py` | Fewer "babe"s from Bonnie (dec9b: 17 of 25 replies) and none from Maddie or Malik; `[cleanup: … tagged-on tic]` lines. `[mix-up: …]` lines, each a real mix-up, and the retry reads well. Ankle mentions a turn below dec9b's 0.16, and none outside Bonnie's own narration unless she takes a knock |
 | — | Keep watching in every run | all | Errors 10 (whose fact is whose; ankle slips), 11 (wrong labels, invented settings), 36 and 37 |
 
 ## Open errors and problems
@@ -106,7 +107,7 @@ Problems still open or worth watching. Fixed errors are under [Fixed errors](#fi
    - Originally she opened with "Not now" in about half her answers, even after a prompt rule asking for real answers.
    - Live at 32k on Dec 6: 2 of 2 answers in the first run, then 0 of 5 in the next two runs.
    - **Improved Dec 6:** a rule that her first sentence answers, more answer-shaped voice lines, and the router now always gives a line opened with "Priya, …" to Priya. The long run: 3 of 4 answered. Keep watching.
-- **10. Characters sometimes mix up whose fact is whose.** *Dec 9 (dec9b): Maddie's narration at the Volta shoot had her "ignoring the way Bonnie's ankle screams", though she doesn't know; Maddie's own `/evolve` no longer carried the ankle.* *Dec 8, night: Bonnie's reply carried a line of Maddie's, untagged; Maddie's "my ankles" once.* *Dec 6 evening: treated as a story-pack problem, not a code one; see task 8d.* *Rechecked Dec 6: still happens.* Maddie: "less exciting than my ankles", "I'm done hiding my ankles", and "wrapping her own ankle". Memory recorded "Bonnie's left ankle" (it's her right). The secret guard lets "my ankle" through on purpose. A fix needs the meaning checked, not just the words: either a model check or a clean-up rule for "my/her own" plus an injury word from someone else's private fact. → Task 8.
+- **10. Characters sometimes mix up whose fact is whose.** *Fixed offline Dec 10 (`secret_guard.find_mixups`, John's ask): someone else's private fact taken as the speaker's own, or narrated by someone who doesn't know it, is regenerated once, then cut. Live check: row 9 of [Tests to run](#tests-to-run).* *Dec 9 (dec9b): Maddie's narration at the Volta shoot had her "ignoring the way Bonnie's ankle screams", though she doesn't know; Maddie's own `/evolve` no longer carried the ankle.* *Dec 8, night: Bonnie's reply carried a line of Maddie's, untagged; Maddie's "my ankles" once.* *Dec 6 evening: treated as a story-pack problem, not a code one; see task 8d.* *Rechecked Dec 6: still happens.* Maddie: "less exciting than my ankles", "I'm done hiding my ankles", and "wrapping her own ankle". Memory recorded "Bonnie's left ankle" (it's her right). The secret guard lets "my ankle" through on purpose. A fix needs the meaning checked, not just the words: either a model check or a clean-up rule for "my/her own" plus an injury word from someone else's private fact. → Task 8.
 - **11. Relationship labels are the least reliable call.** *Re-rated Dec 6: worse than "small events get missed".*
     - Missed events (a quick dig) are the safe failure.
     - **Wrong labels are not.** In the Dec 6 runs:
@@ -125,7 +126,7 @@ Problems still open or worth watching. Fixed errors are under [Fixed errors](#fi
     - Card wording can't hold a secret against a 9B model's urge to use it in trash talk. → Task 8b.
 
 *Found in the task 7 live check, Dec 6 evening:*
-- **31. One motif takes over a scene.** *Improved Dec 6 evening (task 8c): an "OVERUSED LATELY" note in the prompt; the leak path below is fixed.* In the long run, "glitter", "the click" and "spreadsheet" came back in almost every reply, and Maddie picked up Bonnie's "babe". The echo guard only catches repeated sentences, not repeated ideas.
+- **31. One motif takes over a scene.** *Fixed offline Dec 10 (John's ask): in dec9b it was Bonnie's own "babe", which the note rarely flagged. A card's quoted tics are now limited per speaker (not in two replies running), another character's tic is flagged at once, and a flagged tic tagged onto a line is cut (`motif_guard.strip_tics`). Live check: row 9 of [Tests to run](#tests-to-run).* *Improved Dec 6 evening (task 8c): an "OVERUSED LATELY" note in the prompt; the leak path below is fixed.* In the long run, "glitter", "the click" and "spreadsheet" came back in almost every reply, and Maddie picked up Bonnie's "babe". The echo guard only catches repeated sentences, not repeated ideas.
     - The ankle in particular became a public running joke once Bonnie's own narration showed her taped ankle. The actual path: memory turned that narration into "Bonnie has a stiff right ankle", known by everyone present, so the secret guard took everyone for an insider. **Fixed:** a memory touching a private fact nobody said out loud keeps only the people already in on it (and Eric if his own lines mention it).
 
 ### Found in the Dec 8 night live checks (48–50 fixed offline Dec 9, 4 PM; 51 open)
@@ -147,6 +148,7 @@ Numbered 48–51 (47 fixed Dec 9). Details in BUILD_LOG.md, "Dec 8, night" and "
 - **57. "Be honest:" before a question read as a proposal.** *Fixed offline Dec 9 (`agency._only_remarks`, 1 case added).* dec9e character state: "Bonnie, be honest: was that a better finish than yours?" A verdict lead-in before a colon or comma is now skipped like one said on its own.
 - **52. A compromise was read as a new proposal.** *Fixed offline Dec 9 (`agency._compromise_on`, 2 tests).* dec9b: "Fair, it's not an order, it's a favor. I already cleared it with the strength coach: your lift moves to seven, same session" while Malik refused "skip your lift at six" came back as a new routine proposal ("moving Malik's lift time… as a favor") in 2 of 2 runs, so the argument was never rated and his position didn't move. Now a "new proposal" to people who still refuse an open decision of the same proposer, sharing a word with its summary or with their concern or condition ("lift" in "I can still do my lifts later"), argues that decision. Live check: [Tests to run](#tests-to-run), item 1. *dec9c (rerun, Dec 9 noon): still missed, 2 of 2: the model wrote "moving Malik's lifting session to 7 PM" while the open decision read "skip practice and do a sprint drill", with no shared word. Widened the same day: a deal ("favor", "instead", "moves to", "cleared it", "owes you"…) offered to the people refusing the latest open decision, within 3 turns, argues it too (1 more test, 882).* **Seen live Dec 9 (dec9d): the favor now argues decision #1 in 2 of 2 runs** (and in `live_proposals.py`); the model rated it weak, so Malik dug in both times rather than "pressured".
 - **53. `/evolve` may put the ankle in Bonnie's personality:** decided by Eric (Dec 9), no change; he'll take it out himself if it becomes a problem.
+- **The ankle as a minor fact (John, Dec 10):** *built offline.* Bonnie's ankle fact is `"minor": true` and reworded, so it sits in an "IN THE BACKGROUND" prompt section; routine play takes her ankle condition no higher than level 1 (no sign); only a knock goes past it. **On your local copy:** this changes `stories/pitch_rivals/story.json`; if you upload a local `story.json`, carry the ankle fact's new text and `"minor": true` over first.
 
 ## Task details
 

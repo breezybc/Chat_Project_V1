@@ -158,7 +158,8 @@
       "Bonnie and Malik met at a Pike party at the end of last spring semester and have been together ever since, all through the summer.",
       "Breakaway's cameras film practices, home games and media days, but never the locker room, the training room, team hotel rooms or anyone's home.",
       {
-        "text": "Bonnie's right ankle has been sore since summer workouts. She tapes it herself and keeps it from the trainers. It comes and goes: rest and proper treatment would let it heal, while hard matches and playing through it make it worse.",
+        "text": "Bonnie's right ankle has been a little sore since summer workouts. She tapes it herself and hasn't bothered the trainers with it. It's minor: it doesn't change how she plays or what she does, unless she takes a real knock.",
+        "minor": true,
         "known_by": ["Bonnie"],
         "keys": ["ankle", "limping", "a limp", "favoring"]
       },
