@@ -81,9 +81,19 @@ def _gives_away(sentence, speaker, fact, people=None, line="", whose=None):
             before = [w.strip('"“”*,').casefold() for w in sentence[:match.start()].split()[-2:]]
             if _someone_elses(sentence, match.start(), whose or _owner(fact), people, line):
                 continue
+            # "My ankles", plural, from the owner of one sore ankle is a
+            # figure of speech ("my ankles are glued to the turf", dec10a,
+            # twice), not the secret.
+            if owner and "my" in before and _plural_of(match.group(), key):
+                continue
             if owner or "my" not in before:
                 return True
     return False
+
+
+def _plural_of(word, key):
+    """Whether `word` is the plural of a one-word key ("ankles" for "ankle")."""
+    return " " not in key and word.casefold() in (key.casefold() + "s", key.casefold() + "es")
 
 
 _POINTING = {"your", "her", "his", "their", "that", "those"}

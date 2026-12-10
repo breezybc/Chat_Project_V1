@@ -47,6 +47,13 @@ class AwareTests(unittest.TestCase):
 
 
 class FindLeaksTests(unittest.TestCase):
+    def test_the_owners_plural_is_a_figure_of_speech(self):
+        # dec10a: Bonnie, twice.
+        for line in ('"My ankles are glued to the turf."', '"Trip me over my own ankles, why not."'):
+            with self.subTest(line=line):
+                self.assertEqual(find_leaks(said(("d", line)), "Bonnie", FACTS, ["Bonnie", "Eric"]), [])
+        self.assertEqual(len(find_leaks(said(("d", '"My ankle hurts."')), "Bonnie", FACTS, ["Bonnie", "Eric"])), 1)
+
     def test_slip_in_front_of_someone_who_does_not_know(self):
         leaks = find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Bonnie", "Eric"])
         self.assertEqual(len(leaks), 1)
