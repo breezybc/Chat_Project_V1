@@ -150,8 +150,8 @@ class PrivateFactTests(unittest.TestCase):
         pack = self.load(["The bus leaves at six.",
                           {"text": "Ann's knee is hurt.", "known_by": ["ann", "Sam"]}])
         self.assertEqual(pack["settings"]["plot"]["fixed_facts"], [
-            {"text": "The bus leaves at six.", "known_by": [], "keys": []},
-            {"text": "Ann's knee is hurt.", "known_by": ["Ann", "Sam Ortiz"], "keys": []},
+            {"text": "The bus leaves at six.", "known_by": [], "keys": [], "minor": False},
+            {"text": "Ann's knee is hurt.", "known_by": ["Ann", "Sam Ortiz"], "keys": [], "minor": False},
         ])
 
     def test_unknown_knower_is_an_error(self):
@@ -183,9 +183,32 @@ class PrivateFactTests(unittest.TestCase):
         self.assertNotIn("Bo is quitting", prompts["Sam"])
         self.assertNotIn("PRIVATE FACTS", prompts["Sam"])
 
+    def test_a_minor_fact_is_background(self):
+        """John, Dec 10: Bonnie's ankle is a minor fact, not the story."""
+        prompts = self.prompts(self.load([
+            {"text": "Ann's knee is a little sore.", "known_by": ["Ann"], "minor": True},
+            {"text": "Bo is quitting.", "known_by": ["Bo"]},
+        ]))
+        self.assertIn("IN THE BACKGROUND", prompts["Ann"])
+        self.assertIn("Ann's knee is a little sore. (only Ann knows this)", prompts["Ann"])
+        self.assertNotIn("FIXED FACTS", prompts["Ann"])
+        self.assertNotIn("knee", prompts["Bo"])
+        # The narrator sees it as background, not among the private facts.
+        narrator = prompts["Narrator"]
+        self.assertIn("Ann's knee is a little sore. (known only to Ann)", narrator)
+        self.assertLess(narrator.index("Bo is quitting"), narrator.index("IN THE BACKGROUND"))
+        self.assertGreater(narrator.index("Ann's knee"), narrator.index("IN THE BACKGROUND"))
+        with self.assertRaises(StoryPackError):
+            self.load([{"text": "x", "known_by": ["Ann"], "minor": "yes"}])
+
+    def test_pitch_rivals_ankle_is_minor(self):
+        pack = load_pack(Path(__file__).resolve().parents[1] / "stories" / "pitch_rivals")
+        ankle = next(f for f in pack["settings"]["plot"]["fixed_facts"] if "ankle" in f["keys"])
+        self.assertTrue(ankle["minor"])
+
     def test_old_string_facts_still_work(self):
         settings = story_settings({"plot": {"fixed_facts": ["The cat did it."]}})
-        self.assertEqual(settings["plot"]["fixed_facts"], [{"text": "The cat did it.", "known_by": [], "keys": []}])
+        self.assertEqual(settings["plot"]["fixed_facts"], [{"text": "The cat did it.", "known_by": [], "keys": [], "minor": False}])
 
     def test_pitch_rivals_keeps_secrets_private(self):
         pack = load_pack(STORIES_DIR / "pitch_rivals")

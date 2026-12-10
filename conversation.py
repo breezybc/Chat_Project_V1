@@ -15,8 +15,8 @@ import conditions as conditions_module
 
 from agency import Agency, stance
 from echo_guard import ECHO_WINDOW, OWN_ECHO_MESSAGES, dialogue_sentences, find_echoes, remove_sentences
-from motif_guard import RECENT_MESSAGES, overused_words
-from secret_guard import SECRET_WINDOW, find_leaks, find_narrated_leaks, guarded
+from motif_guard import RECENT_MESSAGES, overused_words, strip_tics, tics
+from secret_guard import SECRET_WINDOW, find_leaks, find_mixups, find_narrated_leaks, guarded
 from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
 from llm_client import (
     CHARACTER_THINKING, generate_memory_response, generate_outcome_response,
@@ -128,6 +128,10 @@ class Conversation:
     - "secret":       {"speaker", "lines", "facts", "unaware", "action"} a reply
                       said a private fact out loud in front of people who
                       don't know it (secret_guard.py); same actions as "echo"
+    - "mixup":        {"speaker", "lines", "owners", "kinds", "action"} a reply
+                      took someone else's private fact as the speaker's own
+                      ("own") or narrated one the speaker doesn't know
+                      ("unknown"; secret_guard.find_mixups); same actions
     - "relationships": {"events", "changes"} what happened between people in a
                       batch, and the relationship changes it made (relationships.py)
     - "memory":       {"added", "resolved", "shared", "summary", "reinforced",
@@ -145,7 +149,8 @@ class Conversation:
                       unmarked narration was separated from speech
                       ("narration" is a count), lines given to other
                       characters were dropped, or narration beats written as
-                      "I" were rewritten in the third person (a count)
+                      "I" were rewritten in the third person (a count); "tics" (a count) and "words": overused
+                      verbal tics cut where tagged on (motif_guard.strip_tics)
     - "milestone":    {"reason"} a natural break (a time skip, a chapter
                       summary): a good moment to review how the characters
                       have changed (/evolve). Only offered; nothing changes
@@ -729,7 +734,27 @@ class Conversation:
             self.story.get("premise") or "", *users,
         ])
         signature = " ".join([*(card or {}).get("voice_lines", []), (card or {}).get("speech_style", "")])
-        return overused_words(ai, exempt, signature)
+        name = (card or {}).get("name")
+        own = [text(e) for e in self.history if e["message_type"] != "user" and name
+               and (e["speaker"] == name or any(s.get("voice") == name for s in e["segments"]))]
+        borrowed = [tic for other in self.story["characters"] if other.get("name") != name
+                    for tic in tics(other.get("speech_style", ""))]
+        return overused_words(ai, exempt, signature, own=own,
+                              own_tics=tics((card or {}).get("speech_style", "")), borrowed=borrowed)
+
+    def _tics_to_cut(self, overused):
+        """The verbal tics among `overused` (any card's quoted speech-style
+        words): strip_tics cuts them where they're only tagged on."""
+        every = {tic for card in self.story["characters"] for tic in tics(card.get("speech_style", ""))}
+        return [word for word in overused or () if word.lower() in every]
+
+    def _cut_tics(self, speaker, segments, overused):
+        words = self._tics_to_cut(overused)
+        segments, cuts = strip_tics(segments, words)
+        if cuts:
+            self._emit("cleanup", speaker=speaker, narration=0, removed=0, first_person=0,
+                       tics=cuts, words=words)
+        return segments
 
     def _voiced_note(self):
         """Router note after a side character spoke: the exchange isn't over
@@ -969,15 +994,18 @@ class Conversation:
                         found.append(leak)
             return found
 
+        own_conditions = [c["name"] for c in character_profile.get("conditions") or ()]
+
         def problems(reply):
             return (
                 find_echoes(reply, earlier, openers, voice_lines),
                 find_user_control(reply, user_name, latest, user_pronouns, nearby),
                 part_leaks(reply),
                 self._narrated_leaks(reply, heard, memories),
+                find_mixups(reply, who, facts, people, own_conditions, heard, memories),
             )
 
-        def report(echoes, control, leaks, narrated, action):
+        def report(echoes, control, leaks, narrated, mixed, action):
             if echoes:
                 self._emit("echo", speaker=speaker, lines=[s for s, _ in echoes],
                            sources=[source for _, source in echoes], action=action)
@@ -989,24 +1017,31 @@ class Conversation:
                                facts=[fact for _, fact, _ in found],
                                unaware=sorted({p for _, _, people in found for p in people}),
                                action=action)
+            if mixed:
+                self._emit("mixup", speaker=who, lines=[s for s, _, _, _ in mixed],
+                           owners=[owner for _, _, owner, _ in mixed],
+                           kinds=[kind for _, _, _, kind in mixed], action=action)
 
-        echoes, control, leaks, narrated = problems(segments)
-        if not echoes and not control and not leaks and not narrated:
+        echoes, control, leaks, narrated, mixed = problems(segments)
+        if not echoes and not control and not leaks and not narrated and not mixed:
             return segments
-        report(echoes, control, leaks, narrated, "retried")
+        report(echoes, control, leaks, narrated, mixed, "retried")
         retry = produce(
             [s for s, _ in echoes] or None, control or None,
             [(s, people) for s, _, people in leaks] or None,
             [s for s, _, _ in narrated] or None,
+            [(s, owner, kind) for s, _, owner, kind in mixed] or None,
         )
         if retry:
-            echoes, control, leaks, narrated = problems(retry)
-            if not echoes and not control and not leaks and not narrated:
+            echoes, control, leaks, narrated, mixed = problems(retry)
+            if not echoes and not control and not leaks and not narrated and not mixed:
                 return retry
             segments = retry
-        report(echoes, control, leaks, narrated, "removed")
-        segments = remove_sentences(segments, [s for s, _ in echoes] + [s for s, _, _ in leaks])
-        return drop_bare_tags(remove_narration(segments, list(control) + [s for s, _, _ in narrated]))
+        report(echoes, control, leaks, narrated, mixed, "removed")
+        mixed_lines = [s for s, _, _, _ in mixed]
+        segments = remove_sentences(segments, [s for s, _ in echoes] + [s for s, _, _ in leaks] + mixed_lines)
+        return drop_bare_tags(remove_narration(
+            segments, list(control) + [s for s, _, _ in narrated] + mixed_lines))
 
     def _narrated_leaks(self, segments, heard=None, memories=None):
         """Narration in `segments` that explains a private fact to the
@@ -1467,7 +1502,7 @@ class Conversation:
             initiative = chosen[1] if chosen and chosen[0] == speaker else None
             initiative_mode = chosen[3] if chosen and len(chosen) > 3 else ("lead" if carry_on else "scene")
 
-            def produce(avoid=None, took_control=None, leaked=None, narrated=None):
+            def produce(avoid=None, took_control=None, leaked=None, narrated=None, mixed=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
                 def turn_prompt(transcript):
                     return build_turn_prompt(
@@ -1491,6 +1526,7 @@ class Conversation:
                         overused=overused,
                         intimate=intimate_section,
                         narrated=narrated,
+                        mixed=mixed,
                         state=state_note,
                         initiative=initiative,
                         initiative_mode=initiative_mode,
@@ -1525,7 +1561,7 @@ class Conversation:
                         self._emit("cleanup", speaker=speaker, narration=0, removed=0, first_person=0,
                                    second_person=rewritten)
                     return trim_segments(segments, profile)
-                return self._clean_reply(speaker, segments, profile)
+                return self._cut_tics(speaker, self._clean_reply(speaker, segments, profile), overused)
 
             segments = produce()
             if not segments:

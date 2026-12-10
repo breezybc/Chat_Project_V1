@@ -81,9 +81,19 @@ def _gives_away(sentence, speaker, fact, people=None, line="", whose=None):
             before = [w.strip('"“”*,').casefold() for w in sentence[:match.start()].split()[-2:]]
             if _someone_elses(sentence, match.start(), whose or _owner(fact), people, line):
                 continue
+            # "My ankles", plural, from the owner of one sore ankle is a
+            # figure of speech ("my ankles are glued to the turf", dec10a,
+            # twice), not the secret.
+            if owner and "my" in before and _plural_of(match.group(), key):
+                continue
             if owner or "my" not in before:
                 return True
     return False
+
+
+def _plural_of(word, key):
+    """Whether `word` is the plural of a one-word key ("ankles" for "ankle")."""
+    return " " not in key and word.casefold() in (key.casefold() + "s", key.casefold() + "es")
 
 
 _POINTING = {"your", "her", "his", "their", "that", "those"}
@@ -314,3 +324,116 @@ def _sentences_with_lines(segments):
         line = next((text for text in lines if sentence in text), sentence)
         result.append((sentence, line))
     return result
+
+
+# ----- whose fact is whose (error 10) ---------------------------------------------
+#
+# The secret guard above catches a fact said in front of the wrong people. A
+# mix-up is different: the speaker takes someone else's private fact as their
+# own ("I'm done hiding my ankles", Maddie, Dec 6; "wrapping her own ankle";
+# "my ankles", Dec 8), or their own narration shows what only the owner knows
+# ("ignoring the way Bonnie's ankle screams", Maddie, dec9b, who doesn't
+# know). Both come from a 9B model attaching the most-seen word to whoever is
+# speaking. Read in Python, with no model call:
+# - "own": a key after "my" in the speaker's dialogue, or after "her own",
+#   "<speaker>'s" or a pronoun pointing back at the speaker in their own
+#   narration. Not when the speaker has a condition of that name on their
+#   own card, or someone else just tied the key to the speaker ("Maddie,
+#   how's your ankle?", "Maddie's ankle").
+# - "unknown": a key aimed at the owner (by name, or by a pronoun whose
+#   nearest named person is the owner) in the narration of someone not in
+#   on the fact. Dialogue is the secret guard's (find_leaks).
+
+_OWN_POINTERS = {"her", "his", "their"}
+# Posture, not the fact: "crossing her ankles" (seen in 3 of the old runs).
+_POSTURE = re.compile(r"\bcross(?:es|ed|ing)?\s+(?:her|his|their|my)\s+(?:legs\s+at\s+the\s+)?ankles\b",
+                      re.IGNORECASE)
+
+
+def _named_before(text, people):
+    """The person (canonical name) named last in `text`, or None."""
+    found = _labels_in(text, people)
+    return (people[found[-1][1]].get("name") or found[-1][1]) if found else None
+
+
+def _labels_of(name, people):
+    return [label for label, info in (people or {}).items() if (info.get("name") or label) == name] or [name]
+
+
+def _tied_to(speaker, fact, earlier, people):
+    """Whether someone else's recent line ties one of the fact's keys to
+    `speaker` ("Maddie's ankle", "Maddie, how's your ankle?")."""
+    labels = _labels_of(speaker, people)
+    for item in earlier:
+        who, segments = item[0], item[1]
+        for segment in segments:
+            if (segment.get("voice") or who) == speaker:
+                continue
+            for sentence in split_sentences(segment.get("text", "")) or [segment.get("text", "")]:
+                if mentions(sentence, fact["keys"]) and any(
+                        re.search(rf"(?<!\w){re.escape(label)}(?!\w)", sentence) for label in labels):
+                    return True
+    return False
+
+
+def find_mixups(segments, speaker, facts, people=None, own_conditions=(), earlier=(), memories=()):
+    """Sentences in `speaker`'s reply that mix up whose private fact is
+    whose (see the notes above). `people` maps every name and alias to
+    {"name", "pronouns"}, `own_conditions` are the condition names on the
+    speaker's own card, `earlier` the recent messages as for find_leaks.
+    Returns [(sentence, fact text, owner, kind)], kind "own" or "unknown"."""
+    people = people or {}
+    labels = _labels_of(speaker, people)
+    pronouns = str((people.get(speaker) or {}).get("pronouns") or "").casefold()
+    fits = _FITS.get(pronouns)
+    found, flagged = [], set()
+    for fact in guarded(facts):
+        owner = _owner(fact, facts)
+        if not owner or owner == speaker:
+            continue
+        has_own = any(part.casefold().startswith(tuple(k.casefold() for k in fact["keys"]))
+                      or any(k.casefold() in part.casefold() for k in fact["keys"])
+                      for part in own_conditions)
+        check_own = not has_own and not _tied_to(speaker, fact, earlier, people)
+        knows = speaker in fact["known_by"] or aware(speaker, fact, facts, memories) \
+            or _said_by_others(fact, speaker, earlier, speaker, people)
+        for segment in segments:
+            narration = segment.get("type") != "dialogue"
+            text = segment.get("text", "")
+            for sentence in split_sentences(text) or [text]:
+                if sentence in flagged or _POSTURE.search(sentence):
+                    continue
+                for key in fact["keys"]:
+                    kind = None
+                    for match in _pattern(key).finditer(sentence):
+                        lead = sentence[:match.start()]
+                        words = [w.strip('"“”*,.!?').casefold() for w in lead.split()[-3:]]
+                        context = (text[:text.find(sentence)] if sentence in text else "") + lead
+                        if not narration:
+                            if check_own and "my" in words[-2:]:
+                                kind = "own"
+                            continue
+                        # Narration: whose is it?
+                        if check_own and ("own" in words[-2:] and _OWN_POINTERS & set(words[-3:])
+                                          or any(re.search(rf"(?<!\w){re.escape(label)}['’]s(?:\s+[\w-]+)?\s*$", lead)
+                                                 for label in labels)):
+                            kind = "own"
+                        elif re.search(rf"(?<!\w)(?:{'|'.join(map(re.escape, _labels_of(owner, people)))})['’]s(?:\s+[\w-]+)?\s*$", lead):
+                            kind = None if knows else "unknown"
+                        else:
+                            pointer = next((w for w in reversed(words) if w in _OWN_POINTERS), None)
+                            if pointer is None:
+                                continue
+                            named = _named_before(context, people)
+                            if named in (None, speaker):
+                                if check_own and (fits is None or pointer in fits):
+                                    kind = "own"
+                            elif named == owner and not knows:
+                                kind = "unknown"
+                        if kind:
+                            break
+                    if kind:
+                        flagged.add(sentence)
+                        found.append((sentence, fact["text"], owner, kind))
+                        break
+    return found

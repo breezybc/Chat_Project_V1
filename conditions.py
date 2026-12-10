@@ -12,13 +12,19 @@ A card may carry "conditions":
       "hurt": ["lands awkwardly", ...],   # a knock that makes it worse at once
       "treat": ["ice", "tape", ...],      # treatment, from someone they trust or a trainer
       "carers": ["trainer", "physio"],    # people whose treatment always counts
-      "known_by": ["Bonnie"]              # who may see the level in their prompt (the owner)
+      "known_by": ["Bonnie"],             # who may see the level in their prompt (the owner)
+      "strain_cap": 1                     # optional: how far routine play alone can take it
     }]
 
 How it drifts, in Python, after each batch (CharacterState.update_conditions):
 - strain: a batch that shows play (a "strain" word in narration) while the
   character is in that scene adds one; STRAIN_STEP of them raise the level a
-  step. Being named with a "hurt" word raises it a step at once.
+  step, but only up to the condition's strain cap (STRAIN_CAP, level 1, by
+  default). Being named with a "hurt" word raises it a step at once, past
+  the cap: that's the "something serious". Once it's past the cap, playing
+  on it wears it down again. (John, Dec 10: the ankle is a minor fact that
+  doesn't affect the story unless something serious happens. Before, three
+  hard sessions took it to level 2, where its sign showed every turn.)
 - treatment: a sentence that names the character (or her own narration about
   herself) with a "treat" word lowers it a step, when it also names someone
   she trusts (her trust in them at least TRUST_MIN) or one of the "carers",
@@ -35,6 +41,7 @@ import re
 MAX_LEVEL = 4
 STRAIN_STEP = 3        # batches of play that raise the level a step
 REST_DAYS = 2          # quiet story days that lower it a step
+STRAIN_CAP = 1         # routine play alone takes a condition no higher than this
 TRUST_MIN = 1
 
 
@@ -59,7 +66,11 @@ def load(value, where):
             if not isinstance(items, list) or not all(isinstance(i, str) and i.strip() for i in items):
                 raise ValueError(f"{where}: conditions item {number}: '{key}' must be a list of words.")
             lists[key] = [i.strip() for i in items]
-        found.append({"name": entry["name"].strip(), "start": start, "signs": [s.strip() for s in signs], **lists})
+        cap = entry.get("strain_cap", STRAIN_CAP)
+        if not isinstance(cap, int) or isinstance(cap, bool) or not 0 <= cap <= MAX_LEVEL:
+            raise ValueError(f"{where}: conditions item {number}: 'strain_cap' must be 0-{MAX_LEVEL}.")
+        found.append({"name": entry["name"].strip(), "start": start, "signs": [s.strip() for s in signs],
+                      "strain_cap": cap, **lists})
     return found
 
 
@@ -110,9 +121,11 @@ def read_batch(condition, name, messages, present, trusted, others):
     return result
 
 
-def apply(record, reading, day):
+def apply(record, reading, day, cap=MAX_LEVEL):
     """Move one condition record ({"level", "strain", "quiet_since",
-    "treated_day", "log"}) by a batch reading. Returns (before, after) or None."""
+    "treated_day", "log"}) by a batch reading. Strain alone doesn't raise it
+    to `cap` or past it from below (the condition's strain_cap). Returns
+    (before, after) or None."""
     before = record["level"]
     if reading["strain"]:
         record["strain"] += 1
@@ -123,8 +136,9 @@ def apply(record, reading, day):
         record["quiet_since"] = day
     if record["strain"] >= STRAIN_STEP:
         record["strain"] = 0
-        record["level"] = min(MAX_LEVEL, record["level"] + 1)
-        record["log"].append(f"day {day + 1}: worse, from playing on it")
+        if record["level"] != cap:
+            record["level"] = min(MAX_LEVEL, record["level"] + 1)
+            record["log"].append(f"day {day + 1}: worse, from playing on it")
     if reading["treated"] and record.get("treated_day") != day and record["level"] > 0:
         record["level"] -= 1
         record["treated_day"] = day

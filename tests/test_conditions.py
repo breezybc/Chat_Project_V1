@@ -80,9 +80,24 @@ class DriftTests(unittest.TestCase):
         conditions.apply(self.record, {"strain": 1, "hurt": None, "treated": None}, 4)
         self.assertIsNone(conditions.rest(self.record, 5))
 
+    def test_strain_stops_at_the_cap_and_a_knock_goes_past_it(self):
+        for _ in range(conditions.STRAIN_STEP * 3):
+            conditions.apply(self.record, {"strain": 1, "hurt": None, "treated": None}, 0, cap=1)
+        self.assertEqual(self.record["level"], 1)
+        conditions.apply(self.record, {"strain": 0, "hurt": "x", "treated": None}, 0, cap=1)
+        self.assertEqual(self.record["level"], 2)
+        for _ in range(conditions.STRAIN_STEP):
+            conditions.apply(self.record, {"strain": 1, "hurt": None, "treated": None}, 0, cap=1)
+        self.assertEqual(self.record["level"], 3)
+
+    def test_the_default_cap_is_minor(self):
+        self.assertEqual(ANKLE["strain_cap"], conditions.STRAIN_CAP)
+        self.assertEqual(conditions.STRAIN_CAP, 1)
+
     def test_bad_cards_are_refused(self):
         for bad in ([{"name": "x", "signs": ["a"]}], [{"signs": [""] * 5}], "ankle",
-                    [{"name": "x", "signs": [""] * 5, "start": 9}]):
+                    [{"name": "x", "signs": [""] * 5, "start": 9}],
+                    [{"name": "x", "signs": [""] * 5, "strain_cap": 7}]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 conditions.load(bad, "test")
 
@@ -90,10 +105,13 @@ class DriftTests(unittest.TestCase):
 class StateTests(unittest.TestCase):
     def test_signs_show_in_her_own_prompt_only_and_state_shows_the_level(self):
         state = CharacterState([{"name": "Bonnie", "conditions": [ANKLE]}, {"name": "Maddie"}], {"name": "Eric"})
-        self.assertIn("- Body: A dull ache.", state.block("Bonnie"))
+        # Level 1 is minor (the strain cap): no sign.
+        self.assertNotIn("Body", state.block("Bonnie"))
+        state.state["conditions"]["Bonnie"]["ankle"]["level"] = 2
+        self.assertIn("- Body: Stiff when cutting.", state.block("Bonnie"))
         self.assertNotIn("ankle", state.block("Bonnie"))
         self.assertEqual(state.block("Maddie"), "")
-        self.assertIn("ankle: level 1 of 4", state.describe("Bonnie"))
+        self.assertIn("ankle: level 2 of 4", state.describe("Bonnie"))
         state.state["conditions"]["Bonnie"]["ankle"]["level"] = 0
         self.assertNotIn("Body", state.block("Bonnie"))
 
@@ -107,13 +125,28 @@ class StateTests(unittest.TestCase):
 
 class EngineTests(EngineTestCase):
     def test_play_wears_it_down_and_undo_restores_it(self):
-        self.conv.profile("Alex")["conditions"] = [ANKLE]
-        self.conv.character_state.profiles["Alex"]["conditions"] = [ANKLE]
+        worn = {**ANKLE, "strain_cap": conditions.MAX_LEVEL}
+        self.conv.profile("Alex")["conditions"] = [worn]
+        self.conv.character_state.profiles["Alex"]["conditions"] = [worn]
         for _ in range(conditions.STRAIN_STEP):
             self.say("*The sprint drill goes on.* Again!", "Alex")
         self.assertEqual(self.conv.character_state.state["conditions"]["Alex"]["ankle"]["level"], 2)
         self.assertTrue(self.conv.undo_last_turn())
         self.assertEqual(self.conv.character_state.state["conditions"]["Alex"]["ankle"]["strain"], 2)
+
+    def test_routine_play_keeps_a_minor_condition_minor(self):
+        """John, Dec 10: the ankle stays a minor fact unless something serious
+        happens. Play alone stops at the strain cap; a knock goes past it."""
+        minor = {**ANKLE, "strain_cap": conditions.STRAIN_CAP}
+        self.conv.profile("Alex")["conditions"] = [minor]
+        self.conv.character_state.profiles["Alex"]["conditions"] = [minor]
+        for _ in range(conditions.STRAIN_STEP * 2):
+            self.say("*The sprint drill goes on.* Again!", "Alex")
+        state = self.conv.character_state
+        self.assertEqual(state.state["conditions"]["Alex"]["ankle"]["level"], 1)
+        self.assertNotIn("Body", state.block("Alex"))
+        self.say("*Alex lands awkwardly and goes down.* Ow.", "Alex")
+        self.assertEqual(state.state["conditions"]["Alex"]["ankle"]["level"], 2)
 
 
 if __name__ == "__main__":

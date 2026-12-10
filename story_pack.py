@@ -106,7 +106,7 @@ STORY_SUBKEYS = {
     "walk_ons": ("roles", "hooks"),
     "character_state": CHARACTER_STATE_KEYS,
 }
-FACT_KEYS = ("text", "known_by", "keys")
+FACT_KEYS = ("text", "known_by", "keys", "minor")
 PLACE_KEYS = ("name", "aliases", "inside", "owner", "door", "kind", "summary", "details", "regulars", "story_use")
 DOOR_STATES = ("open", "closed")
 SUPPORTING_KEYS = ("name", "aliases", "pronouns", "description", "speech_style", "voice_lines")
@@ -151,16 +151,19 @@ class StoryPackError(ValueError):
 
 
 def fixed_fact(entry):
-    """One plot.fixed_facts entry as {"text", "known_by", "keys"}. A plain
-    string (the older format) is a public fact: known_by is empty. "keys" are
-    words that would give a private fact away (secret_guard.py)."""
+    """One plot.fixed_facts entry as {"text", "known_by", "keys", "minor"}. A
+    plain string (the older format) is a public fact: known_by is empty.
+    "keys" are words that would give a private fact away (secret_guard.py);
+    "minor" marks a background fact that doesn't drive the story unless
+    something serious happens to it (prompts.py, "IN THE BACKGROUND")."""
     if isinstance(entry, dict):
         return {
             "text": str(entry.get("text", "")).strip(),
             "known_by": list(entry.get("known_by") or []),
             "keys": list(entry.get("keys") or []),
+            "minor": bool(entry.get("minor")),
         }
-    return {"text": str(entry).strip(), "known_by": [], "keys": []}
+    return {"text": str(entry).strip(), "known_by": [], "keys": [], "minor": False}
 
 
 def story_settings(settings):
@@ -318,7 +321,8 @@ def _load_walk_ons(value, story_file):
 def _load_fixed_facts(value, story_file):
     """story.json plot.fixed_facts: each entry is a string (a public fact) or
     {"text": "...", "known_by": ["Name", ...]} (a private one), optionally
-    with "keys": ["word", ...] that would give it away (secret_guard.py).
+    with "keys": ["word", ...] that would give it away (secret_guard.py)
+    and "minor": true for a background fact (story_pack.fixed_fact).
     Names are checked against the cast once the characters are loaded."""
     if value is None:
         return []
@@ -329,7 +333,7 @@ def _load_fixed_facts(value, story_file):
         where = f"{story_file}: plot.fixed_facts[{index}]"
         if isinstance(entry, str):
             if entry.strip():
-                facts.append({"text": entry.strip(), "known_by": [], "keys": []})
+                facts.append({"text": entry.strip(), "known_by": [], "keys": [], "minor": False})
             continue
         if not isinstance(entry, dict):
             raise StoryPackError(f"{where} must be text or an object with 'text' and 'known_by'.")
@@ -342,7 +346,10 @@ def _load_fixed_facts(value, story_file):
         keys = _string_list(entry.get("keys"), f"{where}: 'keys'")
         if keys and not known_by:
             raise StoryPackError(f"{where}: 'keys' guard a private fact; add 'known_by'.")
-        facts.append({"text": text.strip(), "known_by": known_by, "keys": keys})
+        minor = entry.get("minor", False)
+        if not isinstance(minor, bool):
+            raise StoryPackError(f"{where}: 'minor' must be true or false.")
+        facts.append({"text": text.strip(), "known_by": known_by, "keys": keys, "minor": minor})
     return facts
 
 

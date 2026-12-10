@@ -529,7 +529,8 @@ class CharacterState:
                 record = self._conditions(name, day)[condition["name"]]
                 reading = condition_rules.read_batch(condition, name, messages, name in present,
                                                      trusted(name), list(self.profiles))
-                moved = condition_rules.apply(record, reading, day)
+                moved = condition_rules.apply(record, reading, day,
+                                              condition.get("strain_cap", condition_rules.STRAIN_CAP))
                 if moved:
                     changes.append((name, condition["name"], *moved))
         return changes
@@ -543,6 +544,11 @@ class CharacterState:
         signs = []
         for condition in self.profiles.get(name, {}).get("conditions") or ():
             record = self._conditions(name)[condition["name"]]
+            # At or under the strain cap it's minor: nothing to feel or show
+            # (John, Dec 10: it doesn't affect the story unless something
+            # serious happens).
+            if record["level"] <= condition.get("strain_cap", condition_rules.STRAIN_CAP):
+                continue
             text = condition["signs"][record["level"]]
             if text:
                 signs.append(text)

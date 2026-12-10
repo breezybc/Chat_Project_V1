@@ -201,6 +201,13 @@ class Renderer:
                 lines = "; ".join(f'"{line}"' for line in event["lines"])
                 print(f"\n[secret: {event['speaker']} gave away a private fact in front of "
                       f"{', '.join(event['unaware'])}: {lines}; {what}]")
+        elif kind == "mixup":
+            if self.debug:
+                what = "regenerating" if event["action"] == "retried" else "cut from the reply"
+                lines = "; ".join(
+                    f'"{line}" ({owner}\'s{", not known to them" if k == "unknown" else ""})'
+                    for line, owner, k in zip(event["lines"], event["owners"], event["kinds"]))
+                print(f"\n[mix-up: {event['speaker']} mixed up whose fact is whose: {lines}; {what}]")
         elif kind == "intimacy":
             if self.debug:
                 why = f" ({event['reason']})" if event.get("reason") else ""
@@ -301,6 +308,8 @@ class Renderer:
                 if event.get("second_person"):
                     parts.append(f"rewrote \"you\" in {plural(event['second_person'], 'narration beat')} "
                                  "as your character")
+                if event.get("tics"):
+                    parts.append(f"cut {plural(event['tics'], 'tagged-on tic')} ({', '.join(event['words'])})")
                 print(f"\n[cleanup: {event['speaker']}: {', '.join(parts)}]")
 
 

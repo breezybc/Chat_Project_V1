@@ -31,16 +31,19 @@ def _fact_sections(facts, knower=None, narrator=False):
     narrator speaking for a side character (`knower` set) gets only what that
     person knows: a voice reads its own prompt too literally to be trusted
     with the rest."""
-    public, own, hidden = [], [], []
+    public, own, hidden, background = [], [], [], []
     for fact in map(fixed_fact, facts):
+        # A minor fact (John, Dec 10: Bonnie's ankle) goes to its own section,
+        # framed as background, so it doesn't become what the scene is about.
         if not fact["known_by"]:
-            public.append(fact["text"])
+            (background if fact["minor"] else public).append(fact["text"])
         elif knower in fact["known_by"]:
             others = [name for name in fact["known_by"] if name != knower]
             note = f"only {knower} and {_names(others)} know this" if others else f"only {knower} knows this"
-            own.append(f"{fact['text']} ({note})")
+            (background if fact["minor"] else own).append(f"{fact['text']} ({note})")
         elif narrator and knower is None:
-            hidden.append(f"{fact['text']} (known only to {_names(fact['known_by'])})")
+            (background if fact["minor"] else hidden).append(
+                f"{fact['text']} (known only to {_names(fact['known_by'])})")
     sections = []
     if public or own:
         sections.append(
@@ -53,6 +56,14 @@ def _fact_sections(facts, knower=None, narrator=False):
             "them in narration or let anyone else learn them unless the story shows "
             "how. Show at most an outward sign anyone could notice, such as a wince "
             "or a phone turned face down):\n" + _bullets(hidden)
+        )
+    if background:
+        sections.append(
+            "IN THE BACKGROUND (true but minor; never contradict them, never state a private "
+            "one in front of people who don't know it. They don't drive the story: don't bring "
+            "them up, build a scene, a joke or a worry on them, or let them change what anyone "
+            "does, unless something serious happens to them in the scene itself):\n"
+            + _bullets(background)
         )
     return sections
 
@@ -375,6 +386,7 @@ def build_turn_prompt(
     hearing=None,
     intimate=None,
     narrated=None,
+    mixed=None,
     state=None,
     initiative=None,
     initiative_mode="lead",
@@ -477,7 +489,8 @@ def build_turn_prompt(
     if overused:
         sections.append(
             f"OVERUSED LATELY: {', '.join(overused)}. These keep coming back in recent turns. "
-            "Leave them out this turn: find something new to say, notice or do."
+            "Leave them out this turn, even a pet name or catchphrase your card gives you, and "
+            "don't borrow another character's: find something new to say, notice or do."
         )
     rejected = []
     if avoid:
@@ -506,6 +519,17 @@ def build_turn_prompt(
             + _bullets(f'"{line}"' for line in narrated)
             + "\nLeave it out of the narration. Show at most an outward sign anyone could notice, "
             "such as a wince, without explaining it."
+        )
+    if mixed:
+        lines = []
+        for line, owner, kind in mixed:
+            why = (f"that is {owner}'s, not {who_speaks}'s" if kind == "own"
+                   else f"only {owner} knows that; {who_speaks} doesn't")
+            lines.append(f'"{line}" ({why})')
+        rejected.append(
+            "It mixed up whose fact is whose:\n" + _bullets(lines)
+            + f"\nKeep to {who_speaks}'s own life and to what {who_speaks} could see or has been "
+            "told. Leave it out and write something else that fits the moment."
         )
     if rejected:
         sections.append("YOUR LAST DRAFT WAS REJECTED. " + "\n".join(rejected))
