@@ -282,7 +282,7 @@ class EventValidationTests(unittest.TestCase):
         # verify() checks against the messages (Python-first, Dec 7).
         self.assertEqual(events, [{"actor": "Maddie", "target": "Bonnie", "type": "mocked",
                                    "public": True, "matters": 1, "reason": "",
-                                   "quote": "", "ambiguous": False, "sore_spot": False}])
+                                   "quote": "", "ambiguous": False, "sore_spot": False, "about": ""}])
 
     def test_bad_json_means_no_events(self):
         self.assertEqual(self.r.detect_events([message("Maddie", "Hi")], [], [], lambda s, p: "oops"), [])

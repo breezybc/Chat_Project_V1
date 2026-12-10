@@ -9,6 +9,7 @@
   "supporting_cast": [
     {
       "name": "Coach Elena Reyes", "aliases": ["Coach", "Reyes", "Coach Reyes"], "pronouns": "she/her",
+      "talked_about_when_absent": true,
       "description": "Head coach. Blunt; rewards leadership over flair; alone decides the camp invite.",
       "speech_style": "Short, flat orders; never explains twice; calls players by surname.",
       "voice_lines": [

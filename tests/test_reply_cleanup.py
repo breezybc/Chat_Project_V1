@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import conversation as conversation_module  # noqa: E402
 from reply_cleanup import (  # noqa: E402
+    strip_foreign,
     drop_bare_tags,
     find_user_control,
     is_bare_tag,
@@ -85,6 +86,25 @@ class RepairTests(unittest.TestCase):
         segments, report = repair_segments([d('"Deal?" "Deal," Eric says.')], "Maddie", OTHERS)
         self.assertEqual(segments, [d('"Deal?"')])
         self.assertTrue(report["removed"])
+
+    def test_a_tag_in_its_own_narration_gives_the_quote_away(self):
+        # live, dec10b: Bonnie's reply ended with a line and "*Maddie says,
+        # her voice low...*", and the line was read as Bonnie mocking Maddie.
+        segments, report = repair_segments(
+            [n("Bonnie pivots on the toe of her cleat."), d('"Do not get ahead of yourself, Carter."'),
+             d('"I do not care about your ego if you keep feeding me goals like that."'),
+             n("Maddie says, her voice low and focused as she resets her stance.")],
+            "Bonnie", ["Maddie", "Malik", "Eric"])
+        self.assertEqual(segments, [n("Bonnie pivots on the toe of her cleat."),
+                                    d('"Do not get ahead of yourself, Carter."')])
+        self.assertEqual(len(report["removed"]), 1)
+        segments, _ = repair_segments([n("Malik says,"), d('"Not now."'), d('"Fine."')], "Bonnie", ["Malik"])
+        self.assertEqual(segments, [d('"Fine."')])
+        # Her own tag, or another name that isn't a tag, keeps the line.
+        kept = [d('"Fine."'), n("Bonnie says it flatly. Maddie rolls her eyes.")]
+        self.assertEqual(repair_segments(kept, "Bonnie", ["Maddie"])[0], kept)
+        kept = [d('"Fine."'), n("Maddie stares at her.")]
+        self.assertEqual(repair_segments(kept, "Bonnie", ["Maddie"])[0], kept)
 
     def test_lead_in_tag_for_another_character(self):
         segments = repair(d('"Move." Malik says, "Not now."'))
@@ -258,6 +278,15 @@ class EngineCleanupTests(EngineTestCase):
         self.say("We leave at six.", "Jordan")
         self.assertEqual(self.reply(), [n("Jordan crosses her arms."), d('"Six is too early. Make it seven."')])
         self.assertEqual(self.of_kind("cleanup")[0]["narration"], 1)
+
+    def test_stray_non_latin_characters_are_removed(self):
+        """Error 12 (Dec 6, seen once): "a指尖" in English narration."""
+        self.jordan_replies = ['*Jordan runs a指尖 along the table edge.* "Six is too early。"']
+        self.say("We leave at six.", "Jordan")
+        self.assertEqual(self.reply(), [n("Jordan runs a along the table edge."), d('"Six is too early."')])
+        self.assertEqual(self.of_kind("cleanup")[0]["foreign"], 1)
+        # A reply written in one of those scripts is left alone.
+        self.assertEqual(strip_foreign([d("「六時は早すぎる。」")]), ([d("「六時は早すぎる。」")], 0))
 
     def test_first_person_narration_is_rewritten(self):
         # Jordan's card has no pronouns, so they/them is used after the name.

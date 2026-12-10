@@ -7,7 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from length_profiles import build_profile  # noqa: E402
-from motif_guard import overused_words, strip_tics, tics  # noqa: E402
+from main import motif_line  # noqa: E402
+from motif_guard import motif_report, overused_words, strip_tics, tics  # noqa: E402
 from prompts import build_turn_prompt  # noqa: E402
 from test_persistence import EngineTestCase  # noqa: E402
 
@@ -94,6 +95,35 @@ class MotifEngineTests(EngineTestCase):
         self.say("Again?", "Alex")
         self.assertEqual(self.conv.history[1]["segments"][-1]["text"], '"Nice pass, babe."')
         self.assertEqual(self.conv.history[-1]["segments"][-1]["text"], '"Again. Faster."')
+
+    def test_the_motifs_reach_debug(self):
+        # Error 76 (Eric, Dec 10): the phrase, its uses over the last 20
+        # turns and who said it, shown in /debug; nothing is cut for it.
+        self.models.scripted["Alex"] = [f'"{line}"' for line in (
+            "Quit spinning your football.", "He keeps spinning his football.", "Still spinning the football?")]
+        for _ in range(3):
+            self.say("Hm.", "Alex")
+        self.say("Anyway.", "Alex")
+        motifs = [e for e in self.events if e["type"] == "motifs"][-1]
+        self.assertEqual(motifs["motifs"][0], {"phrase": "spinning your football", "uses": 3, "by": {"Alex": 3}})
+        self.assertEqual(motif_line({**motifs, "motifs": motifs["motifs"][:1]}),
+                         '[motifs, last 20 turns: "spinning your football" 3 (Alex 3)]')
+        # Measured, not cut: the reply keeps its words.
+        self.assertEqual(self.conv.history[5]["segments"][-1]["text"], '"Still spinning the football?"')
+
+    def test_the_report_counts_speakers_and_the_last_20_turns(self):
+        lines = [("user", "Eric", "Go.")]
+        for who, text in (("Bonnie", "The sticky floor again."), ("Maddie", "Mind the sticky floor."),
+                          ("Malik", "This sticky floor, man."), ("Bonnie", "Sticky floor, babe.")):
+            lines += [("character", who, text), ("user", "Eric", "Hm.")]
+        [found] = motif_report(lines)
+        # ("Sticky floor, babe." opens a sentence: a capital could be a name.)
+        self.assertEqual((found["phrase"], found["uses"]), ("sticky floor", 3))
+        self.assertEqual(found["by"], {"Maddie": 1, "Malik": 1, "Bonnie": 1})
+        # Older than 20 turns doesn't count; names never do.
+        self.assertEqual(motif_report(lines[:7] + [("user", "Eric", "Hm.")] * 20), [])
+        self.assertEqual(motif_report([("character", "Bonnie", "he asks malik again."), ("user", "Eric", ".")] * 5,
+                                      exempt="Malik"), [])
 
     def test_the_loop_reaches_the_next_prompt(self):
         self.models.scripted["Alex"] = [f'"{line}"' for line in (

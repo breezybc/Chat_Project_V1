@@ -53,6 +53,18 @@ class FindLeaksTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(find_leaks(said(("d", line)), "Bonnie", FACTS, ["Bonnie", "Eric"]), [])
         self.assertEqual(len(find_leaks(said(("d", '"My ankle hurts."')), "Bonnie", FACTS, ["Bonnie", "Eric"])), 1)
+        # live, dec10f: the plural with what's done for it is the secret.
+        line = '"Someone finally noticed my ankles are not the only thing I am taping today."'
+        self.assertEqual(len(find_leaks(said(("d", line)), "Bonnie", FACTS, ["Bonnie", "Eric"])), 1)
+
+    def test_the_owner_saying_your_means_the_listener(self):
+        # dec10c: Bonnie to Maddie, regenerated as a slip.
+        line = '"Don’t waste my time being polite while we’re trying to break your ankles."'
+        self.assertEqual(find_leaks(said(("d", line)), "Bonnie", FACTS, ["Bonnie", "Malik", "Eric"]), [])
+        self.assertEqual(len(find_leaks(said(("d", '"Your ankle? Mine is fine."')), "Bonnie", FACTS,
+                                        ["Bonnie", "Malik"])), 0)
+        self.assertEqual(len(find_leaks(said(("d", '"Stop staring at my ankle."')), "Bonnie", FACTS,
+                                        ["Bonnie", "Malik"])), 1)
 
     def test_slip_in_front_of_someone_who_does_not_know(self):
         leaks = find_leaks(SLIP, "Maddie", FACTS, ["Maddie", "Bonnie", "Eric"])

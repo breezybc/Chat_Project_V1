@@ -44,6 +44,17 @@ class ReadingTests(unittest.TestCase):
         self.assertFalse(read(message("Maddie", "Maddie lands awkwardly."))["hurt"])
         self.assertTrue(read(message("Bonnie", "She goes down hard and gets up fast."))["hurt"])
 
+    def test_a_hurt_word_done_on_purpose_is_no_knock(self):
+        # live, dec10b: "*Bonnie rolls her ankle casually, ignoring the
+        # twinge*" in her own reply took the minor ankle to level 2.
+        hurt = conditions.load([{**ANKLE, "hurt": ["rolls her ankle", "lands awkwardly"]}], "test")[0]
+        for text, knock in (("Bonnie rolls her ankle casually, ignoring the twinge that tugs behind it.", False),
+                            ("She rolls her ankle out of habit before the drill.", False),
+                            ("Bonnie rolls her ankle on the wet turf and winces.", True),
+                            ("Bonnie lands awkwardly after the header.", True)):
+            reading = conditions.read_batch(hurt, "Bonnie", [message("Bonnie", text)], True, [], ["Bonnie"])
+            self.assertEqual(bool(reading["hurt"]), knock, text)
+
     def test_treatment_counts_from_someone_she_trusts_or_a_trainer(self):
         self.assertFalse(read(message("Maddie", "Maddie hands Bonnie an ice pack."))["treated"])
         self.assertTrue(read(message("Maddie", "Maddie hands Bonnie an ice pack."), trusted=["Maddie"])["treated"])
@@ -135,7 +146,7 @@ class EngineTests(EngineTestCase):
         self.assertEqual(self.conv.character_state.state["conditions"]["Alex"]["ankle"]["strain"], 2)
 
     def test_routine_play_keeps_a_minor_condition_minor(self):
-        """John, Dec 10: the ankle stays a minor fact unless something serious
+        """Eric, Dec 10: the ankle stays a minor fact unless something serious
         happens. Play alone stops at the strain cap; a knock goes past it."""
         minor = {**ANKLE, "strain_cap": conditions.STRAIN_CAP}
         self.conv.profile("Alex")["conditions"] = [minor]

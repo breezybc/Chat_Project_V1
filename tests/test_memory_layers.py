@@ -170,6 +170,22 @@ class FactTests(MemoryTestCase):
         [valid] = mem._validate([news], ["Jordan"], mem.active())
         self.assertEqual(valid["supersedes"]["text"], "Jordan's ankle buckled during the drill.")
 
+    def test_an_unrelated_fact_under_the_same_key_is_not_news(self):
+        # live, dec10c: "Bonnie refused Eric's request to call over to the
+        # kitchen" replaced "Bonnie told Malik she is tired from clinicals",
+        # both filed as "Bonnie / schedule".
+        mem = self.conv.memory
+        self.say(CAFE)
+        message = self.rows()[-1]["id"]
+        self.store.add_memory(self.thread_id, "fact", "Jordan told Alex he is tired from clinicals.", message,
+                              ["Jordan", "Alex"], subject="Jordan", attribute="schedule")
+        other = fact("Jordan refused Eric's request to call over to the kitchen.", "Jordan", "schedule")
+        [valid] = mem._validate([other], ["Jordan", "Alex"], mem.active())
+        self.assertNotIn("supersedes", valid)
+        news = fact("Jordan is done with clinicals for the week.", "Jordan", "schedule")
+        [valid] = mem._validate([news], ["Jordan", "Alex"], mem.active())
+        self.assertEqual(valid["supersedes"]["text"], "Jordan told Alex he is tired from clinicals.")
+
     def test_the_same_fact_under_other_keys(self):
         """Live, dec8e: the bus at 7, then 9, came back as "Bus / schedule",
         "bus departure / time" and "bus schedule / time", three facts."""

@@ -208,7 +208,8 @@ class EngineTests(EngineTestCase):
     def test_reply_loses_the_coachs_line(self):
         self.system_prompts = []
         self.replies = ['*Alex jogs over.* "Run it again," Coach shouts. "Yes, Coach."']
-        self.say("Alex, Priya's vice-captain and she'd back me up.", "Alex")
+        # The user brings Coach up (error 77: otherwise she isn't part of the scene).
+        self.say("Alex, Priya's vice-captain and she'd back me up. Coach is watching.", "Alex")
         self.assertEqual(self.conv.history[-1]["segments"], [n("Alex jogs over."), d('"Yes, Coach."')])
         cleanup = [event for event in self.events if event["type"] == "cleanup"]
         self.assertIn("Coach shouts", cleanup[0]["removed"][0])

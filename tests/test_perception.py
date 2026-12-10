@@ -554,6 +554,37 @@ class PartWhisperTests(unittest.TestCase):
         self.assertIn("who is buying", eric)
         self.assertNotIn("Later", eric)
 
+    def test_live_dec10s_the_router_and_whom_it_was_whispered_to(self):
+        """Live, dec10s: Eric's "*whisper to Maddie* … *out loud to everyone:*"
+        became all whisper from the router's reading; and with no name at the
+        whisper, it went to whoever spoke last, not the one the narration
+        points at."""
+        entry = message(USER, "*I lean over and whisper to Maddie* Want to get out of here after this? "
+                              "*Then, out loud to everyone:* Who wants pizza?", self.scene,
+                        hint={"delivery": "whisper", "to": ["Maddie"]})
+        self.assertEqual(entry["perception"]["delivery"], NORMAL)
+        self.assertEqual(entry["perception"]["private"]["to"], ["Maddie"])
+        bonnie = json.dumps(perception.view_for([entry], "Bonnie", user_name=USER)[0])
+        self.assertIn("Who wants pizza", bonnie)
+        self.assertNotIn("get out of here", bonnie)
+        last = message("Bonnie", '"That collar is too stiff."', self.scene)
+        to_her = message("Malik", "*Malik looks at the collar Bonnie just roasted.* \"Keeps the bugs out,\" he says, "
+                                  "stepping closer to her and lowering his voice so only she can hear, "
+                                  "\"but I'd rather have you.\"", self.scene, history=[last])
+        self.assertEqual((to_her["perception"]["delivery"], to_her["perception"]["to"]), (WHISPER, ["Bonnie"]))
+        turned = message("Malik", "*Malik catches Maddie's hand and pivots away from Bonnie to face her.* "
+                                  "\"Don't touch the ice yet.\" *He leans in, lowering his voice so only she hears.* "
+                                  "\"Lead on.\"", self.scene, history=[last])
+        self.assertEqual(turned["perception"]["private"]["to"], ["Maddie"])
+        # dec10t: Eric asking Bonnie, out loud, to whisper to Maddie isn't Eric whispering.
+        ask = message(USER, "Bonnie, whisper to Maddie what you really think of Malik's shirt, then tell everyone "
+                            "out loud what you want to drink.", self.scene, hint={"delivery": "whisper", "to": ["Maddie"]})
+        self.assertEqual(ask["perception"]["delivery"], NORMAL)
+        self.assertEqual(audience(ask)["Malik"], FULL)
+        # Eric's own whisper still takes the router's reading.
+        mine = message(USER, "*I whisper* Meet me after.", self.scene, hint={"delivery": "whisper", "to": ["Maddie"]})
+        self.assertEqual((mine["perception"]["delivery"], mine["perception"]["to"]), (WHISPER, ["Maddie"]))
+
     def test_the_whole_message_whispered_is_still_a_whisper(self):
         entry = message("Bonnie", '*Bonnie leans in close to Maddie.* "Meet me after." "Bring the tape."', self.scene)
         self.assertEqual(entry["perception"]["delivery"], WHISPER)
@@ -866,12 +897,12 @@ class WitnessTests(unittest.TestCase):
         calls = []
         engine.apply_event = lambda event, witnesses: calls.append((event["narrated"], sorted(witnesses))) or []
         engine.detect_events = lambda *args, **kwargs: []
-        engine.verify = lambda read, messages: (read, [])
+        engine.verify = lambda read, messages, earlier=(): (read, [])
         scene = state(Eric=LIVING, Bonnie=LIVING, Maddie=LIVING, Malik=KITCHEN)
         heard = {"Bonnie": FULL, "Maddie": SAW, "Malik": HEARD, "Eric": FULL}
         base = {"actor": "Bonnie", "target": "Maddie", "type": "mocked", "matters": 1, "public": True}
         for narrated in (True, False):
-            engine.verify = lambda read, messages, narrated=narrated: (
+            engine.verify = lambda read, messages, earlier=(), narrated=narrated: (
                 [{**base, "narrated": narrated, "_at": 0}], [])
             engine.process_batch([{"speaker": "Bonnie", "segments": [], "scene_state": scene}], [], [], None,
                                  perceived_by=lambda entry: heard)

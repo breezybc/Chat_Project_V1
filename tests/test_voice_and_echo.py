@@ -210,9 +210,29 @@ class EchoGuardEngineTests(EngineTestCase):
         self.jordan_replies = [
             '*Jordan shrugs.* "Road trip to Durham, everybody pack light." Jordan says.',
             '*Jordan shrugs.* "Road trip to Durham, everybody pack light." Jordan says.',
+            '*Jordan shrugs.* "Road trip to Durham, everybody pack light." Jordan says.',
         ]
         self.say("We leave at six.", "Alex", "Jordan")
-        self.assertEqual(self.last_reply(), said(("n", "Jordan shrugs.")))
+        # Cut to narration only twice (error 51): the batch ends.
+        self.assertEqual([entry["speaker"] for entry in self.conv.history], ["Eric", "Alex"])
+        self.assertFalse(any("Jordan says" in s["text"] for e in self.conv.history for s in e["segments"]))
+
+    def test_a_reply_cut_to_narration_only_is_regenerated_once_more(self):
+        # Error 51 (Eric, Dec 9; live, dec10c turn 37): Bonnie's reply was cut
+        # to a shrug, and her next one answered the request a turn late.
+        copy = '"Road trip to Durham, everybody pack light."'
+        self.jordan_replies = [f"*Jordan shrugs.* {copy}", f"*Jordan shrugs.* {copy}",
+                               '*Jordan shrugs.* "Fine. I\'ll pack the cooler."']
+        self.say("We leave at six.", "Alex", "Jordan")
+        self.assertEqual(self.last_reply(), said(("n", "Jordan shrugs."), ("d", '"Fine. I\'ll pack the cooler."')))
+        self.assertEqual(len([p for p in self.prompts if "Write Jordan's next turn" in p]), 3)
+        self.assertTrue(any("cut to narration only" in e.get("text", "") for e in self.events))
+
+    def test_a_reply_that_was_narration_only_from_the_start_is_kept(self):
+        self.jordan_replies = ["*Jordan shrugs and keeps packing.*"]
+        self.say("We leave at six.", "Alex", "Jordan")
+        self.assertEqual(self.last_reply(), said(("n", "Jordan shrugs and keeps packing.")))
+        self.assertEqual(len([p for p in self.prompts if "Write Jordan's next turn" in p]), 1)
 
     def test_repeating_own_opener_on_continue_is_regenerated(self):
         self.jordan_replies = [

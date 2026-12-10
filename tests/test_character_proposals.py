@@ -41,6 +41,60 @@ class PreCheckTests(unittest.TestCase):
         self.assertFalse(proposes_to_others(said("Let's go find a spot."), [], user="Eric"))   # nobody else here
 
 
+class OwnDecisionTests(unittest.TestCase):
+    def test_a_character_revisiting_their_own_position_is_not_argued_with(self):
+        # live, dec10b: Eric's "Bonnie, tell her she's invited" left Bonnie
+        # refusing; her own reply to Maddie revisited that decision, and her
+        # position (she has no profile while she's the proposer) crashed the
+        # check with a KeyError.
+        agency = agency_module.Agency([{"name": "Bonnie"}, {"name": "Maddie"}], {"name": "Eric"})
+        agency.state["decisions"].append({
+            "id": 1, "proposer": "Eric", "summary": "Bonnie invites Maddie to the party",
+            "significance": "significant", "turn": 1, "updated_turn": 1, "status": "open",
+            "positions": {"Bonnie": agency_module.new_position(2, index=0)}})
+        agency.state["next_id"] = 2
+        calls = []
+
+        def model(system_prompt, user_prompt, num_predict=0):
+            calls.append(system_prompt)
+            return json.dumps({"proposal": {"found": False}, "revisits": [1], "withdrawn": [],
+                               "days_passed": 0, "circumstances_changed": []})
+        with mock.patch.object(agency_module, "generate_agency_response", model):
+            report = agency.process_character_message(
+                "Bonnie", said("Maddie, you should come to the party tonight."), [],
+                turn=2, index=3, present=["Bonnie", "Maddie"])
+        self.assertEqual(len(calls), 1)                                   # the check only, no evaluation
+        self.assertEqual(report["persuasion"], [])
+        self.assertEqual(agency.state["decisions"][0]["positions"]["Bonnie"]["level"], 2)
+        self.assertEqual(agency.user["name"], "Eric")                     # restored
+
+    def test_only_the_proposer_pushing_again_wears_on_a_firm_no(self):
+        # live, dec10b: Eric's "Maddie, anything to say to her?" was read as
+        # revisiting Bonnie's plan, which Maddie had firmly refused, and
+        # Maddie dug in against Bonnie (tension +8), who had said nothing.
+        def build(proposer):
+            agency = agency_module.Agency([{"name": "Bonnie"}, {"name": "Maddie"}], {"name": "Eric"})
+            position = agency_module.new_position(2, index=0)
+            position["locked"] = True
+            agency.state["decisions"].append({
+                "id": 1, "proposer": proposer, "summary": "Malik watches Bonnie run laps",
+                "significance": "significant", "turn": 1, "updated_turn": 1, "status": "open",
+                "positions": {"Maddie": position}})
+            agency.state["next_id"] = 2
+            return agency
+
+        def model(system_prompt, user_prompt, num_predict=0):
+            return json.dumps({"proposal": {"found": False}, "revisits": [1], "withdrawn": [],
+                               "days_passed": 0, "circumstances_changed": []})
+        with mock.patch.object(agency_module, "generate_agency_response", model):
+            report = build("Bonnie").process_user_message(
+                said("Maddie, anything to say to her?"), [], turn=2, index=3, present=["Bonnie", "Maddie"])
+            self.assertEqual(report["persuasion"], [])
+            report = build("Eric").process_user_message(
+                said("Maddie, come on, just let him watch."), [], turn=2, index=3, present=["Bonnie", "Maddie"])
+            self.assertEqual(report["persuasion"], [("Maddie", "Eric", "dug_in")])
+
+
 class EngineTests(EngineTestCase):
     def setUp(self):
         super().setUp()

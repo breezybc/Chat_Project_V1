@@ -276,6 +276,23 @@ class SceneEventTests(unittest.TestCase):
                          [event("Jordan", "available", None, ["Jordan"], "she wakes up")])
         self.assertEqual(self.manager.state["characters"]["Jordan"]["participation"], "available")
 
+    def test_an_event_header_without_a_time_skip_stays_put(self):
+        # live, dec10b: "*The scrimmage. Coach puts Bonnie and Maddie on the
+        # same side...*" moved Eric and the two rivals to a place called
+        # "Scrimmage", and Malik, at the fence of the same stadium, dropped
+        # out of the scene. With a time skip it is still a new scene.
+        self.manager = SceneManager(["Bonnie", "Maddie", "Malik"], USER, pronouns={
+            "Bonnie": "she/her", "Maddie": "she/her", "Malik": "he/him", "Eric": "he/him"})
+        self.place(Eric="Cobb Stadium", Bonnie="Cobb Stadium", Maddie="Cobb Stadium", Malik="Cobb Stadium")
+        self.run_message("Eric", [narr("The scrimmage. Coach puts Bonnie and Maddie on the same side against the "
+                                       "starters. Bonnie's long ball finds Maddie, who scores.")], [])
+        for name in ("Eric", "Bonnie", "Maddie", "Malik"):
+            self.assertEqual(self.where(name), "Cobb Stadium", name)
+        # With a time skip too, an event isn't a place (Eric, Dec 10): with no
+        # places file to say where it's held, the scene stays where Eric is.
+        self.run_message("Eric", [narr("Friday, the scrimmage. Coach puts Bonnie and Maddie on one side.")], [])
+        self.assertEqual(self.where("Eric"), "Cobb Stadium")
+
     def test_long_play_scene_headers(self):
         # The Dec 7 long play, with the events qwen3.5:9b actually returned.
         # The model reads a scene header as "present, here" or nothing, so
@@ -295,14 +312,16 @@ class SceneEventTests(unittest.TestCase):
                                    "Malik": None})
         self.run_message("Eric", [narr("Friday, the small-sided game. Coach puts Bonnie and Maddie on one team "
                                        "against the starting back line and grades them as a pair.")], [])
-        # A time skip: Malik, still unplaced, isn't in Eric's new scene.
-        self.assertEqual(state(), {"Eric": "Small-Sided Game", "Bonnie": "Small-Sided Game",
-                                   "Maddie": "Small-Sided Game", "Malik": None})
+        # A time skip: Malik, still unplaced, isn't in Eric's new scene. An
+        # event isn't a place (Eric, Dec 10): no "Small-Sided Game"; with no
+        # places file to say where it's held, it's where Eric was.
+        self.assertEqual(state(), {"Eric": "Cobb Stadium", "Bonnie": "Cobb Stadium",
+                                   "Maddie": "Cobb Stadium", "Malik": None})
         self.run_message("Eric", [narr("After practice, the training room. Bonnie is on the table, alone with Eric, "
                                        "untying her right boot slowly.")],
                          [here("Bonnie", ["Bonnie"])])
         self.assertEqual(state(), {"Eric": "Training Room", "Bonnie": "Training Room",
-                                   "Maddie": "Small-Sided Game", "Malik": None})
+                                   "Maddie": "Cobb Stadium", "Malik": None})
         self.run_message("Eric", [narr("Maddie walks in for a band and stops when she sees Bonnie on the table.")],
                          [event("Maddie", "arrive", "here", ["Maddie"], "Maddie walks in for a band"),
                           here("Bonnie", ["Bonnie"])])
@@ -317,18 +336,18 @@ class SceneEventTests(unittest.TestCase):
         self.run_message("Eric", [narr("Saturday, the home opener. Bonnie wears the captain's armband for the first "
                                        "half; at the break Miami is up 1-0 and she has to hand it to Maddie in front "
                                        "of the Breakaway cameras.")], [], frozen={"Bonnie", "Maddie"})
-        self.assertEqual(state(), {"Eric": "Home Opener", "Bonnie": "Home Opener", "Maddie": "Home Opener",
+        self.assertEqual(state(), {"Eric": "Outside", "Bonnie": "Outside", "Maddie": "Outside",
                                    "Malik": "Outside"})
         for text in ("Second half. Maddie wins the ball back in midfield and puts Bonnie through for the second "
                      "goal. Miami wins 2-0.",
                      "In the tunnel, Dana Kim holds up her phone: FSU's captain on a podcast, saying Miami's "
                      "midfield \"eats itself\" and naming them both."):
             self.run_message("Eric", [narr(text)], [])
-            self.assertEqual(self.where("Eric"), "Home Opener")
+            self.assertEqual(self.where("Eric"), "Outside")
         self.run_message("Eric", [narr("Monday, the Volta shoot. The brand wants a joint skills video and will only "
                                        "use takes where both of them land the trick: a give-and-go into a crossbar "
                                        "hit.")], [])
-        self.assertEqual(state(), {"Eric": "Volta shoot", "Bonnie": "Volta shoot", "Maddie": "Volta shoot",
+        self.assertEqual(state(), {"Eric": "Outside", "Bonnie": "Outside", "Maddie": "Outside",
                                    "Malik": "Outside"})
         self.run_message("Eric", [narr("That night, the team hotel in Durham. Coach's roommate rule puts Bonnie and "
                                        "Maddie in one room, and Eric drops off their recovery bands at the door.")],
@@ -660,6 +679,197 @@ class SpokenExitPlacesTests(_Harness, unittest.TestCase):
         self.says("Bonnie", "\"Off to bed. Don't wait up.\"")
         self.assertEqual(self.where("Bonnie"), "Durham Team Hotel / Captains' Room")
 
+    def test_a_header_naming_someones_place_is_still_a_header(self):
+        # live, dec10c: "*The next evening, at Eric's apartment.*" and then
+        # "*Eric's apartment, film night. ...*" weren't headers (a name in
+        # them), and the apartment scenes played in the Pike house kitchen.
+        self.place(Eric="Pike House / Kitchen", Maddie="Pike House / Kitchen", Malik="Pike House / Kitchen")
+        self.says(USER, "*The next evening, at Eric's apartment.*")
+        self.assertEqual(self.where(USER), "Eric's Apartment")
+        self.says(USER, "*Eric's apartment, film night. Bonnie and Maddie sit on opposite ends of the couch in the "
+                        "living room with the game film on the TV; Malik is in the kitchen raiding the fridge.* Okay, "
+                        "film from today's scrimmage.",
+                  [event("Bonnie and Maddie", "present", "living room", ["Bonnie", "Maddie"],
+                         "Bonnie and Maddie sit on opposite ends of the couch in the living room"),
+                   event("Malik", "present", "kitchen", ["Malik"], "Malik is in the kitchen raiding the fridge")])
+        self.assertEqual(self.where("Bonnie"), "Eric's Apartment / Living Room")
+        self.assertEqual(self.where("Malik"), "Eric's Apartment / Kitchen")
+        # Someone acting is still not a header.
+        self.place(Eric="Cobb Stadium", Bonnie="Cobb Stadium")
+        self.says(USER, "*Eric steps outside.*", [event("Eric", "leave", "outside", ["Eric"], "Eric steps outside")])
+        self.assertNotEqual(self.where(USER), "Eric's Apartment")
+
+    def test_someone_a_skip_guessed_elsewhere_and_shown_here_is_here(self):
+        # live, dec10c turn 16: the skip guessed Bonnie in the Design
+        # District, the model read nothing for her in "Bonnie sits on Malik's
+        # bed", and Eric's lines to her went to Malik for six turns.
+        text = ("*Upstairs in Malik's room at the Pike house, the bass from the party thumping through the floor. "
+                "Bonnie sits on Malik's bed, Malik at his desk, Eric in the doorway with three drinks.* Brought drinks.")
+        self.place(Eric="Pike House")
+        self.manager.place("Bonnie", "Design District", inferred=True)
+        self.manager.place("Maddie", "Richter Library", inferred=True)
+        self.manager.place("Malik", "Malik's Apartment", inferred=True)
+        self.says(USER, text)
+        self.assertEqual((self.where("Bonnie"), self.where("Malik")), ("Pike House", "Pike House"))
+        self.assertEqual(self.where("Maddie"), "Richter Library")              # not shown
+        # A call or a text isn't being here; a place a message showed stays.
+        self.manager.place("Maddie", "Richter Library", inferred=True)
+        self.says(USER, "*Maddie is sitting in the library, texting Eric a photo of her notes.*")
+        self.assertEqual(self.where("Maddie"), "Richter Library")
+        self.manager.place("Maddie", "Lakeside Village")
+        self.says(USER, "*Maddie sits on her bed and stares at the ceiling.*")
+        self.assertEqual(self.where("Maddie"), "Lakeside Village")
+        # live, dec10d: the skip guessed Bonnie asleep at home; shown here,
+        # she is here and awake.
+        self.manager.place("Bonnie", "Bonnie's Apartment / Bonnie's Room", inferred=True)
+        self.manager.set_participation("Bonnie", "unavailable")
+        self.says(USER, text)
+        self.assertEqual(self.where("Bonnie"), "Pike House")
+        self.assertEqual(self.manager.state["characters"]["Bonnie"]["participation"], "available")
+        # live, dec10e: the model's own event moved her, so she was "moved"
+        # and stayed asleep; she is awake too.
+        self.manager.place("Bonnie", "Bonnie's Apartment / Bonnie's Room", inferred=True)
+        self.manager.set_participation("Bonnie", "unavailable")
+        self.says(USER, text, [event("Bonnie", "arrive", "Pike House", ["Bonnie"], "Bonnie sits on Malik's bed")])
+        self.assertEqual(self.where("Bonnie"), "Pike House")
+        self.assertEqual(self.manager.state["characters"]["Bonnie"]["participation"], "available")
+
+    def test_what_a_place_looks_onto_is_not_its_name(self):
+        # live, dec10d: Bonnie "walks to the balcony overlooking Biscayne
+        # Bay" and was put in a place called "Balcony Overlooking".
+        self.place(Eric="Bonnie's Apartment / Kitchen", Bonnie="Bonnie's Apartment / Kitchen")
+        self.says("Bonnie", "*Bonnie walks to the balcony overlooking Biscayne Bay.*",
+                  [event("Bonnie", "arrive", "balcony overlooking Biscayne Bay", ["Bonnie"],
+                         "Bonnie walks to the balcony overlooking Biscayne Bay")])
+        self.assertEqual(self.where("Bonnie"), "Bonnie's Apartment / Balcony")
+
+    def test_two_people_shown_sitting_together_are_both_here(self):
+        # live, dec10e: "Bonnie and Maddie sit on opposite ends of the couch"
+        # left Bonnie at her own apartment, where the skip guessed her.
+        self.place(Eric="Eric's Apartment")
+        self.manager.place("Bonnie", "Bonnie's Apartment", inferred=True)
+        self.manager.place("Maddie", "Lakeside Village", inferred=True)
+        self.says(USER, "*Eric's apartment, film night. Bonnie and Maddie sit on opposite ends of the couch "
+                        "with the game film on the TV.*")
+        self.assertEqual(self.where("Bonnie"), "Eric's Apartment")
+        self.assertEqual(self.where("Maddie"), "Eric's Apartment")
+
+    def test_a_door_is_a_spot_not_a_place(self):
+        # live, dec10e: "stepping toward the open kitchen door" made a place
+        # called "Open Kitchen Door".
+        self.place(Eric="Eric's Apartment / Kitchen", Bonnie="Eric's Apartment / Kitchen")
+        self.says("Bonnie", "*Bonnie steps toward the open kitchen door.*",
+                  [event("Bonnie", "arrive", "open kitchen door", ["Bonnie"],
+                         "Bonnie steps toward the open kitchen door")])
+        self.assertEqual(self.where("Bonnie"), "Eric's Apartment / Kitchen")
+
+    def test_a_header_names_the_places_file_place_before_a_word_match(self):
+        # live, dec10d: with Bonnie at home, "*The next evening, at Eric's
+        # apartment.*" took Eric to Bonnie's apartment ("apartment" matched).
+        self.place(Eric="Pike House / Kitchen", Malik="Pike House / Kitchen",
+                   Bonnie="Bonnie's Apartment / Bonnie's Room")
+        self.says(USER, "*The next evening, at Eric's apartment.*")
+        self.assertEqual(self.where(USER), "Eric's Apartment")
+
+    def test_stepping_off_a_stool_or_saying_later_is_not_leaving(self):
+        # live, dec10c turn 27: after "*Bonnie steps off the stool...*" and
+        # "I'll be out before the bass gets loud enough...", Bonnie was out of
+        # the Pike house scene.
+        here = "Pike House / Kitchen"
+        self.place(Eric=here, Bonnie=here, Maddie=here, Malik=here)
+        self.says("Bonnie", "*Bonnie steps off the stool, her heeled boots clicking sharply on the tile.*",
+                  [event("Bonnie", "leave", None, ["Bonnie"], "Bonnie steps off the stool")])
+        self.assertEqual(self.where("Bonnie"), here)
+        self.says("Bonnie", "*She tucks the sketchbook under her arm.* \"I'll be out before the bass gets loud "
+                            "enough to drown out your spin.\"",
+                  [event("Bonnie", "leave", None, ["Bonnie"],
+                         "I'll be out before the bass gets loud enough to drown out your spin")])
+        self.assertEqual(self.where("Bonnie"), here)
+        # Off the stool and out the door is a move.
+        self.says("Bonnie", "*Bonnie steps off the stool and heads out the back door.*",
+                  [event("Bonnie", "leave", None, ["Bonnie"], "Bonnie steps off the stool and heads out the back door")])
+        self.assertNotEqual(self.where("Bonnie"), here)
+
+    def test_toward_a_door_stays_and_toward_a_room_moves(self):
+        # Error 80 (Eric, Dec 10; live, dec10f: Bonnie "walks toward the open
+        # door" of Malik's room and was unplaced). Toward a door is still in
+        # the room; toward another room is in that room now.
+        here = "Pike House / Malik's Room"
+        self.place(Eric=here, Bonnie=here, Malik=here)
+        self.says("Bonnie", "*She hops off the bed and walks toward the open door.*",
+                  [event("Bonnie", "leave", None, ["Bonnie"], "walks toward the open door")])
+        self.assertEqual(self.where("Bonnie"), here)
+        self.says("Bonnie", "*Bonnie walks toward the open door.*",
+                  [event("Bonnie", "leave", "open door", ["Bonnie"], "Bonnie walks toward the open door")])
+        self.assertEqual(self.where("Bonnie"), here)
+        self.place(Eric="Eric's Apartment / Living Room", Bonnie="Eric's Apartment / Living Room")
+        self.says("Bonnie", "*Bonnie walks toward the kitchen.*",
+                  [event("Bonnie", "leave", None, ["Bonnie"], "Bonnie walks toward the kitchen")])
+        self.assertEqual(self.where("Bonnie"), "Eric's Apartment / Kitchen")
+
+    def test_dec10g_kitchen_and_his_room(self):
+        # live, dec10g turn 1: "Eric, Bonnie and Maddie have escaped to the
+        # kitchen. Malik is upstairs in his room" put Malik, then Eric, in the
+        # Upstairs Hallway, and Bonnie and Maddie in no room.
+        self.place(Eric="Pike House", Bonnie="Pike House", Maddie="Pike House", Malik="Pike House")
+        text = ("*Saturday night at the Pike house. The party is loud in the great room; Eric, Bonnie and Maddie "
+                "have escaped to the kitchen. Malik is upstairs in his room with the door shut.*")
+        self.says(USER, text, [
+            event(n, "present", "here", [n], f"{n}... have escaped to the kitchen") for n in ("Eric", "Bonnie", "Maddie")
+        ] + [event("Malik", "arrive", "Upstairs", ["Malik"], "Malik is upstairs in his room with the door shut")])
+        self.assertEqual([self.where(n) for n in ("Eric", "Bonnie", "Maddie", "Malik")],
+                         ["Pike House / Kitchen"] * 3 + ["Pike House / Malik's Room"])
+
+    def test_her_bedroom_is_in_the_building_she_is_in(self):
+        # live, dec10g turn 6: at the Pike house, Bonnie "walks back into her
+        # bedroom" and was put in her own apartment across town.
+        here = "Pike House / Upstairs Hallway"
+        self.place(Eric=here, Bonnie=here)
+        self.says("Bonnie", "*Bonnie walks back into her bedroom.*",
+                  [event("Bonnie", "leave", None, ["Bonnie"], "Bonnie walks back into her bedroom")])
+        self.assertEqual(self.where("Bonnie"), here)
+
+    def test_the_kitchen_exit_is_a_spot(self):
+        # live, dec10h: "*She turns toward the kitchen exit*" made a place
+        # called "Kitchen Exit".
+        kitchen = "Pike House / Kitchen"
+        self.place(Eric=kitchen, Bonnie=kitchen)
+        for kind, place in (("arrive", "kitchen exit"), ("leave", "kitchen exit"), ("leave", None)):
+            self.place(Eric=kitchen, Bonnie=kitchen)
+            self.says("Bonnie", "*Bonnie steps back from Malik's door.* \"Tell him.\" *She turns toward the kitchen "
+                                "exit, eyes narrowing as the bass thumps through the floorboards.*",
+                      [event("Bonnie", kind, place, ["Bonnie"], "She turns toward the kitchen exit")])
+            self.assertEqual(self.where("Bonnie"), kitchen, (kind, place))
+
+    def test_the_chair_she_left_is_not_her_leaving(self):
+        # live, dec10k: Bonnie "refusing to look at the empty chair Maddie
+        # left" unplaced Maddie at the Rat, so she missed Eric's next message.
+        self.place(Eric="The Rat", Bonnie="The Rat", Maddie="The Rat")
+        for quote in ("the empty chair Maddie left", "Maddie left"):
+            self.says("Bonnie", "*Bonnie sets her water bottle down, refusing to look at the empty chair Maddie left.*",
+                      [event("Maddie", "leave", None, ["Maddie"], quote)])
+            self.assertEqual(self.where("Maddie"), "The Rat", quote)
+        self.says("Bonnie", "*After the fight Maddie left.*",
+                  [event("Maddie", "leave", None, ["Maddie"], "After the fight Maddie left")])
+        self.assertIsNone(self.where("Maddie"))
+
+    def test_sneakers_are_not_sneaking_off(self):
+        # live, dec10g turn 16.
+        kitchen = "Eric's Apartment / Kitchen"
+        self.place(Eric=kitchen, Maddie=kitchen)
+        self.says("Maddie", "*Maddie slides off the stool and kicks her sneakers on.*",
+                  [event("Maddie", "leave", None, ["Maddie"], "Maddie slides off the stool and kicks her sneakers on")])
+        self.assertEqual(self.where("Maddie"), kitchen)
+        # live, dec10j turn 17: "leaving it balanced" is the stool, not the room.
+        self.says("Maddie", "*Maddie hops off her stool, leaving it balanced precariously on its back legs.*",
+                  [event("Maddie", "leave", None, ["Maddie"],
+                         "Maddie hops off her stool, leaving it balanced precariously on its back legs")])
+        self.assertEqual(self.where("Maddie"), kitchen)
+        # Leaving the kitchen is still leaving.
+        self.says("Maddie", "*Maddie leaves the kitchen.*",
+                  [event("Maddie", "leave", None, ["Maddie"], "Maddie leaves the kitchen")])
+        self.assertNotEqual(self.where("Maddie"), kitchen)
+
     def test_a_guest_going_to_bed_takes_the_spare_room(self):
         self.place(Eric="Eric's Apartment / Living Room", Bonnie="Eric's Apartment / Living Room")
         self.says("Bonnie", "\"I'm going to bed. Night, Eric.\"")
@@ -875,6 +1085,27 @@ class LiveDec9SceneTests(_Harness, unittest.TestCase):
         self.says(USER, "*Back at my apartment. Bonnie and Maddie are on the couch.* Okay, film time.")
         for name in (USER, "Bonnie", "Maddie"):
             self.assertEqual(self.where(name), "Eric's Apartment", name)
+
+
+
+class OverToSomeoneTests(_Harness, unittest.TestCase):
+    """Error 99 (live, dec10r): "*Eric jogs back to the defender from
+    earlier.*" put Eric in a place called "Defender", and nobody heard him."""
+
+    def setUp(self):
+        self.manager = SceneManager(NAMES, USER, pronouns=PRONOUNS)
+        self.calls = []
+
+    def test_over_to_someone_by_role_stays_in_the_scene(self):
+        self.place(Eric="Cobb Stadium", Jordan="Cobb Stadium")
+        for line in ("Eric jogs back to the defender from earlier", "Eric walks over to a nervous-looking freshman",
+                     "Eric heads to the bartender"):
+            self.says(USER, f"*{line}.* Hey.", [event("Eric", "leave", None, ["Eric"], line)])
+            self.assertEqual(self.where("Eric"), "Cobb Stadium", line)
+        # A place is still a place.
+        self.says(USER, "*Eric walks to the parking lot.*",
+                  [event("Eric", "leave", None, ["Eric"], "Eric walks to the parking lot")])
+        self.assertEqual(self.where("Eric"), "Parking Lot")
 
 
 if __name__ == "__main__":

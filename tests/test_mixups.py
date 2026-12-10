@@ -50,6 +50,13 @@ class FindMixupsTests(unittest.TestCase):
         line = "She plants her foot, ignoring the way Bonnie's ankle screams."
         self.assertEqual(kinds([n(line)]), ["unknown"])
         self.assertEqual(kinds([n("Bonnie lands. Her ankle buckles.")]), ["unknown"])
+        # Error 10's known miss (Dec 10): the owner doing it, with no possessive.
+        self.assertEqual(kinds([n("He watches Bonnie favoring her right side.")], "Malik"), ["unknown"])
+        self.assertEqual(kinds([n("Maddie notices Bonnie limping toward the bench.")]), ["unknown"])
+        self.assertEqual(kinds([n("Maddie watches Bonnie favoring her right side.")], "Bonnie"), [])
+        self.assertEqual(kinds([n("Bonnie favoring her right side, Maddie notes.")],
+                               memories=[{"text": "Bonnie told Maddie about her ankle.",
+                                          "knowers": ["Bonnie", "Maddie"]}]), [])
 
     def test_the_owner_and_those_in_on_it_are_fine(self):
         self.assertEqual(kinds([n("Bonnie's ankle aches."), d('"My ankle is fine."')], "Bonnie"), [])
@@ -67,6 +74,14 @@ class FindMixupsTests(unittest.TestCase):
         self.assertEqual(kinds([n("Malik grabs Maddie's arm. His ankle rolls.")], "Maddie"), [])
         # Dialogue aimed at Bonnie is the secret guard's (find_leaks), not this.
         self.assertEqual(kinds([d('"Careful on that ankle."')]), [])
+
+    def test_a_knock_of_their_own_is_their_own_injury(self):
+        """Dec 10 replay: a fresh knock to the speaker isn't Bonnie's fact."""
+        self.assertEqual(kinds([n("Maddie rolls her ankle on the landing and winces.")]), [])
+        self.assertEqual(kinds([d('"I just twisted my ankle, give me a second."')]), [])
+        # Taking over the fact itself still counts.
+        self.assertEqual(kinds([n("Maddie sits on the bench, wrapping her own ankle.")]), ["own"])
+        self.assertEqual(kinds([d('"I\'m done hiding my ankles."')]), ["own"])
 
 
 class MixupEngineTests(EngineTestCase):

@@ -16,13 +16,13 @@ from story_pack import (  # noqa: E402
 
 
 class PackCopyTestCase(unittest.TestCase):
-    """A temporary copy of the Locked Box pack to break on purpose."""
+    """A temporary copy of the Pitch Rivals pack to break on purpose."""
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
-        self.pack = self.root / "locked_box"
-        shutil.copytree(STORIES_DIR / "locked_box", self.pack)
+        self.pack = self.root / "pitch_rivals"
+        shutil.copytree(STORIES_DIR / "pitch_rivals", self.pack)
 
     def edit_json(self, relative, change):
         path = self.pack / relative
@@ -30,32 +30,40 @@ class PackCopyTestCase(unittest.TestCase):
         change(data)
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
-    def write_example(self, name, header, text='*Alex shrugs.* "Fine."'):
+    def write_example(self, name, header, text='*Bonnie shrugs.* "Fine."'):
         (self.pack / "examples" / name).write_text(f"---\n{header}\n---\n{text}\n", encoding="utf-8")
 
 
 class UnknownKeyTests(PackCopyTestCase):
     def test_shipped_packs_have_no_warnings(self):
-        for folder in ("locked_box", "pitch_rivals"):
+        for folder in ("pitch_rivals",):
             self.assertEqual(load_pack(STORIES_DIR / folder)["warnings"], [], folder)
 
+    def test_coach_may_be_talked_about_while_away(self):
+        # Error 89 (Eric, Dec 10): a story.json flag, true or false.
+        cast = load_pack(STORIES_DIR / "pitch_rivals")["settings"]["supporting_cast"]
+        self.assertEqual([p["name"] for p in cast if p.get("talked_about_when_absent")], ["Coach Elena Reyes"])
+        self.edit_json("story.json", lambda data: data["supporting_cast"][1].update(talked_about_when_absent="yes"))
+        with self.assertRaises(StoryPackError):
+            load_pack(self.pack)
+
     def test_misspelt_card_field_is_named_with_a_guess(self):
-        self.edit_json("characters/alex.json", lambda card: card.update(goal=["Win."]))
+        self.edit_json("characters/bonnie.json", lambda card: card.update(goal=["Win."]))
         warnings = load_pack(self.pack)["warnings"]
-        self.assertEqual(warnings, ["alex.json: unknown key 'goal' is ignored. Did you mean 'goals'?"])
+        self.assertEqual(warnings, ["bonnie.json: unknown key 'goal' is ignored. Did you mean 'goals'?"])
 
     def test_relationship_entry_keys_are_checked(self):
-        self.edit_json("characters/alex.json",
-                       lambda card: card.setdefault("relationships", {}).update(Jordan={"trust": 1, "warmht": 1}))
+        self.edit_json("characters/bonnie.json",
+                       lambda card: card.setdefault("relationships", {}).update(Maddie={"trust": 1, "warmht": 1}))
         warnings = load_pack(self.pack)["warnings"]
-        self.assertIn("alex.json relationships.Jordan: unknown key 'warmht' is ignored. Did you mean 'warmth'?",
+        self.assertIn("bonnie.json relationships.Maddie: unknown key 'warmht' is ignored. Did you mean 'warmth'?",
                       warnings)
 
     def test_story_json_keys_are_checked_at_every_level(self):
         def change(story):
             story["premis"] = "x"
             story["narration"]["tence"] = "past"
-            story["plot"]["fixed_facts"] = [{"text": "A fact.", "known_by": ["Alex"], "key": ["fact"]}]
+            story["plot"]["fixed_facts"] = [{"text": "A fact.", "known_by": ["Bonnie"], "key": ["fact"]}]
         self.edit_json("story.json", change)
         warnings = load_pack(self.pack)["warnings"]
         self.assertIn("story.json: unknown key 'premis' is ignored. Did you mean 'premise'?", warnings)
@@ -64,8 +72,8 @@ class UnknownKeyTests(PackCopyTestCase):
                       warnings)
 
     def test_comment_keys_and_unguessable_keys(self):
-        self.edit_json("characters/alex.json", lambda card: card.update(_comment="notes", zodiac="Leo"))
-        self.assertEqual(load_pack(self.pack)["warnings"], ["alex.json: unknown key 'zodiac' is ignored."])
+        self.edit_json("characters/bonnie.json", lambda card: card.update(_comment="notes", zodiac="Leo"))
+        self.assertEqual(load_pack(self.pack)["warnings"], ["bonnie.json: unknown key 'zodiac' is ignored."])
 
     def test_example_header_keys_are_checked(self):
         self.write_example("typo.md", "focus: dialogue\nintensty: low")
@@ -75,10 +83,11 @@ class UnknownKeyTests(PackCopyTestCase):
 
 class SpeakerTests(PackCopyTestCase):
     def test_speaker_is_matched_to_the_character_name(self):
-        self.write_example("alex_line.md", "speaker: alex\nfocus: dialogue")
+        self.write_example("bonnie_line.md", "speaker: bonnie\nfocus: dialogue")
+        self.write_example("anyone.md", "focus: dialogue")
         examples = {e["name"]: e for e in load_pack(self.pack)["settings"]["examples"]}
-        self.assertEqual(examples["alex_line"]["speaker"], "Alex")
-        self.assertEqual(examples["everyday_banter"]["speaker"], "")
+        self.assertEqual(examples["bonnie_line"]["speaker"], "Bonnie")
+        self.assertEqual(examples["anyone"]["speaker"], "")
 
     def test_unknown_speaker_is_an_error(self):
         self.write_example("ghost.md", "speaker: Casper")

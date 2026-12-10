@@ -245,7 +245,9 @@
       "kind": "campus",
       "summary": "Home of Miami women's soccer and track, on San Amaro Drive just south of the Hecht Athletic Center: a soccer pitch inside an eight-lane track.",
       "details": "Small stands, floodlights for evening games, a scoreboard at the north end. Breakaway's camera crew always sets up in the north stand; the far corner by the equipment shed is the one spot they can't see.",
-      "regulars": ["Bonnie", "Maddie", "Eric"]
+      "regulars": ["Bonnie", "Maddie", "Eric"],
+      "events": ["practice", "scrimmage", "drill", "drills", "small-sided game", "one-on-one", "rondo", "warm-up",
+                 "tryouts", "training", "game", "home game", "home opener", "opener", "match"]
     },
     {
       "name": "Hecht Athletic Center",
@@ -276,7 +278,8 @@
       "kind": "campus",
       "summary": "Hurricanes football's indoor practice facility, where Malik lifts, practices and watches film.",
       "details": "A full indoor field under a high roof; film rooms and the weight room are off the field.",
-      "regulars": ["Malik"]
+      "regulars": ["Malik"],
+      "events": ["football practice", "film session", "film study", "lifting session"]
     },
     {
       "name": "Lake Osceola",
@@ -299,7 +302,8 @@
       "kind": "bar",
       "summary": "The Rathskeller, the student pub and restaurant in the Shalala Student Center, with lake-view gliders outside, live bands and Trivia Tuesdays.",
       "details": "Booths along the wall, a long bar, a trivia host with a microphone on Tuesdays. Athletes take the big table near the bar.",
-      "regulars": ["Maddie", "Bonnie", "Malik"]
+      "regulars": ["Maddie", "Bonnie", "Malik"],
+      "events": ["trivia", "trivia night", "trivia tuesday", "quiz"]
     },
     {
       "name": "The Rock Plaza",
@@ -322,6 +326,7 @@
       "aliases": ["the Mustang", "Bonnie's car"],
       "kind": "car",
       "owner": "Bonnie",
+      "seats": {"front": ["driver", "passenger"], "back": ["back left", "back right"]},
       "summary": "Bonnie's spotless white Mustang GT convertible.",
       "details": "With the top up it's the most private place she has; she sketches in it alone after bad weeks.",
       "regulars": ["Bonnie"]
@@ -365,6 +370,59 @@
       "details": "Bright, public and full of teammates in matching tracksuits."
     },
     {
+      "name": "The Miami Beach EDITION",
+      "aliases": ["the EDITION", "the Edition", "the Miami Beach Edition", "the Edition hotel"],
+      "kind": "hotel",
+      "default_for": ["hotel"],
+      "summary": "A luxury hotel on Collins Avenue in Mid-Beach, right on the sand: white walls, palms, a garden pool and a basement club with a bowling alley and a small ice rink.",
+      "details": "Big enough that a voice doesn't carry from one room to the next: past the room you're in, people hear each other only by shouting or by text. Someone standing in the hallway outside a room's door can listen in.",
+      "story_use": "Eric (Dec 10): the hotel the story uses whenever characters stay at a hotel (\"a hotel\", \"the hotel\"), unless they're already at another one. Rooms are far apart; the hallway outside a room's door is the only place to eavesdrop from."
+    },
+    {
+      "name": "Check-In Desk",
+      "inside": "The Miami Beach EDITION",
+      "aliases": ["the check-in desk", "the front desk", "reception", "the desk"],
+      "summary": "The long front desk off the lobby, where guests check in and pick up their key cards.",
+      "details": "Staff in white; a bowl of green apples on the counter; a line forms on Friday evenings."
+    },
+    {
+      "name": "Lobby",
+      "inside": "The Miami Beach EDITION",
+      "aliases": ["the lobby", "the hotel lobby", "the lobby bar"],
+      "summary": "A tall white lobby with gold-leaf columns, low sofas and a bar, open to the garden and the pool beyond.",
+      "details": "Busy and loud on weekend nights; a good place to be seen, not to talk privately."
+    },
+    {
+      "name": "Elevator",
+      "inside": "The Miami Beach EDITION",
+      "aliases": ["the elevator", "the elevators", "the lift"],
+      "summary": "A mirrored elevator from the lobby to the guest floors; the penthouse floor needs a key card.",
+      "details": "Small and quiet once the doors close; whoever is in it hears everything said in it."
+    },
+    {
+      "name": "Hallway",
+      "inside": "The Miami Beach EDITION",
+      "aliases": ["the hallway", "the hotel hallway", "the corridor", "the hall", "the hotel corridor at the EDITION"],
+      "summary": "The long carpeted hallway on the guest floor, between the elevator and the room doors of the suite and the penthouse.",
+      "details": "Hushed. Standing at a room's door, someone can hear what's said inside; anywhere else in the hotel, they can't."
+    },
+    {
+      "name": "Oceanfront Suite",
+      "inside": "The Miami Beach EDITION",
+      "aliases": ["the suite", "our suite", "the hotel suite", "the oceanfront suite"],
+      "door": "closed",
+      "summary": "A suite with a king bed, a sitting area, a soaking tub and a balcony over the beach.",
+      "details": "White linen, sheer curtains, the ocean loud through an open balcony door."
+    },
+    {
+      "name": "Penthouse",
+      "inside": "The Miami Beach EDITION",
+      "aliases": ["the penthouse", "the penthouse suite"],
+      "door": "closed",
+      "summary": "The top-floor penthouse: two bedrooms, a living room with floor-to-ceiling windows, and a terrace with a plunge pool.",
+      "details": "Key-card access from the elevator; the kind of room someone books to make a point."
+    },
+    {
       "name": "Koskinen Stadium",
       "aliases": ["Koskinen", "Duke's stadium"],
       "kind": "stadium",
@@ -377,7 +435,8 @@
       "aliases": ["Hard Rock"],
       "kind": "miami",
       "summary": "The NFL stadium in Miami Gardens where Hurricanes football plays its home games.",
-      "details": "Sixty thousand people on a big night; Bonnie watches Malik from the stands."
+      "details": "Sixty thousand people on a big night; Bonnie watches Malik from the stands.",
+      "events": ["football game", "football home game", "hurricanes game"]
     },
     {
       "name": "Design District",

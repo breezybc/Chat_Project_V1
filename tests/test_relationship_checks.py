@@ -391,6 +391,153 @@ class BanterTests(CheckTestCase):
         self.assertIn("signs: said with a grin or a laugh", line)
 
 
+class WrongLabelTests(CheckTestCase):
+    """Error 11, Dec 10: wrong labels found in the Dec 9 live runs."""
+
+    def test_teamwork_said_by_the_actor_needs_them_both_in_it(self):
+        """dec9e: a jab in a drill they played against each other became
+        "Bonnie teamed_up Maddie"; dec9a: Eric's invitation did too."""
+        jab = msg("Bonnie", '"Don\'t pretend you\'re tired, babe; I can feel your heart rate spiking."', 1)
+        kept, dropped = self.verify([event("Bonnie", "Maddie", "teamed_up", "I can feel your heart rate spiking")],
+                                    [jab])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "Bonnie doesn't say they did it together"))
+        ask = msg("Eric", '"Come on, try it once. If it doesn\'t work, I\'ll stop suggesting plays."', 2)
+        self.assertEqual(self.verify([event("Eric", "Bonnie", "teamed_up", "Come on, try it once")], [ask])[0], [])
+        both = msg("Bonnie", '"You and me on the left, Maddie, and we split them."', 3)
+        self.one(event("Bonnie", "Maddie", "teamed_up", "You and me on the left, Maddie, and we split them"), [both])
+
+    def test_a_reason_that_says_they_competed_is_not_teamwork(self):
+        play = msg("Bonnie", "*Bonnie and Maddie fight for every loose ball in the drill.*", 1)
+        kept, dropped = self.verify([event("Bonnie", "Maddie", "teamed_up", "Bonnie and Maddie fight for every loose ball",
+                                           reason="Bonnie and Maddie competed in the scrimmage drill")], [play])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "its reason says they played against each other"))
+
+    def test_a_reason_that_says_the_actor_failed_is_no_win(self):
+        """dec9e: "Bonnie's first touch bounces off her shin and out of play"
+        came back as "Bonnie beat_fairly Maddie - Bonnie lost control"."""
+        touch = msg("Eric", "*Bonnie's first touch on the last rep bounces off her shin and out of play.*", 1)
+        kept, dropped = self.verify([event("Bonnie", "Maddie", "beat_fairly", "",
+                                           reason="Bonnie lost control of the ball on her first touch")], [touch])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "its reason says Bonnie failed"))
+        won = msg("Eric", "*Bonnie beats Maddie to the loose ball and scores.*", 2)
+        self.one(event("Bonnie", "Maddie", "beat_fairly", "", reason="Bonnie beat Maddie to the ball and scored"), [won])
+
+    def test_a_win_claimed_in_speech_is_no_win(self):
+        """dec10b: Malik, asked who won the drill he only watched, said "I saw
+        it, I'll take the win", and it came back as "Malik beat_fairly Eric"."""
+        claim = msg("Malik", "\"I saw it, I'll take the win.\"", 1)
+        kept, dropped = self.verify([event("Malik", "Eric", "beat_fairly", "I'll take the win",
+                                           reason="Malik claimed victory in the one-on-one drill")], [claim])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "a win claimed in speech, not one shown"))
+        won = msg("Eric", "*Bonnie beats Maddie to the loose ball and scores.*", 2)
+        self.one(event("Bonnie", "Maddie", "beat_fairly", "Bonnie beats Maddie to the loose ball"), [won])
+
+    def test_a_jab_said_to_someone_else_by_name_is_not_at_the_target(self):
+        """dec9e: Maddie's "Your keys are louder than my last touch, Warner."
+        (to Malik) was read as Maddie teasing Bonnie."""
+        cast = [{**card, "description": f"{card['name']} {surname}, 21, a player."}
+                for card, surname in zip(CAST, ("Roberts", "Carter", "Warner"))]
+        self.r = Relationships(cast, USER, private_facts=FACTS)
+        keys = msg("Maddie", '"Your keys are louder than my last touch, Warner."', 1)
+        kept, dropped = self.verify([event("Maddie", "Bonnie", "teased", "Your keys are louder than my last touch")],
+                                    [keys])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "the line is said to Malik, not Bonnie"))
+        # Naming someone the line is about, not to, is still a jab at the target.
+        about = msg("Bonnie", '"You\'re tired because you\'ve been staring at Maddie\'s feet."', 2)
+        self.one(event("Bonnie", "Malik", "teased", "You're tired because you've been staring at Maddie's feet"), [about])
+        to_her = msg("Maddie", '"Your keys are louder than my touch, Warner, and so is Bonnie."', 3)
+        self.one(event("Maddie", "Bonnie", "teased", "Your keys are louder than my touch, Warner, and so is Bonnie"),
+                 [to_her])
+
+    def test_praise_and_someone_else_s_words_are_no_jab(self):
+        """Error 11's open part (Dec 10): dec10n, Eric's cheer after Maddie's
+        goal came back as "Eric teased Maddie"; dec10c, Malik's own line came
+        back as "Eric teased Malik" and was kept at half strength."""
+        cheer = msg("Eric", '"That goal today, Maddie. Come on, high five."', 1)
+        kept, dropped = self.verify([event("Eric", "Maddie", "teased", "That goal today, Maddie. Come on, high five",
+                                           reason="Eric asked for a high five after Maddie scored")], [cheer])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "praise, with nothing in it that cuts"))
+        # Praise with an edge in it is still banter.
+        for line in ("Nice pass, genius.", "Great goal. Lucky it bounced.", "Nice of you to finally show up.",
+                     "Good job not tripping this time."):
+            self.one(event("Bonnie", "Maddie", "teased", line), [msg("Bonnie", f'"{line}"', 2)])
+        malik = msg("Malik", '"You got three and I\'m still debating if I want water or something that needs ice."', 3)
+        kept, dropped = self.verify([event("Eric", "Malik", "teased", "You got three and I'm still debating",
+                                           reason="Eric joked about Malik's drink choice")], [malik])
+        self.assertEqual((kept, dropped[0]["why"]), ([], "Malik says it, not Eric"))
+
+    def test_a_retargeted_outcome_names_the_new_target_in_its_reason(self):
+        """dec9a and dec9b: "Maddie beat_fairly Bonnie - Maddie beat Eric in a
+        60-metre sprint" went into moods and relationship histories."""
+        ask = lambda system, prompt: json.dumps({"events": [      # noqa: E731
+            {"actor": "Maddie", "target": "Eric", "type": "beat_fairly", "reason": "Maddie beat Eric in a 60-metre sprint"}]})
+        sprint = msg("Eric", "*Coach Reyes lines them up for one 60-metre sprint. Maddie gets the better start "
+                             "and crosses half a stride ahead.* Maddie by a hair. Bonnie, that's still your best time.")
+        [found] = self.r.detect_outcomes([sprint], [], ask)
+        self.assertEqual((found["target"], found["reason"]), ("Bonnie", "Maddie beat Bonnie in a 60-metre sprint"))
+
+
+class SpeakerTargetSubjectTests(CheckTestCase):
+    """Error 78 (Eric, Dec 10): who said it, who it's aimed at and what it's
+    about, each from the text, with a confidence. "An incorrect relationship
+    update is worse than a missed update.\""""
+
+    SNACKS = '"Acting like you own the stadium just because you bought snacks."'
+
+    def test_a_jab_about_someone_elses_doing_is_not_at_the_target(self):
+        # live, dec10c turn 9: the snacks were Maddie's; it came back as
+        # "Bonnie teased Malik".
+        earlier = [msg("Eric", "*Maddie drops a bag of snacks on the bench for everyone.*", 1)]
+        jab = msg("Bonnie", self.SNACKS, 2)
+        for about in ("the snacks", "the snacks Maddie bought"):
+            with self.subTest(about=about):
+                kept, dropped = self.r.verify(
+                    [event("Bonnie", "Malik", "teased", "just because you bought snacks", about=about)],
+                    [jab], earlier)
+                self.assertEqual(kept, [])
+                self.assertEqual(dropped[0]["why"], f"what it's about ({about}) is Maddie's, not Malik's")
+        # Aimed at Maddie, whose snacks they were, it stands.
+        [found], dropped = self.r.verify(
+            [event("Bonnie", "Maddie", "teased", "just because you bought snacks", about="the snacks")],
+            [jab], earlier)
+        self.assertEqual(dropped, [])
+        # Whose snacks they were, when nothing says: no conflict.
+        [found], _ = self.r.verify(
+            [event("Bonnie", "Malik", "teased", "just because you bought snacks", about="the snacks")], [jab], [])
+
+    def test_a_line_answering_someone_else_is_held_at_half_strength(self):
+        malik = msg("Malik", '"I could run that drill blind."', 1)
+        jab = msg("Bonnie", '"Sure you could, and I could fly."', 2)
+        found = self.one(event("Bonnie", "Maddie", "teased", "Sure you could, and I could fly"), [malik, jab])
+        self.assertEqual((found["addressed"], found["confidence"], found["ambiguous"]), ("Malik", "medium", True))
+        self.assertIn("the line answers Malik, and never names Maddie", found["why"])
+        # Aimed at the one it answers: high confidence.
+        found = self.one(event("Bonnie", "Malik", "teased", "Sure you could, and I could fly"), [malik, jab])
+        self.assertEqual((found["addressed"], found["confidence"]), ("Malik", "high"))
+        # By name, to the target: high, whoever spoke last.
+        named = msg("Bonnie", '"Sure you could, Maddie, and I could fly."', 3)
+        found = self.one(event("Bonnie", "Maddie", "teased", "Sure you could, Maddie, and I could fly"),
+                         [malik, named])
+        self.assertEqual((found["addressed"], found["confidence"]), ("Maddie", "high"))
+
+    def test_talk_about_someone_who_isnt_here_is_no_event(self):
+        # Eric's live test (a): Bonnie and Maddie on Malik, who isn't here.
+        about = msg("Bonnie", '"Malik has been hiding upstairs like a coward all night."', 1)
+        report = self.batch([about], [event("Bonnie", "Malik", "mocked", "Malik has been hiding upstairs like a coward")],
+                            present=("Bonnie", "Maddie", "Eric"))
+        self.assertEqual(report["events"], [])
+        self.assertEqual(report["dropped"][0]["why"], "said about Malik, who isn't here")
+        self.assertEqual(report["changes"], [])
+        # live, dec10h: Maddie, gone to the kitchen, heard Bonnie's "You're
+        # acting like you own this place": aimed at her, and it counts.
+        jab = msg("Bonnie", '"You\'re acting like you own this place."', 2)
+        report = self.batch([jab], [event("Bonnie", "Maddie", "teased", "You're acting like you own this place")],
+                            present=("Bonnie", "Eric"),
+                            perceived_by=lambda message: {"Bonnie": "full", "Eric": "full", "Maddie": "heard"})
+        self.assertEqual([(e["actor"], e["target"]) for e in report["events"]], [("Bonnie", "Maddie")])
+        self.assertEqual(report["dropped"], [])
+
+
 class LogTests(CheckTestCase):
     def test_the_log_keeps_the_last_twenty(self):
         for number in range(LOG_KEPT + 5):

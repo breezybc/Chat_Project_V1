@@ -47,16 +47,6 @@ class StoryPackTests(unittest.TestCase):
         write(self.pack / "characters" / "me.json",
               {"name": "Me", "personality": "Calm.", "is_user": True})
 
-    def test_starter_pack_loads(self):
-        pack = load_pack(STORIES_DIR / "locked_box")
-        self.assertEqual(pack["title"], "The Locked Box")
-        self.assertEqual([c["name"] for c in pack["characters"]], ["Alex", "Jordan", "Taylor"])
-        self.assertEqual(pack["user_character"]["name"], "Eric")
-        self.assertEqual(pack["settings"]["narration"]["tense"], "present")
-        self.assertTrue(pack["settings"]["narrator"])
-        self.assertGreaterEqual(len(pack["settings"]["examples"]), 4)
-        self.assertTrue(all(c["goals"] for c in pack["characters"]))
-
     def test_minimal_pack_gets_defaults(self):
         pack = load_pack(self.pack)
         self.assertEqual(pack["settings"]["narration"], {"person": "third", "tense": "present"})
@@ -184,7 +174,7 @@ class PrivateFactTests(unittest.TestCase):
         self.assertNotIn("PRIVATE FACTS", prompts["Sam"])
 
     def test_a_minor_fact_is_background(self):
-        """John, Dec 10: Bonnie's ankle is a minor fact, not the story."""
+        """Eric, Dec 10: Bonnie's ankle is a minor fact, not the story."""
         prompts = self.prompts(self.load([
             {"text": "Ann's knee is a little sore.", "known_by": ["Ann"], "minor": True},
             {"text": "Bo is quitting.", "known_by": ["Bo"]},

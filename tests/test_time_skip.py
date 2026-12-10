@@ -85,6 +85,11 @@ class DetectTests(unittest.TestCase):
         self.assertEqual(time_skip.merge(None, 2), {"days": 2, "part": None, "phrase": ""})
         found = time_skip.merge(self.detect(narr("Later that night, home.")), 1)
         self.assertEqual((found["days"], found["part"]), (1, "night"))
+        # live, dec10i: no word of time passing, no skip from the days alone.
+        text = "Eric's apartment. Bonnie and Maddie are on the couch. Malik isn't coming tonight."
+        self.assertIsNone(time_skip.merge(None, 1, text))
+        self.assertEqual(time_skip.merge(None, 2, "Two days pass.")["days"], 2)
+        self.assertEqual(time_skip.merge(None, 1, "We meet up the following afternoon.")["days"], 1)
 
     def test_resting_places(self):
         for label in ("Dorm", "Bonnie's room", "Team Hotel / Room 214", "Malik's Apartment", "Pike House"):
@@ -400,6 +405,16 @@ class EngineTimeSkipTests(EngineTestCase):
         self.conv.undo_last_turn()
         self.assertEqual(self.manager.location_of("Alex"), "The Rat")
         self.assertEqual(self.conv.memory.day, 0)
+
+    def test_a_guess_that_keeps_someone_where_they_were_is_still_a_guess(self):
+        # live, dec10d: "probably Bonnie's Apartment (home; asleep)" left her
+        # where she was, unmarked, so Eric's narration showing her at the Pike
+        # house didn't move her.
+        self.models.time_skip_replies = [{"people": [
+            {"name": "Jordan", "location": "The Rat", "basis": "routine", "doing": "closing shift"}]}]
+        self.say("*The next morning, the film room.* Anyone?")
+        self.assertEqual(self.manager.location_of("Jordan"), "The Rat")
+        self.assertTrue(self.manager.inferred("Jordan"))
 
     def test_a_skip_ends_eavesdropping(self):
         # Nobody is still pressed to a door the next morning, or still being

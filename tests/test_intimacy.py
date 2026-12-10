@@ -143,24 +143,25 @@ class NarratedLeakTests(unittest.TestCase):
 
 class PackFieldTests(PackCopyTestCase):
     def test_age_and_intimacy_load(self):
-        self.edit_json("characters/alex.json", lambda card: card.update(age=19))
+        self.edit_json("characters/bonnie.json", lambda card: card.update(age=19))
         self.edit_json("story.json", lambda story: story.update(intimacy="Explicit"))
         pack = load_pack(self.pack)
         self.assertEqual(pack["settings"]["intimacy"], "explicit")
-        alex = next(c for c in pack["characters"] if c["name"] == "Alex")
-        self.assertEqual(alex["age"], 19)
+        bonnie = next(c for c in pack["characters"] if c["name"] == "Bonnie")
+        self.assertEqual(bonnie["age"], 19)
         self.assertEqual(pack["warnings"], [])
 
     def test_defaults(self):
+        self.edit_json("story.json", lambda story: story.pop("intimacy", None))
         pack = load_pack(self.pack)
         self.assertEqual(pack["settings"]["intimacy"], "fade")
 
     def test_bad_values_are_errors(self):
         for age in ("21", 0, 21.5, 250, True):
-            self.edit_json("characters/alex.json", lambda card: card.update(age=age))
+            self.edit_json("characters/bonnie.json", lambda card: card.update(age=age))
             with self.assertRaises(StoryPackError, msg=repr(age)):
                 load_pack(self.pack)
-        self.edit_json("characters/alex.json", lambda card: card.pop("age"))
+        self.edit_json("characters/bonnie.json", lambda card: card.pop("age"))
         self.edit_json("story.json", lambda story: story.update(intimacy="sometimes"))
         with self.assertRaises(StoryPackError):
             load_pack(self.pack)

@@ -1,5 +1,6 @@
 """Offline tests for the database-backed engine, with all model calls faked."""
 
+import hashlib
 import json
 import re
 import sys
@@ -112,7 +113,11 @@ class FakeModels:
         name = re.search(r"Write (\w+)'s next turn", conversation_prompt).group(1)
         if self.scripted.get(name):
             return f'*{name} nods.* {self.scripted[name].pop(0)}'
-        return f'*{name} nods.* "Reply {self.replies}."'
+        # A different line each time: "Reply 2." and "Reply 3." read as echoes
+        # of each other, and since error 51 (Dec 10) a reply cut to narration
+        # only twice ends the batch instead of being saved.
+        tag = hashlib.md5(str(self.replies).encode()).hexdigest()[:10]
+        return f'*{name} nods.* "Reply {self.replies}, {tag}."'
 
     def scene(self, system_prompt, user_prompt):
         message = user_prompt.split("LATEST MESSAGE:", 1)[1]
