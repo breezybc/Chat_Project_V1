@@ -240,11 +240,22 @@ def detect(segments):
     return {"days": max(days, time_skip_days(phrase)), "part": part_of_day(phrase), "phrase": phrase.strip(" ,")}
 
 
-def merge(skip, days):
+_TIME_WORDS = re.compile(
+    r"\b(?:later|tomorrow|next|following|after|days?|weeks?|months?|years?|weekend|"
+    r"mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?)\b", re.IGNORECASE)
+
+
+def merge(skip, days, text=None):
     """`skip` (detect's) with the decision check's `days` (the larger count
-    wins), a skip of its own when only the days say so, or None."""
+    wins), a skip of its own when only the days say so, or None. With the
+    message's `text`, the days alone need a word of time passing in it
+    (live, dec10i: "*Eric's apartment. … Malik isn't coming tonight.*",
+    right after a /skip, came back as another day, and the skip's guesses
+    put Bonnie and Maddie back home while Eric's words had them on his couch)."""
     days = max(0, int(days or 0))
     if skip is None:
+        if text is not None and not _TIME_WORDS.search(text):
+            return None
         return {"days": days, "part": None, "phrase": ""} if days else None
     return {**skip, "days": max(skip["days"], days)}
 

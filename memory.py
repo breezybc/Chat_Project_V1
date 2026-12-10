@@ -161,6 +161,18 @@ def _figures(text):
     return found
 
 
+_REPORT_WORDS = {"told", "tells", "said", "says", "asked", "asks", "would", "will", "she's", "he's"}
+
+
+def _shares_a_word(a, b):
+    """Whether two facts share a word of what they say: not a name (a word
+    written with a capital), not "told" or "said"."""
+    def words(text):
+        names = {word.casefold() for word in re.findall(r"\b[A-Z][a-z'’]+", text or "")}
+        return {word[:5] for word in key_words(text or "") if word not in names and word not in _REPORT_WORDS}
+    return bool(words(a) & words(b))
+
+
 # What-time words: "schedule", "departure time" and "time" are one attribute
 # when a figure changes (live, dec8e: the bus at 7, then 9, filed under
 # "Bus / schedule", "bus departure / time" and "bus schedule / time").
@@ -630,6 +642,13 @@ class Memory:
                         # her center of gravity" replaced "Bonnie's ankle
                         # shifted under her cleat", both "Bonnie / injury").
                         return None, None
+                    if not same(row) and not figures and not _shares_a_word(note["text"], row["text"]):
+                        # The same key on two unrelated facts is the model's
+                        # label, not news (live, dec10c: "Bonnie refused
+                        # Eric's request to call over to the kitchen"
+                        # replaced "Bonnie told Malik she is tired from
+                        # clinicals", both "Bonnie / schedule").
+                        continue
                     return ("same" if same(row) else "newer"), row
             if figures:
                 # The same subject and attribute in other words, with a

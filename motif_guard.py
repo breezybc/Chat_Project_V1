@@ -143,6 +143,77 @@ def overused_words(texts, exempt="", signature="", own=(), own_tics=(), borrowed
     return found[:MOST_WORDS]
 
 
+# The motif report (error 76, Eric, Dec 10: "track the overused lately words
+# and motifs in /debug: the phrase, number of uses in the last 20 turns, the
+# character who said it"). Measuring only: nothing is cut or regenerated for
+# a motif (that is an optional future task in ROADMAP). Live, dec10c: "spinning
+# (his) football" came back in 9 replies from three speakers, "the sticky
+# floor", "guarding", "twenty bucks"; the OVERUSED LATELY note named words one
+# at a time, and only for the next speaker.
+REPORT_TURNS = 20
+REPORT_MIN_MESSAGES = 3
+REPORT_MOST = 8
+# Short words that may sit inside a motif ("spinning his football").
+_LINKS = {"his", "her", "their", "the", "a", "an", "my", "your", "its", "of", "on", "in"}
+
+
+def _phrases(text, skip):
+    """The motif candidates of one message: content-word stems, and pairs of
+    content words next to each other (with at most one short word between:
+    "spinning his football"), as {key: surface form}."""
+    found = {}
+    tokens = [(m.group(), m.group().lower()) for m in re.finditer(r"[A-Za-z][A-Za-z'’-]*", text or "")]
+    content = []   # (position, word, low) of content words
+    for index, (word, low) in enumerate(tokens):
+        low = low.replace("’", "'")
+        if low.endswith("'s"):
+            low, word = low[:-2], word[:-2]
+        if len(low) <= 3 or "'" in low or low in COMMON_WORDS or low[:STEM] in skip or word != word.lower():
+            continue
+        content.append((index, word, low))
+        found.setdefault(low[:STEM], low)
+    for (i, _, a), (j, _, b) in zip(content, content[1:]):
+        gap = [tokens[k][1] for k in range(i + 1, j)]
+        if j - i == 1 or (j - i == 2 and gap[0] in _LINKS):
+            key = f"{a[:STEM]} {b[:STEM]}"
+            found.setdefault(key, " ".join([a, *gap, b]))
+    return found
+
+
+def motif_report(messages, exempt="", turns=REPORT_TURNS):
+    """Phrases and words the AI replies keep coming back to.
+
+    `messages` are the thread's entries as (message_type, speaker, text),
+    oldest first; the AI replies of the last `turns` user turns count.
+    Returns [{"phrase", "uses", "by": {speaker: uses}}], most used first:
+    a pair of words in REPORT_MIN_MESSAGES replies or more, and a single
+    word in that many replies that no listed pair already covers. Names,
+    places and `exempt` words never count."""
+    window, users = [], 0
+    for kind, speaker, text in reversed(list(messages)):
+        if kind == "user":
+            users += 1
+            if users >= turns:
+                break
+            continue
+        window.append((speaker, text))
+    window.reverse()
+    skip = stems(exempt)
+    uses, by, forms = Counter(), defaultdict(Counter), defaultdict(Counter)
+    for speaker, text in window:
+        for key, form in _phrases(text, skip).items():
+            uses[key] += 1
+            by[key][speaker] += 1
+            forms[key][form] += 1
+    pairs = [key for key in uses if " " in key and uses[key] >= REPORT_MIN_MESSAGES]
+    covered = {part for key in pairs for part in key.split()}
+    words = [key for key in uses if " " not in key and uses[key] >= REPORT_MIN_MESSAGES + 1
+             and key not in covered]
+    keys = sorted(pairs + words, key=lambda key: (-uses[key], " " not in key, key))[:REPORT_MOST]
+    return [{"phrase": forms[key].most_common(1)[0][0], "uses": uses[key], "by": dict(by[key].most_common())}
+            for key in keys]
+
+
 def strip_tics(segments, words):
     """Cut the tics in `words` from dialogue where they are only tagged on:
     ", babe." -> ".", "Babe, no." -> "No.", "Sure, babe, but" -> "Sure, but",

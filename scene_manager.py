@@ -43,6 +43,7 @@ import copy
 import json
 import re
 
+import car_seats
 import perception
 import presence as stage
 from llm_client import generate_scene_update
@@ -131,6 +132,15 @@ _HEADER_NOUNS = {
     "scrimmage", "party", "dinner", "lunch", "breakfast", "banquet", "meeting", "class", "lecture",
     "presser", "conference", "interview", "ceremony", "night", "quiz", "trivia", "drills", "review",
     "tryouts", "camp", "trip",
+}
+# Header nouns that name something happening, not somewhere: with no time
+# skip, "*The scrimmage.*" goes on where the user already is (live, dec10b:
+# it made a place called "Scrimmage" at Cobb Stadium, and Malik, at the
+# fence and not named in the header, dropped out of the scene).
+_HEADER_EVENTS = {
+    "opener", "game", "match", "practice", "training", "session", "shoot", "scrimmage", "drills", "drill",
+    "review", "tryouts", "quiz", "trivia", "interview", "meeting", "presser", "warm-up", "warmup",
+    "one-on-one", "rondo", "huddle",
 }
 _HEADER_SPLIT = re.compile(r"\s+(?=(?:at|in|inside|by|near)\s+(?:the\s+)?[A-Za-z])")
 # A beat that opens with where it happens, from the user: "*In the tunnel,
@@ -249,6 +259,37 @@ _OWNED_ROOM = re.compile(r"^(?:my|his|her|their|our)\s+(?:own\s+)?(?:room|bedroo
 _OWNED_HOME = re.compile(r"^(?:my|his|her|their|our)\s+(?:own\s+)?(?:apartment|flat|house|place|dorm)$",
                          re.IGNORECASE)
 _POSSESSIVE_PLACE = re.compile(r"[A-Za-z]['’]s\s+[A-Za-z]")
+# sensible_place: the last word of a new place's name that makes it something
+# else. An event ("Scrimmage", "Home Opener", "Volta shoot", "Trivia Night"):
+# when, not where. A spot or a thing in a room ("Kitchen Exit", "Open Kitchen
+# Door"): the person is still in the room.
+_EVENT_HEADS = {
+    "opener", "game", "match", "practice", "training", "session", "shoot", "scrimmage", "drills", "drill",
+    "review", "tryouts", "tryout", "quiz", "trivia", "interview", "meeting", "presser", "warm-up", "warmup",
+    "one-on-one", "rondo", "huddle", "party", "gala", "dinner", "lunch", "breakfast", "brunch", "night",
+    "ceremony", "class", "lecture", "workout", "film", "screening", "shift", "rehearsal", "photoshoot",
+    "small-sided game", "home opener", "film session",
+}
+_SPOT_HEADS = {
+    "door", "doorway", "doorframe", "exit", "entrance", "threshold", "window", "table", "counter", "couch",
+    "sofa", "chair", "stool", "bench", "wall", "corner", "fence", "railing", "sink", "fridge", "tv",
+    "screen", "mirror", "shelf", "bed", "edge", "spot",
+}
+# Words a reading tags onto a place's name: "Balcony Overlooking (Biscayne Bay)".
+_TAGGED_ON = {
+    "overlooking", "facing", "near", "by", "with", "where", "that", "which", "toward", "towards", "behind",
+    "beside", "next", "while", "and", "as", "for", "of", "on", "at", "in", "to", "from", "looking",
+}
+# A person by role, not a place: "over to the freshman", "back to the defender".
+_PERSON_NOUN = re.compile(
+    r"^(?:(?:nervous|new|young|old|other|tall|first|same)[\w-]*\s+)*"
+    r"(?:defender|midfielder|forward|striker|keeper|goalie|player|teammate|freshman|rookie|senior|junior|"
+    r"captain|coach|trainer|intern|ref|referee|cameraman|camerawoman|camera\s+operator|operator|"
+    r"photographer|reporter|scout|fan|student|guy|girl|woman|man|kid|stranger|bartender|waiter|waitress|"
+    r"server|barista|concierge|clerk|receptionist|valet|driver|guard|bouncer|friend|roommate|neighbor|"
+    r"neighbour|nurse|doctor|professor|manager|host|hostess)s?$",
+    re.IGNORECASE,
+)
 _DESTINATION_STOP = {
     "and", "to", "for", "with", "while", "as", "before", "after", "but", "then",
     "where", "so", "at", "of", "in", "on", "from", "until", "when", "because",
@@ -263,23 +304,85 @@ _ROOMS = {
 }
 # A "leave" that hasn't happened yet: heading for the door is still here.
 _NOT_GONE = re.compile(
-    r"\b(?:for|to|toward|towards)\s+the\s+(?:front\s+|back\s+)?(?:door|doorway|exit)\b",
+    # Error 80 (Eric, Dec 10): toward a door is still in the room, whatever
+    # the door is like ("walks toward the open door", live, dec10f).
+    r"\b(?:for|to|toward|towards)\s+(?:the|a|her|his|their|my)\s+(?:[a-z]+\s+){0,2}(?:door|doorway|exit|window)\b",
     re.IGNORECASE,
 )
 _GONE = re.compile(r"\b(?:out|through|leav\w*|left|gone|disappear\w*|behind)\b", re.IGNORECASE)
 # A "leave" needs words of going ("leaves", "heads out", "slips upstairs").
 # Live, dec9e: "*She grabs her gym bag from the counter and checks the
-# zipper.*" was read as Maddie leaving Eric's kitchen.
+# zipper.*" was read as Maddie leaving Eric's kitchen. "Sneakers" isn't
+# "sneaks" (live, dec10g: "slides off the stool and kicks her sneakers on"),
+# and "leaving it balanced" leaves a stool, not the room (live, dec10j).
 _DEPARTS = re.compile(
-    r"\b(?:leav\w*|left|exit\w*|depart\w*|gone|go(?:es|ing)?|went|head\w*|walk\w*|step\w*|slip\w*|"
-    r"sneak\w*|snuck|duck\w*|run(?:s|ning)?|ran|rush\w*|hurr\w*|storm\w*|stalk\w*|stride\w*|strode|"
+    r"\b(?:leav\w*(?!\s+(?:it|them|that|this|those|these)\b)|left(?!\s+(?:it|them|that|this|those|these)\b)|"
+    r"exit\w*|depart\w*|gone|go(?:es|ing)?|went|head\w*|walk\w*|step\w*|slip\w*|"
+    r"sneak(?!er)\w*|snuck|duck\w*|run(?:s|ning)?|ran|rush\w*|hurr\w*|storm\w*|stalk\w*|stride\w*|strode|"
     r"march\w*|wander\w*|stroll\w*|jog\w*|limp\w*|disappear\w*|vanish\w*|retreat\w*|driv\w*|drove|"
     r"climb\w*|bolt\w*|dash\w*|flee\w*|fled|follow\w*|mov(?:e|es|ed|ing)|pad\w*|trudg\w*|"
+    # "take the elevator up to the suite" (live, dec10n: Bonnie and Maddie stayed at the desk)
+    r"rid(?:e|es|ing)\s+(?:the\s+)?(?:elevator|lift|escalator)|rode\s+(?:the\s+)?(?:elevator|lift|escalator)|"
+    r"(?:take|takes|took|taking)\s+the\s+(?:elevator|lift|stairs|escalator)|"
     r"out|off|away|outside|upstairs|downstairs|home|behind|through|into|onto)\b",
     re.IGNORECASE,
 )
 # Out of a group or a spot within the scene: still here (live, Dec 9: "*Maddie
 # steps out of the huddle*" took her out of the game she was playing in).
+# The user's narration showing someone in the scene: "Bonnie sits on Malik's
+# bed", "Malik at his desk" (see _shown_with_user).
+_SHOWN_HERE = (
+    r"(?:\s+(?:is|was|'s|’s|are|were|has\s+been|stays?|still|already|now|just))*\s+"
+    r"(?:sits?|sitting|sat|stands?|standing|stood|lies|lying|lay|leans?|leaning|waits?|waiting|perche[sd]|"
+    r"perching|sprawl(?:s|ed|ing)?|curl(?:s|ed|ing)\s+up|kneels?|kneeling|on\s+(?:the|her|his|their|a)\b|"
+    r"at\s+(?:the|her|his|their)\s+(?:desk|table|counter|island|bar|window|door))"
+)
+_SHOWN_AWAY = re.compile(
+    # "the game film on the TV" is what's on, not them (live, dec10e)
+    r"\b(?:texts?|texting|calls?|calling|phone|facetime|video|"
+    r"(?<!film\s)(?<!game\s)(?<!show\s)(?<!movie\s)(?<!tape\s)(?<!footage\s)on\s+(?:the\s+)?(?:screen|tv)|photo|picture|"
+    r"elsewhere|across\s+town|back\s+home|at\s+home|in\s+(?:her|his|their)\s+(?:dorm|apartment|room))\b",
+    re.IGNORECASE,
+)
+# "at a hotel", "checks into the hotel": a kind of place the places file
+# has a default for (places.Places._default_for), and the kind word.
+_A_KIND_PLACE = re.compile(r"\b(?:at|in|into|to|inside)\s+((?:a|an|the|our|their|some)\s+([a-z]+))\b", re.IGNORECASE)
+# "at the front desk", "in the lobby": a place phrase in a sentence.
+_AT_PHRASE = re.compile(r"\b(?:at|in|into|to|inside|by|near)\s+(the\s+[A-Za-z'-]+(?:\s+[A-Za-z'-]+){0,2}?)"
+                        r"(?=\s*(?:[,.;!?]|$|\s+(?:and|with|for|while|where|as)\b))")
+# Words before a seat that make it a place for a thing, not where someone
+# sits: "tosses her bag into the back", "grabs her phone from the back seat".
+_NOT_A_SEAT_FOR_ME = re.compile(
+    r"\b(?:bag|backpack|phone|jacket|keys|cup|drink|purse|clutch|duffel|hoodie|box|stuff|things|it|them)\b"
+    r"[^,;]{0,25}$|\b(?:from|out\s+of|off|over|toward|towards|at|across|on|onto)\s+(?:the\s+)?$",
+    re.IGNORECASE)
+# Things someone leaves behind: "the empty chair Maddie left" isn't Maddie
+# leaving (live, dec10k).
+_LEFT_THINGS = (r"(?:chair|seat|spot|stool|booth|cup|glass|mug|plate|drink|bottle|bag|jacket|food|fries|tray|"
+                r"space|gap|mess|note|phone|menu|napkin|keys|tablet)")
+# Last words that make a place a spot in the room (see _place_for).
+_SPOT_ENDS = {"exit", "entrance", "doorframe", "threshold"}
+# Words of a trip somewhere else, not a walk to another room (see _apply).
+_TRAVEL = re.compile(r"\b(?:driv\w*|drove|ride|rides|rode|uber\w*|cab|taxi|bus|home|across\s+town|back\s+to\s+(?:her|his|their)\s+(?:apartment|place|dorm|house))\b",
+                     re.IGNORECASE)
+# "in his room", "to her own bedroom": the person's own room (see _apply).
+_OWN_ROOM_WORDS = re.compile(r"\b(?:in|into|to)\s+(?:his|her|their)\s+(?:own\s+)?(?:bed)?room\b", re.IGNORECASE)
+# A clause after a place name saying what it looks onto (see _place_for).
+_PLACE_VIEW = re.compile(
+    r"\s+(?:overlooking|facing|looking\s+(?:out\s+)?(?:over|onto|at)|with\s+(?:a\s+)?views?\s+of|"
+    r"that\s+(?:overlooks|faces|looks)|which|where)\b.*$",
+    re.IGNORECASE,
+)
+# Off a seat: still in the room (live, dec10c: "*Bonnie steps off the
+# stool*" at the Pike house was read as her leaving).
+_OFF_SEAT = re.compile(
+    r"\b(?:steps?|stepped|stepping|gets?|got|getting|hops?|hopped|hopping|slides?|slid|sliding|climbs?|"
+    r"climbed|climbing|swings?|swung|pushes|pushed|pushing)\s+(?:herself\s+|himself\s+|themselves\s+)?"
+    r"(?:up\s+)?(?:off|down\s+from|out\s+of)\s+(?:the|a|her|his|their|my|that)\s+"
+    r"(?:stool|chair|couch|sofa|bed|bench|counter|table|desk|island|armchair|recliner|beanbag|bleachers?|"
+    r"kitchen\s+island|bar\s+stool|railing)\b",
+    re.IGNORECASE,
+)
 _OUT_OF_SPOT = re.compile(
     r"\bout\s+of\s+(?:the|a|our|their|his|her)\s+(?:huddle|line|line-?up|circle|group|crowd|pack|scrum|wall|queue|"
     r"drill|rondo|warm-?up|stretch(?:es|ing)?|formation|frame|shot|spotlight|way)\b",
@@ -328,7 +431,9 @@ _LISTEN = re.compile(
     r"\b(?:eavesdrop\w*|listen(?:s|ed|ing)?\s+(?:at|through|in|by|against|outside|to\s+what)\b|"
     r"press(?:es|ed|ing)?\s+(?:his|her|their|my|an|one)\s+ear\s+(?:to|against|up\s+to)|"
     r"ear\s+(?:pressed\s+)?(?:to|against)\s+the\s+(?:door|wall)|"
-    r"strain(?:s|ed|ing)?\s+to\s+(?:hear|listen))",
+    r"strain(?:s|ed|ing)?\s+to\s+(?:hear|listen)|"
+    # "stop at the suite door to listen" (live, dec10n)
+    r"door\s+(?:to|and|,\s*and)\s+listen(?:s|ed|ing)?\b)",
     re.IGNORECASE,
 )
 _STOP_LISTENING = re.compile(
@@ -714,8 +819,18 @@ List only the scene events this message narrates.
         place = event["place"]
         if not place or place.casefold() in _HERE_WORDS:
             return here
+        # What the place looks onto isn't its name (live, dec10d: "the balcony
+        # overlooking Biscayne Bay" became a place called "Balcony
+        # Overlooking", not the apartment's balcony).
+        place = _PLACE_VIEW.sub("", place).strip() or place
         parts = self._location_parts(place)
         if parts and parts[-1].removeprefix("the ") in IN_ROOM_SPOTS:
+            return None
+        if parts and (parts[-1].split()[-1] in IN_ROOM_SPOTS | _SPOT_ENDS) and len(parts[-1].split()) > 1 \
+                and not (self.places and self.places.canonical(place, speaker=self._speaker, near=here, subject=who)):
+            # "the open kitchen door" is a spot too (live, dec10e: Bonnie was
+            # put in a place called "Open Kitchen Door"), and "the kitchen
+            # exit" (live, dec10h: "Kitchen Exit").
             return None
         listed = self.places.canonical(place, speaker=self._speaker, near=here, subject=who) if self.places else None
         if listed:
@@ -725,8 +840,50 @@ List only the scene events this message narrates.
         label = self.resolve_location(place, near=here)
         return self.places.checked(label) if self.places and label else label
 
+    def _known_place(self, label):
+        """Whether `label` is a place already on record: in the places file,
+        or where someone is now."""
+        if self.places and (self.places.entry(label) or self.places.checked(label) != label
+                            or self.places.canonical(label)):
+            return True
+        return any(info.get("location") and self._same_place(label, info["location"])
+                   for info in self.state["characters"].values())
+
+    def sensible_place(self, label):
+        """(label to use, None) for a new place that makes sense, with words
+        tagged onto its name cut ("Balcony Overlooking" is "Balcony"), or
+        (None, why) for one that isn't a place: an event ("Scrimmage"), a
+        spot in a room ("Kitchen Exit", "Open Kitchen Door"), or a person
+        ("Defender", "Concierge"). Eric, Dec 10: the scene manager made
+        places that don't make sense (errors 59, 67, 71, 75, 80–82, 85,
+        91, 95–97, 99); this is the one check every new place goes through.
+        Places on record pass as they are."""
+        if not label or self._known_place(label):
+            return label, None
+        parts = [part.strip() for part in str(label).split("/") if part.strip()]
+        words = parts[-1].split()
+        while len(words) > 1 and words[-1].casefold() in _TAGGED_ON:
+            words.pop()
+        head = words[-1].casefold() if words else ""
+        if head in _EVENT_HEADS or " ".join(words[-2:]).casefold() in _EVENT_HEADS:
+            return None, "an event, not a place"
+        if head.rstrip("s") in _SPOT_HEADS or head in _SPOT_HEADS:
+            return None, "a spot in the room, not a place"
+        if _PERSON_NOUN.search(" ".join(words)):
+            return None, "a person, not a place"
+        fixed = " ".join(words)
+        if fixed != parts[-1]:
+            return " / ".join(parts[:-1] + [fixed]), None
+        return label, None
+
     def _set(self, name, field, value, applied):
         info = self.state["characters"][name]
+        if field == "location" and value:
+            checked, why = self.sensible_place(value)
+            if why:
+                self.room_changes.append(f"{name} stays put: \"{value}\" is {why}")
+                return
+            value = checked
         if info[field] == value:
             return
         info[field] = value
@@ -785,6 +942,17 @@ List only the scene events this message narrates.
             named = set(self._names_in(narration))
             resolved = [(name, event) for name, event in resolved
                         if name == user or name in named or event["kind"] not in ("arrive", "leave", "present")]
+        # A leave the model read from the speaker's own words, not their
+        # narration, is presence.spoken_exit's to decide (live, dec10c:
+        # Bonnie's "I'll be out before the bass gets loud enough..." at the
+        # Pike house took her out of the scene).
+        spoken_text = " ".join(s.get("text", "") for s in segments if s.get("type") == "dialogue")
+
+        def from_speech(event):
+            quote = (event.get("quote") or "").strip(' "“”*.')
+            return bool(quote) and quote in spoken_text and quote not in narration
+        resolved = [(name, event) for name, event in resolved
+                    if not (name == speaker and event["kind"] == "leave" and from_speech(event))]
         touched = {name for name, _ in resolved}
 
         def scene_here():
@@ -827,6 +995,8 @@ List only the scene events this message narrates.
             if name != speaker:
                 self._apply(name, event, scene_here(), narration, applied)
         self._user_moved = False
+        if speaker == user:
+            self._shown_with_user(narration, before, frozen, applied)
         if speaker == user and self.strict and fixed_here is None:
             self._user_into_shared_room(applied)
         # A character's own spoken exit ("I'm heading out", "I'm going to
@@ -845,7 +1015,120 @@ List only the scene events this message narrates.
             self._join(speaker, scene_here(), applied)
         if self.strict:
             self._follow_doors(speaker, narration, before, resolved, frozen, applied)
+        self._follow_seats(speaker, segments, narration, frozen)
         return applied
+
+    # ----- seats in a car (car_seats.py; Eric, Dec 10) ---------------------
+
+    def _follow_seats(self, speaker, segments, narration, frozen=()):
+        """Who sits where in a car, from the words (car_seats.wanted_in): the
+        narration ("*Eric takes the wheel*", "*Bonnie slides into the back*")
+        and the speaker's own claim out loud ("Shotgun!"). A seat is kept
+        while they stay in that car and goes when they leave it. Notes go in
+        self.room_changes, for /debug."""
+        people = self.state["characters"]
+        for name, info in people.items():
+            seat, car = info.get("seat"), info.get("seat_in")
+            if seat and not (info.get("location") and car and perception.same_room(info["location"], car)):
+                info.pop("seat", None)
+                info.pop("seat_in", None)
+                self.room_changes.append(f"{name} out of the {seat} seat")
+        claims = []
+        for sentence in (part.strip() for part in _SENTENCE.split(narration or "")):
+            for start, wanted in car_seats.wanted_in(sentence):
+                if wanted != "driver" and _NOT_A_SEAT_FOR_ME.search(sentence[:start]):
+                    continue    # "tosses her bag into the back"
+                claims.append((self._nearest_actor(sentence, start, speaker), wanted))
+        if speaker in people:
+            said = car_seats.said_seat(" ".join(s["text"] for s in segments if s.get("type") != "narration"))
+            if said:
+                claims.append((speaker, said))
+        for actor, wanted in claims:
+            if actor and actor not in frozen:
+                self._take_seat(actor, wanted)
+
+    def _default_place_in(self, quote, narration):
+        """The place "at a hotel" (a kind with a default in the places file,
+        places.Places.canonical) means in `quote`, with the room of it the
+        same narration sentence names ("checking in at the front desk"), or
+        None."""
+        if not self.places:
+            return None
+        match = _A_KIND_PLACE.search(quote or "")
+        if not match:
+            return None
+        building = self.places.canonical(match.group(1))
+        entry = self.places.entry(building) if building else None
+        if not entry or entry.get("inside") or match.group(2).casefold() not in (entry.get("default_for") or ()):
+            return None
+        for sentence in _SENTENCE.split(narration or ""):
+            if match.group(1).casefold() not in sentence.casefold():
+                continue
+            for phrase in _AT_PHRASE.finditer(sentence):
+                room = self.places.canonical(phrase.group(1), near=building)
+                if room and perception.same_building(room, building) and room != building:
+                    return room
+        return building
+
+    def _nearest_actor(self, sentence, start, speaker):
+        """Who the words at `start` are about: the person named last before
+        them in the clause ("Jordan takes the wheel and Taylor slides into
+        the back": Taylor for "the back"), "I" (the speaker), or the speaker."""
+        lead = sentence[:start]
+        found = []
+        for name in self.all_character_names:
+            for label in self._labels(name):
+                for match in re.finditer(rf"\b{re.escape(label)}\b", lead, re.IGNORECASE):
+                    found.append((match.start(), name))
+        if speaker in self.state["characters"]:
+            found += [(match.start(), speaker) for match in re.finditer(r"\b(?:I|we|We)\b", lead)]
+        if found:
+            return max(found)[1]
+        return speaker if speaker in self.state["characters"] else None
+
+    def _take_seat(self, name, wanted):
+        """Seat `name` where `wanted` (car_seats.wanted_in) says, if they're
+        in a car and the seat is free. Someone already in the row asked for
+        stays where they are."""
+        people = self.state["characters"]
+        info = people[name]
+        here = info.get("location")
+        rows = car_seats.layout(here, self.places) if here else None
+        if not rows:
+            return
+        taken = {other.get("seat") for other_name, other in people.items()
+                 if other_name != name and other.get("seat") and other.get("location")
+                 and perception.same_room(other["location"], here)}
+        if isinstance(wanted, tuple):
+            # "next to Maddie": a free seat in Maddie's row.
+            other = self._names_in(wanted[1])
+            other_seat = people[other[0]].get("seat") if other else None
+            wanted = car_seats.row_of(other_seat, rows) if other_seat else None
+            if wanted == "front" and other_seat == "passenger" and "driver" not in taken:
+                wanted = "driver"
+            if not wanted:
+                return
+        current = info.get("seat")
+        if current and (current == wanted or car_seats.row_of(current, rows) == wanted):
+            return
+        seat = car_seats.free_seat(wanted, rows, taken)
+        if seat and seat != current:
+            info["seat"], info["seat_in"] = seat, here
+            self.room_changes.append(f"{name} sits in the {seat} seat ({car_seats.row_of(seat, rows)} row)")
+
+    def seating(self, place):
+        """{name: seat or None} for everyone in the car at `place`, or {}
+        when it isn't a car."""
+        if not place or not car_seats.layout(place, self.places):
+            return {}
+        return {name: info.get("seat") for name, info in self.state["characters"].items()
+                if info.get("location") and perception.same_room(info["location"], place)}
+
+    def rows_in_car(self, place):
+        """{name: row} for the seated people in the car at `place`."""
+        rows = car_seats.layout(place, self.places) if place else None
+        return {name: car_seats.row_of(seat, rows) for name, seat in self.seating(place).items() if seat} \
+            if rows else {}
 
     @staticmethod
     def _destination(quote):
@@ -977,6 +1260,17 @@ List only the scene events this message narrates.
                     return label
         return None
 
+    def _own_room(self, building, name):
+        """`name`'s own room in `building` (the places file's owner), or None."""
+        parts = self._location_parts(building)
+        if not parts or not self.places:
+            return None
+        first = name.split()[0].casefold()
+        owned = [room for room in self.places.rooms_of(parts[0])
+                 if str((self.places.entry(room) or {}).get("owner") or "").split()[:1]
+                 and str(self.places.entry(room)["owner"]).split()[0].casefold() == first]
+        return owned[0] if len(owned) == 1 else None
+
     def _building_named(self, text):
         """The building of the places file that `text` puts a room in ("to
         Malik's room at the Pike house"), or None."""
@@ -1007,6 +1301,15 @@ List only the scene events this message narrates.
     def _apply(self, name, event, here, narration, applied):
         kind = event["kind"]
         info = self.state["characters"][name]
+        if kind in ("present", "arrive") and _OWN_ROOM_WORDS.search(event["quote"] or "") and self.places:
+            # "Malik is upstairs in his room" is Malik's own room there, not
+            # the landing "upstairs" names (live, dec10g: Malik, and then Eric
+            # with him, went to the Upstairs Hallway).
+            building = self._building_named(event["quote"]) or here or info["location"]
+            own = self._own_room(building, name) if building else None
+            if own:
+                kind = "arrive"
+                event = {**event, "kind": kind, "place": own}
         if kind in ("present", "arrive") and (not event["place"] or event["place"].casefold() in _HERE_WORDS):
             # The model often reads "Malik is on the couch in the living
             # room" as present "here": the words themselves name the room.
@@ -1014,6 +1317,14 @@ List only the scene events this message narrates.
             if room:
                 kind = "arrive"
                 event = {**event, "kind": kind, "place": room}
+            else:
+                default = self._default_place_in(event["quote"], narration)
+                if default and not (info["location"] and perception.same_building(info["location"], default)):
+                    # "Eric, Bonnie and Maddie are at a hotel … checking in at
+                    # the front desk" (live, dec10m: read as present "here",
+                    # in the car): the default hotel, and the room named with it.
+                    kind = "arrive"
+                    event = {**event, "kind": kind, "place": default}
         if kind in ("arrive", "leave") and event["place"] and self.places \
                 and _BARE_DWELLING.match(event["place"].strip()) \
                 and not self.places.canonical(event["place"], speaker=self._speaker, near=info["location"],
@@ -1036,12 +1347,31 @@ List only the scene events this message narrates.
                 destination = self._my_room_move(name, narration, info["location"])
             listed = self.places.canonical(destination, speaker=self._speaker, near=building or info["location"],
                                            subject=name) if self.places and destination else None
+            if listed and not building and info["location"] and _OWNED_ROOM.match(destination or "") \
+                    and len(self._location_parts(listed)) > 1 \
+                    and not perception.same_building(listed, info["location"]) \
+                    and not _HOME_MOVE.search(event["quote"]) and not _TRAVEL.search(event["quote"]):
+                # "walks back into her bedroom" at the Pike house isn't her
+                # room across town (live, dec10g: Bonnie went home mid-party).
+                return
+            if not listed and destination and not building and info["location"] and self.places \
+                    and self.places.rooms_of(info["location"].split("/")[0].strip()) \
+                    and re.search(rf"\btowards?\s+(?:the\s+|a\s+|an\s+)?{re.escape(destination)}\b",
+                                  f"{event['quote']} {after}", re.IGNORECASE):
+                # "strides toward the concierge" in the hotel lobby: toward
+                # someone or something in the room, not a new place (live, dec10n).
+                return
             if listed:
                 destination = listed    # "her room", "Bonnie's room" in the places file
             elif _OWNED_ROOM.match(destination) or _OWNED_HOME.match(destination):
                 destination = destination.split()[-1].title()   # no owner on file: as before
             elif self._names_in(destination) and not _POSSESSIVE_PLACE.search(destination):
                 destination = ""    # "hands it to Maddie" names a person
+            elif destination and _PERSON_NOUN.search(destination):
+                # "jogs back to the defender from earlier" (live, dec10r: Eric
+                # was put in "Defender" and nobody heard him): over to someone,
+                # in the scene they're in.
+                return
             event = {**event, "place": destination}
         if kind == "leave" and not event["place"] \
                 and (_DOOR_SHUT.search(event["quote"]) or _DOOR_OPEN.search(event["quote"])) \
@@ -1066,17 +1396,26 @@ List only the scene events this message narrates.
                 event = {**event, "place": f"{building} / {event['place'].strip().title()}"}
         if kind == "leave":
             parts = self._location_parts(event["place"] or "")
-            if parts and parts[-1].removeprefix("the ") in IN_ROOM_SPOTS:
-                return  # to the window or the door: still in the room
+            if parts and (parts[-1].removeprefix("the ") in IN_ROOM_SPOTS
+                          or parts[-1].split()[-1] in {"door", "doorway", "window"} | _SPOT_ENDS):
+                return  # to the window or the (open) door: still in the room
             if event["quote"] and not _DEPARTS.search(event["quote"]):
                 return  # "grabs her gym bag": nothing says she went
             if not given and _NOT_GONE.search(event["quote"]) and not _GONE.search(event["quote"]):
                 return  # "heading for the door" hasn't left yet
+            left_thing = re.compile(rf"\b(?:the|a|an|that|this|her|his)\s+(?:[a-z]+\s+){{0,2}}{_LEFT_THINGS}\s+"
+                                    rf"{re.escape(name.split()[0])}\s+(?:had\s+|just\s+)?left\b", re.IGNORECASE)
+            if not given and (left_thing.search(event["quote"]) or any(
+                    event["quote"].strip(" .") in match.group(0) for match in left_thing.finditer(narration or ""))):
+                return  # "the empty chair Maddie left": a thing she left (live, dec10k)
             if not given and _STEP_BACK.search(event["quote"]) and not _GONE.search(event["quote"]):
                 return  # "steps back from the fence": still here
             if not given and _OUT_OF_SPOT.search(event["quote"]) \
                     and not _GONE.search(_OUT_OF_SPOT.sub("", event["quote"])):
                 return  # "steps out of the huddle": still in the game
+            if not given and _OFF_SEAT.search(event["quote"]) \
+                    and not _DEPARTS.search(_OFF_SEAT.sub("", event["quote"])):
+                return  # "steps off the stool": still in the room
         if kind in ("silent", "unavailable", "available"):
             self._set(name, "participation", kind, applied)
             if given:
@@ -1128,6 +1467,49 @@ List only the scene events this message narrates.
                 and self._same_place(info["location"], here):
             self._set(name, "location", None, applied)
 
+    def _shown_with_user(self, narration, before, frozen, applied):
+        """The user's own narration showing a character in the scene ("Bonnie
+        sits on Malik's bed, Malik at his desk") places them where the user
+        is, when a time skip only guessed them elsewhere
+        and nothing else in the message placed them. Live, dec10c: after the
+        skip to Saturday night, "*Upstairs in Malik's room at the Pike house,
+        ... Bonnie sits on Malik's bed*" left Bonnie "probably" in the Design
+        District, and for six turns Eric's lines to her went to Malik. The
+        model reads presence, but missed it; the words are plain enough for
+        Python. Not a call, a text or a photo of them."""
+        user = self.user_character_name
+        here = self.state["characters"][user]["location"]
+        if not here:
+            return
+        moved = {change["character"] for change in applied if change.get("location")}
+        for name in self.character_names:
+            info = self.state["characters"][name]
+            was = before["characters"][name]
+            if name in moved and was.get("inferred") and info["participation"] == "unavailable" \
+                    and info["location"] and self._scene_same(info["location"], here):
+                # Moved here by the message's own events, but still asleep
+                # from the skip's guess (live, dec10e: Bonnie on Malik's bed
+                # stayed "unavailable" and never spoke at the Pike house).
+                self._set(name, "participation", "available", applied)
+            if name in moved or name in frozen:
+                continue
+            if info["location"] is None or not info.get("inferred"):
+                continue
+            if info["location"] is not None and self._scene_same(info["location"], here):
+                continue
+            for sentence in _SENTENCE.split(narration):
+                # "Bonnie and Maddie sit on opposite ends of the couch" shows
+                # both (live, dec10e: Bonnie stayed at her own apartment).
+                shown = any(re.search(rf"(?<!\w){re.escape(label)}(?!['’]s)(?:(?:\s*,\s*|\s*,?\s+and\s+)[A-Z][\w'’]*)*"
+                                      rf"{_SHOWN_HERE}", sentence, re.IGNORECASE)
+                            for label in self._labels(name))
+                if shown and not _SHOWN_AWAY.search(sentence):
+                    # Asleep at home was the skip's guess too (live, dec10d).
+                    self._set(name, "participation", "available", applied)
+                    self._set(name, "location", here, applied)
+                    info.pop("inferred", None)
+                    break
+
     def _user_into_shared_room(self, applied):
         """The user's own scene-setting puts them in a building, room unknown,
         and shows the others in one shared room of it: the user is there with
@@ -1143,7 +1525,15 @@ List only the scene events this message narrates.
         rooms = set()
         for change in applied:
             name, where = change["character"], change.get("location")
-            if name == user or not where or len(self._location_parts(where)) < 2:
+            if name == user or not where:
+                continue
+            if len(self._location_parts(where)) < 2:
+                if self._same_place(where, mine):
+                    # Someone shown in the building, room unknown ("Maddie
+                    # takes the empty chair by the window"; live, dec10v,
+                    # where Eric followed Bonnie alone onto the balcony):
+                    # not everyone is in that one room.
+                    return
                 continue
             if perception.same_building(where, mine):
                 rooms.add(where)
@@ -1390,7 +1780,10 @@ List only the scene events this message narrates.
         # "on the back patio", "at the kitchen table" (live, dec8e: the
         # Backyard's alias "the back patio" was missed); not "at the
         # bathroom door", which is outside it.
-        prep = r"\b(?:in|inside|on|out\s+on|at)\s+(?:the\s+)?"
+        # "have escaped to the kitchen" too (live, dec10g: Eric, Bonnie and
+        # Maddie stayed in "Pike House" with no room).
+        prep = (r"\b(?:in|inside|on|out\s+on|at|into|(?:escaped|went|gone|moved|retreated|slipped|headed|heads|"
+                r"walks|walked|steps|stepped|wanders|wandered)\s+(?:out\s+|over\s+|back\s+)?to)\s+(?:the\s+)?")
         found = []
         for label in rooms:
             entry = (self.places.entry(label) if self.places else None) or {}
@@ -1549,6 +1942,8 @@ List only the scene events this message narrates.
                     target = rooms[0]
             if target and others(target):
                 spot = self._listening_spot(target, now, was, sentence)
+                if perception.in_large_building(target, self.places) and not _HALL.search(perception.room_name(spot)):
+                    continue    # a hotel: only at the door, from the hallway (Eric, Dec 10)
                 if spot != now:
                     self._set(actor, "location", spot, applied)
                 if people[actor].get("listening") != target:
@@ -1643,6 +2038,9 @@ List only the scene events this message narrates.
                 status = f"not with {you}; can answer only if called by name"
             lines.append(f"- {label}: {status}")
         lines += self._caught_lines(viewer, place, together, you)
+        seating = self.seating(place) if place and not together else {}
+        if seating:
+            lines.append(car_seats.seating_note(seating, place, car_seats.layout(place, self.places), user))
         return "\n".join(lines)
 
     def _caught_lines(self, viewer, place, together, you):
@@ -1724,7 +2122,11 @@ List only the scene events this message narrates.
             return None
         header = re.split(r"(?<=[.!?])\s", first["text"].strip(), maxsplit=1)[0]
         names = [name.casefold() for name in self.all_character_names]
-        if any(re.search(rf"\b{re.escape(name)}\b", header.casefold()) for name in names):
+        # A name in a place's name ("Eric's apartment", "Malik's room") isn't
+        # someone acting (live, dec10c: "*The next evening, at Eric's
+        # apartment.*" and "*Eric's apartment, film night.*" left everyone in
+        # the Pike house kitchen for the rest of the run).
+        if any(re.search(rf"\b{re.escape(name)}\b(?!['’]s\b)", header.casefold()) for name in names):
             return None  # "Jordan steps outside…" is an action, not a header
         if re.search(r"\b(?:i|we|he|she|they)\b", header, re.IGNORECASE):
             return None  # "She storms out to the parking lot." is an action too
@@ -1796,8 +2198,17 @@ List only the scene events this message narrates.
         if found is None:
             return []
         header, parsed = found
+        user = self.user_character_name
+        # The places file first: a recorded label sharing one word ("Bonnie's
+        # Apartment" for "at Eric's apartment") isn't the place the header
+        # names (live, dec10d: Eric went to Bonnie's apartment for film night).
+        place = None
+        if self.places and parsed[0] and self.places.canonical(
+                parsed[0], speaker=user, near=self.state["characters"][user]["location"]):
+            place = parsed[0]
         candidates = [c["location"] for c in applied if c.get("location")] + list(places)
-        place = next((label for label in candidates if self._named_in(label, header)), None)
+        if place is None:
+            place = next((label for label in candidates if self._named_in(label, header)), None)
         if place is None:
             place = next((loc for loc in self.known_locations() if self._named_in(loc, header)), None)
         if place is None and parsed[0]:
@@ -1808,6 +2219,10 @@ List only the scene events this message narrates.
         user = self.user_character_name
         moved = {c["character"] for c in applied if c.get("location")}
         was_at = self.state["characters"][user]["location"]
+        if was_at and not parsed[1] and place.split()[-1].casefold() in _HEADER_EVENTS \
+                and not (self.places and self.places.canonical(place, speaker=user, near=was_at)) \
+                and not any(self._same_place(place, known) for known in self.known_locations()):
+            place = was_at     # an event with no time skip happens where the user is
         # A place of the story's places file by its label ("*Saturday at my
         # apartment.*" from Eric is "Eric's Apartment", "the Pike house" is
         # "Pike House"), else the recorded label it means.
@@ -1826,6 +2241,18 @@ List only the scene events this message narrates.
             place = self.places.checked(listed)
         elif user not in moved:
             place = self.resolve_location(place, near=was_at)
+            checked, why = self.sensible_place(place)
+            if why:
+                # "*Friday, the scrimmage.*" (error 59, Eric, Dec 10): an event
+                # is at the place the places file holds it ("events"), else
+                # where the user is; a spot or a person is where the user is.
+                held = self.places.event_place(place) if why.startswith("an event") and self.places else None
+                self.room_changes.append(f"\"{place}\" is {why}" + (f": {held}" if held else ""))
+                place = held or was_at
+                if not place:
+                    return changes
+            else:
+                place = checked
         if user not in moved and not self._scene_same(self.state["characters"][user]["location"] or "", place):
             self.state["characters"][user]["location"] = place
             self.state["characters"][user].pop("inferred", None)
@@ -1833,7 +2260,8 @@ List only the scene events this message narrates.
 
         narration = " ".join(s["text"] for s in segments if s.get("type") == "narration")
         coming = [name for name in self._names_in(narration)
-                  if name in self.character_names and not self._said_absent(name, narration)]
+                  if name in self.character_names and not self._said_absent(name, narration)
+                  and not self._only_in_left_thing(name, narration)]
         if not coming and (_PLURAL.search(narration) or _EVERYONE.search(narration) or _WE.search(narration)):
             # "both of them" with nobody named: the people who were with the
             # user before this message (the user's own "I head to the
@@ -1850,12 +2278,32 @@ List only the scene events this message narrates.
             info = self.state["characters"][name]
             if name in moved or info["participation"] == "unavailable":
                 continue
-            if info["location"] is not None and self._scene_same(info["location"], place):
+            theirs = place
+            if self.places and len(self._location_parts(place)) == 1 and self.places.rooms_of(place):
+                # "Bonnie walks to the balcony overlooking Biscayne Bay" in the
+                # header (live, dec10u): the room their own sentence names.
+                for sentence in re.split(r"(?<=[.!?;])\s+", narration):
+                    if self._named_in(name, sentence):
+                        room = self._room_stated(sentence, place)
+                        if room:
+                            theirs = room
+                            break
+            if info["location"] is not None and self._scene_same(info["location"], theirs):
                 continue
-            info["location"] = place
+            info["location"] = theirs
             info.pop("inferred", None)
-            changes.append({"character": name, "location": place})
+            changes.append({"character": name, "location": theirs})
         return changes
+
+    def _only_in_left_thing(self, name, narration):
+        """Whether every mention of `name` in `narration` is in something
+        they left behind ("the empty chair Malik left": live, dec10u, where
+        it brought Malik into Eric's apartment; error 91 the other way)."""
+        first = re.escape(name.split()[0])
+        left = re.compile(rf"\b(?:the|a|an|that|this|her|his)\s+(?:[a-z]+\s+){{0,2}}{_LEFT_THINGS}\s+"
+                          rf"{first}\s+(?:had\s+|just\s+)?left\b", re.IGNORECASE)
+        mentions = len(re.findall(rf"\b{first}\b", narration))
+        return bool(mentions) and len(left.findall(narration)) >= mentions
 
     def place(self, name, location, inferred=False):
         """Put `name` at `location` (None: not established). `inferred`

@@ -581,6 +581,13 @@ class Agency:
         addressed = addressed_names(segments, [n for d in revisits for n in d["positions"]])
 
         def pushed(name):
+            # Only those who choose are pushed: an AI character revisiting a
+            # decision they hold a position on isn't arguing with themselves
+            # (live, dec10b: Bonnie, refusing Eric's "tell her she's invited",
+            # answered it herself, and her own position crashed the check
+            # with a KeyError, since the proposer has no profile here).
+            if name not in self.profiles:
+                return False
             return addressed is None or name in addressed
 
         to_argue = [
@@ -645,7 +652,12 @@ class Agency:
         # Arguing again with someone who already firmly refused (a locked
         # position, or a hard line from the start) can't move them, but it
         # still wears on them: each push adds tension (relationships.py).
+        # Only the proposer's own push: the tension is toward them (live,
+        # dec10b: Eric's "Maddie, anything to say to her?" was read as
+        # revisiting Bonnie's plan, and Maddie gained tension toward Bonnie).
         for decision in revisits:
+            if decision["proposer"] != user_name:
+                continue
             for name, position in decision["positions"].items():
                 if (position["locked"] and position["level"] > 0 and pushed(name)
                         and (decision, name) not in to_argue):

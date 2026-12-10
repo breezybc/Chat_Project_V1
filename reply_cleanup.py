@@ -125,7 +125,41 @@ def repair_segments(segments, speaker, others=()):
             repaired.append(segment)
         else:
             repaired.extend({"type": kind, "text": text} for kind, text in parts)
-    return repaired, report
+    return _tags_in_narration(repaired, others, report), report
+
+
+def _tags_in_narration(segments, others, report):
+    """A speech tag for someone else in its own narration segment gives
+    them the quote next to it: a line after '*Maddie says, her voice low.*'
+    (live, dec10b: Bonnie's reply ended '"I don't care about your ego if
+    you keep feeding me goals like that." *Maddie says, her voice low and
+    focused as she resets her stance.*', and the line was then read as
+    Bonnie mocking Maddie). The quote and the tag go; the rest of the
+    narration stays."""
+    result = list(segments)
+    index = 0
+    while index < len(result):
+        segment = result[index]
+        if segment.get("type") == "narration":
+            sentences = split_sentences(segment["text"].strip().strip("*").strip())
+            first = sentences[0] if sentences else ""
+            owner = _speech_tag_for(first, others) if first else None
+            before = result[index - 1] if index > 0 else None
+            after = result[index + 1] if index + 1 < len(result) else None
+            quote = None
+            if owner and first.rstrip().endswith((",", ":")) and len(sentences) == 1                     and after is not None and after.get("type") == "dialogue":
+                quote = index + 1               # '*Maddie says,*' "Not now."
+            elif owner and before is not None and before.get("type") == "dialogue" and _has_quote(before["text"]):
+                quote = index - 1               # "Not now." '*Maddie says, flatly.*'
+            if quote is not None:
+                report["removed"].append(f"{result[quote]['text'].strip()} *{first}*")
+                rest = " ".join(sentences[1:]).strip()
+                result[index] = {**segment, "text": rest}
+                del result[quote]
+                index = quote
+                continue
+        index += 1
+    return [segment for segment in result if segment["text"].strip()]
 
 
 def _classify(pieces, speaker, others, report):
@@ -372,6 +406,34 @@ def drop_bare_tags(segments):
         elif kept:
             result.append({**segment, "text": " ".join(kept)})
     return result
+
+
+# Error 12 (seen once, Dec 6: "a指尖" in English narration): characters of
+# scripts an English story doesn't use (CJK, kana, Hangul), and their stray
+# fullwidth punctuation.
+_FOREIGN = re.compile(r"[　-〿぀-ヿ㐀-䶿一-鿿가-힯＀-￯]+")
+_LATIN = re.compile(r"[A-Za-z]")
+_FULLWIDTH = str.maketrans({"。": ".", "，": ",", "、": ",", "！": "!", "？": "?", "：": ":", "；": ";",
+                            "（": "(", "）": ")", "「": '"', "」": '"', "『": '"', "』": '"'})
+
+
+def strip_foreign(segments):
+    """Remove stray CJK, kana and Hangul runs from a reply written in Latin
+    script (error 12). Returns (segments, count of runs removed). A reply
+    mostly in one of those scripts is left alone: that's a story in it."""
+    text = " ".join(segment.get("text", "") for segment in segments).translate(_FULLWIDTH)
+    runs = _FOREIGN.findall(text)
+    if not runs or sum(map(len, runs)) * 4 > len(_LATIN.findall(text)):
+        return segments, 0
+    cleaned = []
+    for segment in segments:
+        fixed = segment.get("text", "").translate(_FULLWIDTH)
+        fixed = _FOREIGN.sub(" ", fixed)
+        fixed = re.sub(r"[ \t]{2,}", " ", fixed)
+        fixed = re.sub(r"\s+([,.;:!?])", r"\1", fixed).strip()
+        if fixed.strip('"“”*').strip():
+            cleaned.append({**segment, "text": fixed})
+    return cleaned, len(runs)
 
 
 def tidy_dialogue(segments):

@@ -109,6 +109,16 @@ def print_segments(speaker, segments):
             print(segment["text"])
 
 
+def motif_line(event):
+    """/debug: the motifs of the last turns (error 76), one line:
+    [motifs, last 20 turns: "spinning his football" 9 (Malik 5, Bonnie 3, Maddie 1); ...]"""
+    parts = []
+    for item in event["motifs"]:
+        by = ", ".join(f"{name} {uses}" for name, uses in item["by"].items())
+        parts.append(f'"{item["phrase"]}" {item["uses"]} ({by})')
+    return f"[motifs, last {event['turns']} turns: {'; '.join(parts)}]"
+
+
 def print_perception(speaker, record):
     """/debug: how a message reached people (perception.py)."""
     if record:
@@ -212,6 +222,30 @@ class Renderer:
             if self.debug:
                 why = f" ({event['reason']})" if event.get("reason") else ""
                 print(f"\n[intimate scene: {event['mode']}{why}; {', '.join(event['people'])}]")
+        elif kind == "absent":
+            if self.debug:
+                what = "regenerating" if event["action"] == "retried" else "cut from the reply"
+                parts = []
+                for line, name, why in zip(event["lines"], event["names"], event["kinds"]):
+                    note = "isn't in this scene" if why == "side" else "isn't here"
+                    parts.append(f'"{line}" ({name} {note})')
+                print(f"\n[absent: {event['speaker']} treated someone not here as present: {'; '.join(parts)}; {what}]")
+        elif kind == "motifs":
+            if self.debug:
+                print(f"\n{motif_line(event)}")
+        elif kind == "reach":
+            if self.debug:
+                what = "regenerating" if event["action"] == "retried" else "cut from the reply"
+                parts = [f'"{line}" ({pair}: different rows)' for line, pair in zip(event["lines"], event["pairs"])]
+                print(f"\n[car: {event['speaker']} had people in different rows touch: {'; '.join(parts)}; {what}]")
+        elif kind == "choice":
+            if self.debug:
+                reasons = f"; own reasons: {'; '.join(event['reasons'])}" if event["reasons"] else ""
+                print(f"\n[choice: {event['speaker']} was asked to choose (\"{event['quote']}\") "
+                      f"and makes a pick of their own{reasons}]")
+        elif kind == "overused":
+            if self.debug:
+                print(f"\n[overused lately, noted for {event['speaker']}: {', '.join(event['words'])}]")
         elif kind == "relationships":
             if self.debug:
                 for item in event["events"]:
@@ -223,6 +257,11 @@ class Renderer:
                         if item.get("narrated"):
                             source += "'s narration"
                         print(f'[  evidence ({source}): "{item["evidence"]}"]')
+                    # Error 78: speaker, target, subject and confidence.
+                    aimed = f"answers {item['addressed']}" if item.get("addressed") else "answers ?"
+                    about = f', about "{item["about"]}"' if item.get("about") else ""
+                    print(f"[  speaker {item.get('said_by') or '?'} -> target {item['target']} ({aimed}){about}; "
+                          f"confidence {item.get('confidence', 'high')}]")
                     if item.get("relabelled_from"):
                         print(f"[  the model said {item['relabelled_from']}; signs: {', '.join(item.get('signs') or [])}]")
                     if item.get("ambiguous"):
@@ -308,6 +347,8 @@ class Renderer:
                 if event.get("second_person"):
                     parts.append(f"rewrote \"you\" in {plural(event['second_person'], 'narration beat')} "
                                  "as your character")
+                if event.get("foreign"):
+                    parts.append(f"removed {plural(event['foreign'], 'run')} of non-Latin characters")
                 if event.get("tics"):
                     parts.append(f"cut {plural(event['tics'], 'tagged-on tic')} ({', '.join(event['words'])})")
                 print(f"\n[cleanup: {event['speaker']}: {', '.join(parts)}]")

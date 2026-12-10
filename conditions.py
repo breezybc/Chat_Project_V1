@@ -22,7 +22,7 @@ How it drifts, in Python, after each batch (CharacterState.update_conditions):
   step, but only up to the condition's strain cap (STRAIN_CAP, level 1, by
   default). Being named with a "hurt" word raises it a step at once, past
   the cap: that's the "something serious". Once it's past the cap, playing
-  on it wears it down again. (John, Dec 10: the ankle is a minor fact that
+  on it wears it down again. (Eric, Dec 10: the ankle is a minor fact that
   doesn't affect the story unless something serious happens. Before, three
   hard sessions took it to level 2, where its sign showed every turn.)
 - treatment: a sentence that names the character (or her own narration about
@@ -43,6 +43,15 @@ STRAIN_STEP = 3        # batches of play that raise the level a step
 REST_DAYS = 2          # quiet story days that lower it a step
 STRAIN_CAP = 1         # routine play alone takes a condition no higher than this
 TRUST_MIN = 1
+# A "hurt" word done on purpose or idly isn't a knock (live, dec10b: Bonnie's
+# own "*Bonnie rolls her ankle casually, ignoring the twinge*", a stretch,
+# took the minor ankle past its cap to level 2).
+_ON_PURPOSE = re.compile(
+    r"\b(?:casually|absently|idly|lazily|loosely|deliberately|on purpose|"
+    r"out of habit|testing|tests|to test|stretch(?:es|ing)?|flex(?:es|ing)?|loosen(?:s|ing)?|"
+    r"warm(?:s|ing)? (?:it|up))\b",
+    re.IGNORECASE,
+)
 
 
 def load(value, where):
@@ -109,7 +118,7 @@ def read_batch(condition, name, messages, present, trusted, others):
                     result["strain"] = 1
                 if not about(sentence, name, own and narration):
                     continue
-                if narration and hurt_words and hurt_words.search(sentence):
+                if narration and hurt_words and hurt_words.search(sentence) and not _ON_PURPOSE.search(sentence):
                     result["hurt"] = sentence
                 if treat_words and treat_words.search(sentence):
                     carer = next((c for c in carers if re.search(rf"(?<!\w){re.escape(c)}(?!\w)", sentence,

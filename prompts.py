@@ -33,7 +33,7 @@ def _fact_sections(facts, knower=None, narrator=False):
     with the rest."""
     public, own, hidden, background = [], [], [], []
     for fact in map(fixed_fact, facts):
-        # A minor fact (John, Dec 10: Bonnie's ankle) goes to its own section,
+        # A minor fact (Eric, Dec 10: Bonnie's ankle) goes to its own section,
         # framed as background, so it doesn't become what the scene is about.
         if not fact["known_by"]:
             (background if fact["minor"] else public).append(fact["text"])
@@ -392,6 +392,7 @@ def build_turn_prompt(
     initiative_mode="lead",
     setting=None,
     details=None,
+    choice=None,
 ):
     """`state` is the speaker's mood, aim and changes in progress
     (character_state.block); `initiative` the reason to act (an aim, a
@@ -435,7 +436,21 @@ def build_turn_prompt(
             f"{user_name} is not here. Do not address {user_name} or describe "
             f"{user_name} as present. The characters here act on their own goals."
         )
-    if initiative and offscreen_location:
+    if choice:
+        # Invited to choose (Eric, Dec 10; choice_invite.py): `choice` is
+        # (the words that asked, the speaker's own reasons to act).
+        asked, reasons, *rest = choice
+        hint = f" {rest[0]}" if rest and rest[0] else ""
+        asked = asked.strip().strip('"“”').strip()
+        own = f" {speaker}'s own reasons, where one fits: {'; '.join(reasons)}.{hint}" if reasons else hint
+        sections.append(
+            f"CHOICE: {speaker} has been asked to make a choice (\"{asked}\"). {speaker} makes it now, "
+            f"{speaker}'s own: a concrete pick (the dish, the drink, the plan, the place, the next move), "
+            "drawn from what is actually here in this scene and from what "
+            f"{speaker} wants and is like.{own} Say or show exactly what {speaker} picks. Don't hand the "
+            "choice back, ask someone else to decide, or stay vague."
+        )
+    elif initiative and offscreen_location:
         sections.append(
             f"MEANWHILE: {speaker} acts on {speaker}'s own reason ({initiative}). "
             f"Show {speaker} doing something about it here and now, in this place: "
@@ -520,6 +535,30 @@ def build_turn_prompt(
             + "\nLeave it out of the narration. Show at most an outward sign anyone could notice, "
             "such as a wince, without explaining it."
         )
+    reach = [(line, pair) for line, pair, kind in mixed or () if kind == "reach"]
+    absent = [(line, name, kind) for line, name, kind in mixed or () if kind in ("side", "away")]
+    mixed = [item for item in mixed or () if item[2] not in ("side", "away", "reach")]
+    if reach:
+        # In a car, touching only within a row (Eric, Dec 10; car_seats.py).
+        rejected.append(
+            "In the car, it had people in different rows touch:\n"
+            + _bullets(f'"{line}" ({pair} aren\'t in the same row)' for line, pair in reach)
+            + "\nOnly people in the same row can touch (see IN THE CAR). Across rows: words, looks, "
+            "the rear-view mirror. Write something else that fits the moment."
+        )
+    if absent:
+        # Error 77 (Eric, Dec 10): absence_guard.py.
+        lines = []
+        for line, name, kind in absent:
+            why = (f"{name} isn't part of this scene" if kind == "side"
+                   else f"{name} isn't here")
+            lines.append(f'"{line}" ({why})')
+        rejected.append(
+            "It treated someone who isn't here as present:\n" + _bullets(lines)
+            + f"\nKeep to the people in this place. Don't bring up supporting cast who aren't part of the "
+            "scene; anyone else who isn't here can be talked about, but not shown here, heard here or said "
+            "to be nearby. Write something else that fits the moment."
+        )
     if mixed:
         lines = []
         for line, owner, kind in mixed:
@@ -550,5 +589,9 @@ def build_turn_prompt(
             f" Narration stays in the third person (\"{speaker} ...\", never \"I\"), "
             f"inside *asterisks*. Don't describe {user_name}'s reactions or feelings."
         )
+    if choice:
+        # Last, so the pick isn't lost under the scene's drama (live, dec10k:
+        # Maddie, handed the dessert menu, only argued with Bonnie).
+        voice += f" This turn, {speaker} names the actual pick (see CHOICE), even in passing."
     sections.append(f"Write {speaker}'s next turn.{voice}\n\n{build_length_block(profile)}")
     return "\n\n".join(sections)

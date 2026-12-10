@@ -260,6 +260,21 @@ def in_home(label, places=None):
     return bool(_HOME.search(building))
 
 
+# Buildings too big to hear across (Eric, Dec 10, the Miami Beach EDITION):
+# from another room, only a shout or a text reaches anyone, and eavesdropping
+# works only from the hallway outside a room's door. Normal talk between
+# rooms of a building that isn't a home already carries nothing (_overhears).
+LARGE_KINDS = {"hotel"}
+_HALLWAY = re.compile(r"\b(?:hall|hallway|corridor|landing|passage)\b", re.IGNORECASE)
+
+
+def in_large_building(label, places=None):
+    """Whether `label` is in a building of a LARGE_KINDS kind (places file)."""
+    building = str(label or "").split("/")[0].strip()
+    entry = places.entry(building) if places and building else None
+    return bool(entry) and str(entry.get("kind") or "").casefold() in LARGE_KINDS
+
+
 def talk_reaches(origin, place, scene_state, places=None):
     """What someone at `place` gets of normal talk said at `origin`: FULL
     (the same room), HEARD or NOISE (through an open door at home,
@@ -713,7 +728,32 @@ def _whispered_back(who, segments, history, scene_state, origin, user_name, here
     return None
 
 
-def _settle(delivery, target, segments, who, people, origin, scene_state, user_name, here, history, places):
+_AWAY_FROM = re.compile(r"\b(?:away\s+from|past|behind|ignoring|instead\s+of)\s+$", re.IGNORECASE)
+_TO_THEM = re.compile(r"\b(?:only\s+(?:she|he|they)\s+(?:can\s+|could\s+)?hears?|to\s+(?:her|him|them)\b|"
+                      r"(?:her|his|their)\s+ear|close\s+to\s+(?:her|him|them)|closer\s+to\s+(?:her|him|them)|"
+                      r"brushes\s+(?:hers|his|theirs)|face\s+(?:her|him|them))", re.IGNORECASE)
+
+
+def _whispered_to_by_narration(segments, who, others):
+    """Error 48 (live, dec10s): "*stepping closer to her and lowering his
+    voice so only she can hear*" names nobody; the one person the message's
+    narration names (not someone it turns "away from") is who it's to.
+    None when that isn't one person, or the narration doesn't point at one."""
+    narration = " ".join(segment.get("text", "") if segment.get("type") == "narration"
+                         else _tags(segment.get("text", "")) for segment in segments)
+    if not _TO_THEM.search(narration):
+        return None
+    named = set()
+    for name in others:
+        for label in _labels(name):
+            for match in re.finditer(rf"(?<!\w){re.escape(label)}(?:['’]s)?(?!\w)", narration, re.IGNORECASE):
+                if not _AWAY_FROM.search(narration[:match.start()]):
+                    named.add(name)
+    return next(iter(named)) if len(named) == 1 else None
+
+
+def _settle(delivery, target, segments, who, people, origin, scene_state, user_name, here, history, places,
+            context=None):
     """Python's checks on one possible delivery. (delivery, to) or None when
     it doesn't hold. A whisper needs someone to whisper to (named, called
     by name, the person just answered, or the only other person in the
@@ -734,8 +774,11 @@ def _settle(delivery, target, segments, who, people, origin, scene_state, user_n
         mates = _room_mates(origin, scene_state, user_name, here, {who})
         called = vocative(segments, others)
         last = actor(history[-1]) if history else None
+        pointed = _whispered_to_by_narration(context or segments, who, others)
         if called:
             to = [called]
+        elif pointed and pointed in mates:
+            to = [pointed]
         elif last in mates:
             to = [last]
         elif len(mates) == 1:
@@ -771,7 +814,7 @@ def perceive(entry, scene_state, *, user_name, history=(), before=None, here=Non
         if span != dialogue:
             found = [item for item in found if item[0] != WHISPER]
             settled = _settle(WHISPER, target, [segments[index] for index in span], who, people, origin,
-                              scene_state, user_name, here, history, places) if span else None
+                              scene_state, user_name, here, history, places, context=segments) if span else None
             if settled:
                 private = {"to": settled[1], "segments": span, "last": span[-1] == dialogue[-1]}
 
@@ -805,8 +848,22 @@ def perceive(entry, scene_state, *, user_name, history=(), before=None, here=Non
     if delivery == NORMAL and speaks:
         delivery, to = _whispered_back(who, segments, history, scene_state, origin, user_name, here) \
             or (delivery, to)
-    if delivery == NORMAL and hint:
+    out_loud = private or any(segment.get("type") == "narration" and _ASIDE_END.search(segment.get("text", ""))
+                              and re.search(r"\b(?:out\s+loud|aloud|to\s+(?:the\s+room|everyone|everybody|the\s+group))\b",
+                                            segment.get("text", ""), re.IGNORECASE)
+                              for segment in segments)
+    if delivery == NORMAL and hint and not out_loud:
+        # Not when the words themselves say part of it was out loud (live,
+        # dec10s: "*whisper to Maddie* … *Then, out loud to everyone:* Who
+        # wants pizza?" became all whisper from the router's reading).
         hinted = str(hint.get("delivery") or "").strip().lower()
+        spoken_only = re.search(r"\bwhisper\w*", _spoken(segments), re.IGNORECASE) and not any(
+            re.search(r"\bwhisper\w*", segment.get("text", "") if segment.get("type") == "narration"
+                      else _tags(segment.get("text", "")), re.IGNORECASE) for segment in segments)
+        if hinted == WHISPER and spoken_only:
+            # "Bonnie, whisper to Maddie what you think…" (live, dec10t): Eric
+            # asking someone else to whisper, said out loud.
+            hinted = ""
         if hinted in (WHISPER, CALL, TEXT, PHONE):
             names = _resolve_all(hint.get("to"), others)
             settled = _settle(hinted, names[0] if names else None, segments, who, people, origin,
@@ -862,6 +919,9 @@ def audience(entry, scene_state, delivery=NORMAL, to=(), *, user_name, noise="",
         if place is None and not together and delivery == CALL and name in targets:
             spot = OPEN     # called by name, whereabouts unknown: within earshot
         listening = info.get("listening")
+        if listening and spot in (OPEN, CLOSED) and in_large_building(origin, places) \
+                and not _HALLWAY.search(room_name(place)):
+            listening = None    # a hotel: only from the hallway at the door (Eric, Dec 10)
         if spot in (OPEN, CLOSED) and listening and same_room(listening, origin):
             words = EAVESDROP[delivery] if has_words else None
             sight = NOISE if noise else None

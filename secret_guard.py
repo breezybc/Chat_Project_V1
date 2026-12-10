@@ -84,11 +84,25 @@ def _gives_away(sentence, speaker, fact, people=None, line="", whose=None):
             # "My ankles", plural, from the owner of one sore ankle is a
             # figure of speech ("my ankles are glued to the turf", dec10a,
             # twice), not the secret.
-            if owner and "my" in before and _plural_of(match.group(), key):
+            if owner and "my" in before and _plural_of(match.group(), key) \
+                    and not _INJURY.search(sentence):
+                # ...unless the sentence says what's done for it ("my ankles
+                # aren't the only thing I'm taping today": live, dec10f).
+                continue
+            # "Your ankles" from the owner is the listener's ("we're trying to
+            # break your ankles", to Maddie: live, dec10c), not her own.
+            if owner and before and before[-1] == "your":
                 continue
             if owner or "my" not in before:
                 return True
     return False
+
+
+_INJURY = re.compile(
+    r"\b(?:tap(?:e|es|ed|ing)|hurts?|hurting|sore|ic(?:e|es|ed|ing)|sprain\w*|twist\w*|brac(?:e|ed|es|ing)|"
+    r"wrap(?:s|ped|ping)?|swollen|swelling|throb\w*|ache|aches|aching|injur\w*|limp\w*)\b",
+    re.IGNORECASE,
+)
 
 
 def _plural_of(word, key):
@@ -345,6 +359,16 @@ def _sentences_with_lines(segments):
 #   on the fact. Dialogue is the secret guard's (find_leaks).
 
 _OWN_POINTERS = {"her", "his", "their"}
+# A knock happening to the speaker right now is their own new injury, not
+# someone else's fact taken over (Dec 10 replay: "Maddie rolls her ankle on
+# the landing and winces" was flagged as Bonnie's ankle).
+_KNOCK = re.compile(
+    r"\b(?:roll(?:s|ed|ing)?|twist(?:s|ed|ing)?|turn(?:s|ed|ing)?|jar(?:s|red|ring)?|tweak(?:s|ed|ing)?)\s+"
+    r"(?:her|his|their|my)\s+(?:own\s+)?(?:left\s+|right\s+)?\w+|"
+    r"\b(?:lands?|landed|landing)\s+(?:awkwardly|badly|wrong)|\btak(?:es|ing|e)\s+a\s+knock\b|"
+    r"\b(?:gets?|got)\s+(?:clipped|stamped\s+on|caught)\b",
+    re.IGNORECASE,
+)
 # Posture, not the fact: "crossing her ankles" (seen in 3 of the old runs).
 _POSTURE = re.compile(r"\bcross(?:es|ed|ing)?\s+(?:her|his|their|my)\s+(?:legs\s+at\s+the\s+)?ankles\b",
                       re.IGNORECASE)
@@ -420,6 +444,12 @@ def find_mixups(segments, speaker, facts, people=None, own_conditions=(), earlie
                             kind = "own"
                         elif re.search(rf"(?<!\w)(?:{'|'.join(map(re.escape, _labels_of(owner, people)))})['’]s(?:\s+[\w-]+)?\s*$", lead):
                             kind = None if knows else "unknown"
+                        elif re.search(rf"(?<!\w)(?:{'|'.join(map(re.escape, _labels_of(owner, people)))})"
+                                       rf"\s+(?:(?:is|was|keeps|kept|starts|started|still|slightly|barely)\s+){{0,2}}$",
+                                       lead, re.IGNORECASE) and not re.match(r"\s*['’]?s\b", sentence[match.end():]):
+                            # "He watches Bonnie favoring her right side" (error 10's
+                            # known miss, Dec 10): the owner doing it, no possessive.
+                            kind = None if knows else "unknown"
                         else:
                             pointer = next((w for w in reversed(words) if w in _OWN_POINTERS), None)
                             if pointer is None:
@@ -432,6 +462,8 @@ def find_mixups(segments, speaker, facts, people=None, own_conditions=(), earlie
                                 kind = "unknown"
                         if kind:
                             break
+                    if kind == "own" and _KNOCK.search(sentence):
+                        kind = None
                     if kind:
                         flagged.add(sentence)
                         found.append((sentence, fact["text"], owner, kind))

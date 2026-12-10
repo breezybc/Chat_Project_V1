@@ -168,6 +168,22 @@ _SORRY = re.compile(
 # have them in it ("we", "me"), or it's only a remark about others.
 TOGETHER = {"teamed_up", "beat_fairly"}
 _US = re.compile(r"\b(?:i|me|my|myself|we|us|our|ours|ourselves|let['’]s)\b", re.IGNORECASE)
+# Teamwork said by the actor needs the two of them in it, not just "I" (live,
+# dec9e: "Don't pretend you're tired, babe; I can feel your heart rate
+# spiking" became "Bonnie teamed_up Maddie", for a drill they played against
+# each other; dec9a: Eric's "Come on, try it once" was an invitation).
+_WE = re.compile(r"\b(?:we|us|our|ours|ourselves|let['’]s|together|with\s+me|you\s+and\s+(?:i|me))\b", re.IGNORECASE)
+# The model's own reason says they played against each other.
+_AGAINST = re.compile(r"\b(?:compet\w*|against|versus|vs|battled|rivals?|dueled|duelled)\b", re.IGNORECASE)
+# The model's own reason says the actor failed (live, dec9e: "Bonnie's first
+# touch on the last rep bounces off her shin and out of play" came back as
+# "Bonnie beat_fairly Maddie - Bonnie lost control of the ball").
+_FAILED = re.compile(
+    r"\b(?:lost|loses|losing|missed|misses|failed|fails|fumbled|fumbles|botched|mishit|shanked|"
+    r"out\s+of\s+play|gave\s+(?:it|the\s+ball)\s+away)\b",
+    re.IGNORECASE,
+)
+_YOU = re.compile(r"\b(?:you|your|yours|yourself)\b", re.IGNORECASE)
 
 # Teasing or mocking (Dec 7 evening). In the Dec 6 runs, 73 to 92% of events
 # were "mocked", mostly rivals' banter, which would sour every relationship
@@ -192,6 +208,24 @@ _HURT = re.compile(
     re.IGNORECASE,
 )
 BANTER = {"teased", "mocked"}
+# Error 11 (Dec 10, the open part): a line of praise or a cheer read as a
+# jab (dec10n: Eric's "That goal today, Maddie. Come on, high five." came back
+# as "Eric teased Maddie"). Praise with nothing in it that could cut (a
+# question, a "but", sarcasm, a comparison, a "not") isn't banter.
+_PRAISE = re.compile(
+    r"\b(?:nice|great|good\s+(?:job|goal|pass|game|work|run|touch|save|one)|well\s+(?:done|played)|"
+    r"congrat\w*|proud\s+of|high[\s-]five|fist[\s-]bump|amazing|incredible|beautiful|brilliant|awesome|"
+    r"(?:killed|crushed|nailed)\s+it|what\s+a\s+(?:goal|pass|save|shot|game|run|finish)|"
+    r"that\s+(?:goal|pass|save|shot|finish|assist)|love\s+(?:it|that)|thank\w*|you\s+earned\s+it)\b",
+    re.IGNORECASE,
+)
+_COULD_CUT = re.compile(
+    r"\?|\b(?:but|though|cute|sure|genius|obviously|wow|really|finally|for\s+once|than|not|never|just|even|"
+    r"another|lucky|whatever|maybe|try|trying|slow|loser|princess|rookie|hero|babe|sweetheart|honey|"
+    r"apparently|somehow|almost|barely|i\s+guess|(?:nice|good|great|kind|sweet)\s+of\s+you|show(?:ed|s)?\s+up)\b"
+    r"|n['’]t\b",
+    re.IGNORECASE,
+)
 # perception.py deliveries that keep the words from the room.
 PRIVATE_DELIVERIES = {"whisper", "text", "phone"}
 # Older names (and near-misses) the model may still return: new type, and the
@@ -285,6 +319,15 @@ class Relationships:
         self.viewers = list(self.profiles)
         self.user_name = user["name"]
         self.people = self.viewers + [self.user_name]
+        # Other names a card's description gives ("Malik Warner, 22, ...",
+        # 'Madison "Maddie" Carter, 21, ...'), for lines that call someone by
+        # their surname ("Your keys are louder than my last touch, Warner").
+        self.labels = {name: {name, name.split()[0]} for name in self.people}
+        for name, profile in self.profiles.items():
+            lead = re.match(r'\s*((?:[A-Z][\w\'-]*|"[^"]+")(?:\s+(?:[A-Z][\w\'-]*|"[^"]+")){0,3})\s*,',
+                            str(profile.get("description") or ""))
+            if lead and name.split()[0] in lead.group(1).replace('"', " ").split():
+                self.labels[name] |= set(lead.group(1).replace('"', " ").split())
         self.pace = PACE.get(pace, 1.0)
         self.baselines, self.attraction_on = {}, set()
         for viewer, profile in self.profiles.items():
@@ -530,17 +573,22 @@ class Relationships:
                 "quote": " ".join(str(item.get("quote") or "").split())[:evidence.EVIDENCE_LIMIT].strip(" \"'*"),
                 "ambiguous": as_bool(item.get("ambiguous"), False),
                 "sore_spot": as_bool(item.get("sore_spot"), False),
+                # Error 78: what the words are about ("the snacks Maddie bought").
+                "about": " ".join(str(item.get("about") or "").split())[:80].rstrip(" ."),
             })
         return events[:MAX_EVENTS]
 
     # ----- Python's check of the model's events -----------------------------------
 
-    def verify(self, events, new_messages):
+    def verify(self, events, new_messages, earlier=()):
         """Check the model's events against the new messages. Returns
         (kept, dropped). A kept event gains "evidence" (the sentence that
         shows it), "said_by" (whose message it is in), "narrated" (narration
         rather than speech), "why" (the reasons it is ambiguous, if any) and
-        "ambiguous"; "public" turns False for a whisper or a text. A dropped
+        "ambiguous"; "public" turns False for a whisper or a text. Error 78
+        (Eric, Dec 10): each also gains "addressed" (who the line answers)
+        and "confidence" ("high", or "medium" when held at half strength);
+        `earlier` (the messages before) says whose a subject is. A dropped
         event gains "why", a string. "_at" (the message's index in
         `new_messages`) is for process_batch, which removes it."""
         found = evidence.candidates(new_messages)
@@ -569,9 +617,60 @@ class Relationships:
                 # way" became "Eric teamed_up Bonnie"; he only watched.
                 dropped.append({**event, "why": f"{event['actor']} only remarks on it, without taking part"})
                 continue
+            if event["type"] == "teamed_up" and _AGAINST.search(event.get("reason") or ""):
+                dropped.append({**event, "why": "its reason says they played against each other"})
+                continue
+            if best is not None and event["type"] == "teamed_up" and not best["narrated"] \
+                    and best["speaker"] == event["actor"] and not _WE.search(best["text"]):
+                dropped.append({**event, "why": f"{event['actor']} doesn't say they did it together"})
+                continue
+            if best is not None and event["type"] == "beat_fairly" and not best["narrated"]:
+                # A win is shown, not claimed (live, dec10b: Malik, asked who
+                # won the drill he watched, said "I'll take the win", and it
+                # came back as "Malik beat_fairly Eric"). Contests come from
+                # narration: the user's, or the characters' own.
+                dropped.append({**event, "why": "a win claimed in speech, not one shown"})
+                continue
+            if event["type"] in OUTCOMES - {"teamed_up"} and _FAILED.search(event.get("reason") or ""):
+                dropped.append({**event, "why": f"its reason says {event['actor']} failed"})
+                continue
+            if best is not None and event["type"] in BANTER and not best["narrated"]:
+                other = self._called(best["text"], event)
+                if other:
+                    dropped.append({**event, "why": f"the line is said to {other}, not {event['target']}"})
+                    continue
+            # Error 78 (Eric, Dec 10): speaker, target and subject, each from
+            # the text; "an incorrect relationship update is worse than a
+            # missed update", so a conflict drops the event and a guess is
+            # held at half strength.
+            addressed = self._addressee(best, new_messages, earlier) if best is not None and not best["narrated"] else None
+            owner = self._subject_owner(event, best, new_messages, earlier) if best is not None else None
+            if owner:
+                dropped.append({**event, "addressed": addressed or "",
+                                "why": f"what it's about ({event['about']}) is {owner}'s, not {event['target']}'s"})
+                continue
+            if best is not None and not best["narrated"] and event["type"] in BANTER | {"praised"} \
+                    and not self._names_target(best["text"], event["target"]):
+                if addressed and addressed not in (event["target"], event["actor"]) \
+                        and not self._names_target(self._message_text(new_messages[best["index"]]), event["target"]):
+                    # It answers someone else and never names the target: a
+                    # guess at best, held at half strength.
+                    why.append(f"the line answers {addressed}, and never names {event['target']}")
+                elif not addressed:
+                    why.append(f"the line doesn't say it's aimed at {event['target']}")
             if best is not None and event["type"] == "apologized" and not _SORRY.search(" ".join(
                     segment.get("text", "") for segment in new_messages[best["index"]]["segments"])):
                 dropped.append({**event, "why": "no words of apology"})
+                continue
+            if best is not None and event["type"] in BANTER and not best["narrated"] \
+                    and best["speaker"] != event["actor"]:
+                # dec10c: Malik's own "You got three and I'm still debating…"
+                # came back as "Eric teased Malik" (held at half strength).
+                dropped.append({**event, "why": f"{best['speaker']} says it, not {event['actor']}"})
+                continue
+            if best is not None and event["type"] in BANTER and not best["narrated"] \
+                    and _PRAISE.search(best["text"]) and not _COULD_CUT.search(best["text"]):
+                dropped.append({**event, "why": "praise, with nothing in it that cuts"})
                 continue
             if best is not None:
                 why += self._sentence_doubts(event, best, quote if by_quote else "")
@@ -604,12 +703,101 @@ class Relationships:
                 "evidence": evidence.clip(best["text"]) if best else "",
                 "said_by": best["speaker"] if best else "",
                 "narrated": bool(best and best["narrated"]),
+                "addressed": addressed or "",
                 "why": why,
                 "ambiguous": bool(why),
+                # high: nothing against it; medium: held at half strength.
+                "confidence": "medium" if why else "high",
                 "_at": best["index"] if best else None,
             })
             kept.append(event)
         return self._settle_clashes(kept, dropped)
+
+    def _names_target(self, text, target):
+        """Whether `text` names `target` (any of their labels)."""
+        return any(re.search(rf"\b{re.escape(label)}\b", text or "", re.IGNORECASE)
+                   for label in self.labels.get(target, {target}))
+
+    @staticmethod
+    def _message_text(message):
+        return " ".join(segment.get("text", "") for segment in message.get("segments") or ())
+
+    def _addressee(self, best, new_messages, earlier=()):
+        """Who a spoken line answers (error 78): the person it names as an
+        address (", Maddie." or "Maddie, ..."), else whoever spoke last
+        before it, when that was one other person. None when unclear."""
+        message = new_messages[best["index"]]
+        text = self._message_text(message)
+        for name in self.people:
+            if name == best["speaker"]:
+                continue
+            for label in self.labels.get(name, {name}):
+                word = re.escape(label)
+                if re.search(rf"(?:^|[,;]\s*|[\"“]){word}\s*(?:[.!?,]|$)|(?:^|[\"“*]\s*){word}\s*,", text):
+                    return name
+        before = [*earlier, *new_messages[:best["index"]]]
+        for entry in reversed(before):
+            speaker = entry.get("speaker")
+            if speaker and speaker != best["speaker"] and speaker in self.people:
+                return speaker
+            if speaker == best["speaker"]:
+                continue
+        return None
+
+    def _subject_owner(self, event, best, new_messages, earlier=()):
+        """Someone other than the target whose doing the event's subject is,
+        when the line aims it at the target with "you" (error 78; live,
+        dec10c: "acting like you own the stadium just because you bought
+        snacks" came back as Bonnie teasing Malik; Maddie bought them).
+        None when the subject is the target's, or can't be told."""
+        about = event.get("about") or ""
+        if not about or not _YOU.search(best["text"]) or event["type"] not in BANTER | {"praised"}:
+            return None
+        named = [name for name in self.people if self._names_target(about, name)]
+        if named:
+            others = [name for name in named if name not in (event["target"], event["actor"])]
+            return others[0] if len(others) == 1 and event["target"] not in named else None
+        wanted = {stem for stem in evidence.stems(about)} - {
+            stem for name in self.people for label in self.labels.get(name, {name})
+            for stem in evidence.stems(label)}
+        if not wanted:
+            return None
+        before = [*earlier, *new_messages[:best["index"] + 1]]
+        for entry in reversed(before):
+            for segment in reversed(entry.get("segments") or []):
+                text = segment.get("text", "")
+                if not wanted <= evidence.stems(text) or text == best["text"] or best["text"] in text:
+                    continue
+                if segment.get("type") == "narration":
+                    doers = [name for name in self.people if self._names_target(text, name)]
+                    doer = doers[0] if len(doers) == 1 else None
+                elif _SELF.search(text):
+                    doer = entry.get("speaker")
+                else:
+                    doer = None
+                if doer and doer not in (event["target"], event["actor"]):
+                    return doer
+                if doer:
+                    return None
+        return None
+
+    def _called(self, text, event):
+        """Someone else the line speaks to by name, when it says "you" and
+        never names the target: "Your keys are louder than my last touch,
+        Warner." (live, dec9e) was read as Maddie teasing Bonnie. Only a name
+        said as an address counts (", Warner." or "Warner, ..."), not one the
+        line is about ("staring at Maddie's feet")."""
+        if not _YOU.search(text) or any(re.search(rf"\b{re.escape(label)}\b", text, re.IGNORECASE)
+                                        for label in self.labels.get(event["target"], {event["target"]})):
+            return None
+        for name in self.people:
+            if name in (event["actor"], event["target"]):
+                continue
+            for label in self.labels.get(name, {name}):
+                word = re.escape(label)
+                if re.search(rf"(?:^|[,;]\s*){word}\s*(?:[.!?,]|$)|^\W*{word}\s*,", text):
+                    return name
+        return None
 
     def _sentence_doubts(self, event, best, quote):
         """What the supporting sentence itself says against the reading."""
@@ -804,7 +992,11 @@ class Relationships:
                           and re.search(rf"\b{re.escape(name.split()[0])}\b", whole)]
                 if len(others) != 1:
                     continue
-                event = {**event, "target": others[0]}
+                # The reason names the new target too (live, dec9a and dec9b:
+                # "Maddie beat_fairly Bonnie - Maddie beat Eric in a 60-metre
+                # sprint" went into both moods and relationship histories).
+                reason = re.sub(rf"\b{re.escape(self.user_name)}\b", others[0], event.get("reason") or "")
+                event = {**event, "target": others[0], "reason": reason}
             events.append(self._narration_evidence(event, new_messages))
         return events
 
@@ -893,14 +1085,14 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
         "changes": [...], "dropped": [...]}."""
         events = self.detect_outcomes(new_messages, earlier, ask_outcomes) if ask_outcomes else []
         read = self.detect_events(new_messages, earlier[-CONTEXT_MESSAGES:], present, ask)
-        checked, dropped = self.verify(read, new_messages)
+        checked, dropped = self.verify(read, new_messages, earlier[-CONTEXT_MESSAGES:])
         seen = {_same_event(event) for event in events}
         for event in checked:
             if _same_event(event) not in seen:
                 seen.add(_same_event(event))
                 events.append(event)
         events = events[:MAX_EVENTS]
-        changes = []
+        changes, gone = [], []
         for event in events:
             at = event.pop("_at", None)
             heard_by = event.pop("_heard_by", None)
@@ -918,6 +1110,17 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
                 seen_by = [name for name in seen_by if name in heard_by] or list(heard_by)
             # Nobody listed means we can't tell: assume the target was there.
             event["target_aware"] = not seen_by or event["target"] not in self.profiles or event["target"] in seen_by
+            if present and event["target"] in self.profiles and event["target"] not in present \
+                    and event["target"] not in seen_by and not event.get("narrated") and event["type"] != "betrayed":
+                # Error 77/78 (Eric, Dec 10): words about someone who isn't
+                # there, and didn't hear them, aren't aimed at them ("saying
+                # something about someone who isn't there is not an event",
+                # the model's own rule). Live, dec10h: "Maddie mocked Malik",
+                # upstairs with his door shut. Someone in the next room who
+                # heard it still counts (Maddie in the kitchen, same run).
+                gone.append(event)
+                dropped.append({**event, "why": f"said about {event['target']}, who isn't here"})
+                continue
             witnesses = [name for name in seen_by if name in self.profiles]
             made = self.apply_event(event, witnesses)
             changes += made
@@ -929,6 +1132,7 @@ Return JSON only: {{"events": [{{"actor": "Name", "target": "Name", "type": "bea
             event.pop("_at", None)
             event.pop("_heard_by", None)
         self.advance(messages=len(new_messages))
+        events = [event for event in events if not any(event is other for other in gone)]
         return {"events": events, "changes": changes, "dropped": dropped}
 
     def _log(self, event, changes, index=None):
@@ -1011,9 +1215,11 @@ RULES:
 - "ambiguous": true if those words could fairly be read another way (joking or serious, teasing or mocking, sarcasm); otherwise false.
 - "sore_spot" (teased and mocked only): true if the words touch something the target fears or hides; otherwise false.
 - "reason": what happened, in at most 12 words, with names, past tense.
+- "target": who the words or the act are aimed at: who is spoken to, or who it is done to. Someone only talked about is not the target.
+- "about": what the words or the act are about, in a few words, with whose it is if it says ("the snacks Maddie bought", "Bonnie's pass").
 
 Return JSON only:
-{{"events": [{{"actor": "Maddie", "target": "Bonnie", "type": "teamed_up", "matters": 1, "quote": "Maddie threads it through and Bonnie finishes", "ambiguous": false, "reason": "Maddie set up Bonnie's goal with a through ball"}}, {{"actor": "Bonnie", "target": "Maddie", "type": "teased", "matters": 1, "quote": "Nice of you to finally show up", "ambiguous": true, "sore_spot": false, "reason": "Bonnie joked that Maddie was late"}}]}}
+{{"events": [{{"actor": "Maddie", "target": "Bonnie", "type": "teamed_up", "matters": 1, "quote": "Maddie threads it through and Bonnie finishes", "ambiguous": false, "about": "the through ball", "reason": "Maddie set up Bonnie's goal with a through ball"}}, {{"actor": "Bonnie", "target": "Maddie", "type": "teased", "matters": 1, "quote": "Nice of you to finally show up", "ambiguous": true, "sore_spot": false, "about": "Maddie being late", "reason": "Bonnie joked that Maddie was late"}}]}}
 (The names and events above only show the format: report what the NEW MESSAGES show.)
 If nothing relationship-relevant happened: {{"events": []}}"""
 

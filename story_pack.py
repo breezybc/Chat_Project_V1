@@ -107,9 +107,11 @@ STORY_SUBKEYS = {
     "character_state": CHARACTER_STATE_KEYS,
 }
 FACT_KEYS = ("text", "known_by", "keys", "minor")
-PLACE_KEYS = ("name", "aliases", "inside", "owner", "door", "kind", "summary", "details", "regulars", "story_use")
+PLACE_KEYS = ("name", "aliases", "inside", "owner", "door", "kind", "summary", "details", "regulars", "story_use",
+              "seats", "default_for", "events")
 DOOR_STATES = ("open", "closed")
-SUPPORTING_KEYS = ("name", "aliases", "pronouns", "description", "speech_style", "voice_lines")
+SUPPORTING_KEYS = ("name", "aliases", "pronouns", "description", "speech_style", "voice_lines",
+                   "talked_about_when_absent")
 WALK_ON_ROLE_KEYS = ("role", "pronouns", "description", "speech_style", "voice_lines", "cues", "names")
 EXAMPLE_KEYS = ("focus", "intensity", "context", "speaker")
 
@@ -273,6 +275,14 @@ def _load_supporting_cast(value, story_file):
             person[field] = text.strip()
         person["aliases"] = _string_list(entry.get("aliases"), f"{where}: 'aliases'")
         person["voice_lines"] = _string_list(entry.get("voice_lines"), f"{where}: 'voice_lines'")
+        # Error 89 (Eric, Dec 10): someone the characters may talk about
+        # while they aren't in the scene, like the main characters. They
+        # still don't hear, speak or get placed there (absence_guard.py).
+        talked_about = entry.get("talked_about_when_absent", False)
+        if not isinstance(talked_about, bool):
+            raise StoryPackError(f"{where}: 'talked_about_when_absent' must be true or false.")
+        if talked_about:
+            person["talked_about_when_absent"] = True
         cast.append(person)
     return cast
 
@@ -458,8 +468,28 @@ def load_places(folder, people=None, warnings=None):
                 warnings.append(f"{where}: owner '{owner}' isn't a character or supporting character.")
             elif people is not None:
                 owner = people[owner.casefold()]
+        seats = item.get("seats")
+        if seats is not None and not (
+                isinstance(seats, dict) and seats
+                and all(isinstance(row, str) and isinstance(names, list) and names
+                        and all(isinstance(seat, str) and seat.strip() for seat in names)
+                        for row, names in seats.items())):
+            raise StoryPackError(f"{path}: {name}'s \"seats\" must map each row to a list of seat names "
+                                 "({\"front\": [\"driver\", \"passenger\"], \"back\": [...]}).")
+        default_for = item.get("default_for")
+        if default_for is not None and not (isinstance(default_for, list)
+                                            and all(isinstance(kind, str) and kind.strip() for kind in default_for)):
+            raise StoryPackError(f"{path}: {name}'s \"default_for\" must be a list of kinds (\"hotel\").")
+        events = item.get("events")
+        if events is not None and not (isinstance(events, list)
+                                       and all(isinstance(event, str) and event.strip() for event in events)):
+            raise StoryPackError(f"{path}: {name}'s \"events\" must be a list of events held there (\"scrimmage\").")
         entries.append({
             **{key: item[key] for key in ("kind", "summary", "details", "regulars", "story_use") if key in item},
+            **({"seats": {row: [" ".join(seat.split()) for seat in names] for row, names in seats.items()}}
+               if seats else {}),
+            **({"default_for": [kind.strip().casefold() for kind in default_for]} if default_for else {}),
+            **({"events": [" ".join(event.casefold().split()) for event in events]} if events else {}),
             "name": name,
             "aliases": _string_list(item.get("aliases"), f"{path}: {name}'s aliases"),
             "inside": " ".join(inside.split()) if isinstance(inside, str) else None,

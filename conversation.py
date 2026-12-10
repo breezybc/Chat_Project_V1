@@ -15,7 +15,7 @@ import conditions as conditions_module
 
 from agency import Agency, stance
 from echo_guard import ECHO_WINDOW, OWN_ECHO_MESSAGES, dialogue_sentences, find_echoes, remove_sentences
-from motif_guard import RECENT_MESSAGES, overused_words, strip_tics, tics
+from motif_guard import REPORT_TURNS, RECENT_MESSAGES, motif_report, overused_words, strip_tics, tics
 from secret_guard import SECRET_WINDOW, find_leaks, find_mixups, find_narrated_leaks, guarded
 from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
 from llm_client import (
@@ -34,6 +34,7 @@ from prompts import (
 )
 from relationships import Relationships
 from reply_cleanup import (
+    strip_foreign,
     drop_bare_tags,
     find_user_control,
     keep_voice,
@@ -45,12 +46,16 @@ from reply_cleanup import (
     trim_segments,
 )
 import walk_ons
+import absence_guard
+import car_seats
+import choice_invite
+import presence as stage
 from scene_manager import SceneManager
 from story_pack import (
     NARRATOR_NAME, find_supporting, mentioned_supporting, select_example,
     story_settings, supporting_names,
 )
-from text_utils import key_words, time_skip_days
+from text_utils import key_words, split_sentences, time_skip_days
 from third_person import second_person, third_person
 from turn_router import TurnRouter, END_INTERACTION
 
@@ -118,6 +123,15 @@ class Conversation:
     - "batch_status": {"turn", "tier", "focus", "source", "thinking", "location"}
                       ("location" is set for an off-screen scene)
     - "end":          {"reason"}  the router chose to stop
+    - "motifs":       {"turns", "motifs": [{"phrase", "uses", "by"}]} phrases and words
+                      the replies of the last `turns` turns keep coming back to
+                      (motif_guard.motif_report; for /debug, error 76)
+    - "overused":     {"speaker", "words"} the OVERUSED LATELY note in this speaker's prompt
+    - "reach":        {"speaker", "lines", "pairs", "action"} in a car, a reply had people in
+                      different rows touch (car_seats.py; Eric, Dec 10)
+    - "choice":       {"speaker", "quote", "reasons"} the speaker was invited to choose
+                      ("*Bonnie decides*", "what do you want?") and makes a pick of
+                      their own (choice_invite.py; Eric, Dec 10)
     - "limit":        {"count", "tier"}  the batch hit its speaker limit
     - "notice":       {"text"}  anything else worth telling the user
     - "echo":         {"speaker", "lines", "sources", "action"} a reply repeated
@@ -710,6 +724,41 @@ class Conversation:
             names.append(entry["speaker"])
         return list(dict.fromkeys(names))
 
+    def _open_choice(self):
+        """(name, quote, answered): who the user's latest message, or a
+        reply since, invited to make a choice of their own and hasn't
+        answered yet (choice_invite.open_invitation; Eric, Dec 10); None
+        when nobody was. Needs initiative on."""
+        if not self.initiative:
+            return None
+        start = next((index for index in range(len(self.history) - 1, -1, -1)
+                      if self.history[index]["message_type"] == "user"), None)
+        if start is None:
+            return None
+        entries = self.history[start:]
+        names = {profile["name"]: profile.get("aliases", []) for profile in self.characters}
+        return choice_invite.open_invitation(
+            entries, names, lambda index: [entry["speaker"] for entry in entries[index + 1:]])
+
+    def _choice_reasons(self, name):
+        """Up to two of `name`'s own reasons to act (aims, promises,
+        feelings, goals), for a choice they've been asked to make."""
+        return list((self.turn_router.reasons.get(name) or [])[:2])
+
+    def _seat_hint(self, name, quote):
+        """For a choice of where to sit in a car ("*Bonnie decides where to
+        sit*"): the free seats to pick from, or "" (car_seats.py)."""
+        place = self.scene_manager.location_of(name)
+        rows = car_seats.layout(place, self.scene_manager.places) if place else None
+        if not rows or not re.search(r"\b(?:sit|sits|seat|seats|ride|front|back|shotgun)\b", quote, re.IGNORECASE):
+            return ""
+        taken = {seat for other, seat in self.scene_manager.seating(place).items() if seat and other != name}
+        free = [f"{seat} ({row} row)" for row, seats in rows.items() for seat in seats if seat not in taken]
+        if not free:
+            return ""
+        return (f"The free seats: {', '.join(free)}. Show {name} taking one, in words that name it "
+                "(\"slides into the passenger seat\", \"climbs into the back, behind the driver\").")
+
     def _said_since_user(self):
         """AI messages since the latest user message, oldest first."""
         entries = []
@@ -741,6 +790,22 @@ class Conversation:
                     for tic in tics(other.get("speech_style", ""))]
         return overused_words(ai, exempt, signature, own=own,
                               own_tics=tics((card or {}).get("speech_style", "")), borrowed=borrowed)
+
+    def _emit_motifs(self):
+        """Error 76 (Eric, Dec 10): the phrases and words the replies keep
+        coming back to over the last 20 turns, with who said them, for
+        /debug. A measure only (motif_guard.motif_report)."""
+        def text(entry):
+            return " ".join(segment["text"] for segment in entry["segments"])
+
+        exempt = " ".join([
+            *(c["name"] for c in self.story["characters"]), self.user_character["name"],
+            *supporting_names(self.story["settings"]), *self.scene_manager.known_locations(),
+        ])
+        entries = [(e["message_type"], e["speaker"], text(e)) for e in self.history]
+        found = motif_report(entries, exempt)
+        if found:
+            self._emit("motifs", turns=REPORT_TURNS, motifs=found)
 
     def _tics_to_cut(self, overused):
         """The verbal tics among `overused` (any card's quoted speech-style
@@ -791,8 +856,13 @@ class Conversation:
         after their last answer, so one question gets one answer. Walk-ons
         who spoke recently are offered without being named, since the user
         may not know their name."""
+        # Error 77 (Eric, Dec 10): only supporting cast the user has brought
+        # up in this scene; a character naming someone else's friend doesn't
+        # bring her in (live, dec10c: Priya "waiting in the living room").
+        _, here = self._side_cast_in_scene()
         supporting = (
-            (self.story["settings"].get("supporting_cast") or [])
+            [person for person in self.story["settings"].get("supporting_cast") or []
+             if person["name"] in here]
             + walk_ons.appeared(self.history, self.story["settings"])
         )
         if not supporting:
@@ -846,6 +916,115 @@ class Conversation:
             for person in people
             for label in [person["name"], *person.get("aliases", [])]
         }
+
+    def _scene_entries(self):
+        """The messages of the user's current scene: since the user came to
+        the building they're in now (by the scene state saved with each user
+        message). Error 77: what was brought into the scene is counted from
+        there."""
+        user = self.user_character["name"]
+        def building(location):
+            parts = stage.place_parts(location) if location else []
+            return parts[0] if parts else None
+        here = building(self.scene_manager.location_of(user))
+        start = 0
+        for index in range(len(self.history) - 1, -1, -1):
+            state = (self.history[index].get("scene_state") or {}).get("characters") or {}
+            if user in state and building(state[user].get("location")) != here:
+                start = index + 1
+                break
+        return self.history[start:]
+
+    def _side_cast_in_scene(self):
+        """Error 77 (Eric, Dec 10): ({name}, {name}) of the supporting cast
+        the user has brought up in this scene (they may be talked about), and
+        of those brought in (shown here in the user's narration, or who have
+        spoken here). Anyone else of the supporting cast isn't part of the
+        scene: not named, not placed here, not spoken for."""
+        named, here = set(), set()
+        cast = self.story["settings"].get("supporting_cast") or []
+        for entry in self._scene_entries():
+            for segment in entry["segments"]:
+                if segment.get("voice") in {person["name"] for person in cast}:
+                    named.add(segment["voice"])
+                    here.add(segment["voice"])
+                if entry["message_type"] != "user":
+                    continue
+                for person in mentioned_supporting({"supporting_cast": cast}, segment["text"]):
+                    named.add(person["name"])
+                    labels = [person["name"], person["name"].split()[0], *person.get("aliases", [])]
+                    if segment.get("type") != "narration" and any(
+                            re.search(rf"(?:^|[.!?]\s+|[\"“]){re.escape(label)}\s*,|,\s*{re.escape(label)}\s*[.!?]",
+                                      segment["text"]) for label in labels):
+                        # Spoken to by name ("Priya, are you coming?"): brought in.
+                        # Only talked about ("Is Priya coming?"): not (live, dec10g:
+                        # the narrator answered for Priya, who wasn't there).
+                        here.add(person["name"])
+                    if segment.get("type") == "narration" and any(
+                            absence_guard.placed_here(sentence, label, True)
+                            for sentence in split_sentences(segment["text"]) or [segment["text"]]
+                            for label in [person["name"], person["name"].split()[0], *person.get("aliases", [])]):
+                        here.add(person["name"])
+        return named, here
+
+    def _absent_for(self, speaker, focus_location=None):
+        """Who `speaker` must not treat as present (absence_guard.py), as
+        ({name: aliases} away, side cast out of the scene, side cast only
+        talked about). Played characters count as here when they're in the
+        speaker's building; with no location on record, nobody is away."""
+        user = self.user_character["name"]
+        cast = self.story["settings"].get("supporting_cast") or []
+        aliases = {person["name"]: person.get("aliases", []) for person in cast}
+        named, here = self._side_cast_in_scene() if focus_location is None else (set(), set())
+        # Error 89 (Eric, Dec 10): story.json can let the characters talk
+        # about a side character who isn't here ("before Coach sees us"),
+        # as about Bonnie, Maddie and Malik; still not placed here.
+        talkable = {person["name"] for person in cast if person.get("talked_about_when_absent")}
+        side_out = {name: aliases[name] for name in aliases
+                    if name not in named and name not in talkable and name != speaker}
+        side_away = {name: aliases[name] for name in aliases
+                     if (name in named or name in talkable) and name not in here and name != speaker}
+        where = focus_location or self.scene_manager.location_of(
+            speaker if speaker in self.character_names else user)
+        away = {}
+        if where:
+            building = stage.place_parts(where)[:1]
+            for name in self.character_names:
+                if name == speaker:
+                    continue
+                theirs = self.scene_manager.location_of(name)
+                if not theirs or stage.place_parts(theirs)[:1] != building:
+                    profile = next((c for c in self.characters if c["name"] == name), {})
+                    away[name] = profile.get("aliases", [])
+        return away, side_out, side_away
+
+    def _not_here_note(self, speaker, focus_location=None):
+        """Error 77, option b (Eric, Dec 10): the scene state says who isn't
+        here, so the model doesn't bring them in."""
+        away, side_out, side_away = self._absent_for(speaker, focus_location)
+        lines = []
+        if away:
+            lines.append(
+                f"NOT HERE: {', '.join(away)}. They can be talked about, but they aren't in this place: "
+                "they don't hear what's said here, and nobody describes them here, has them speak or act "
+                "here, or says they're nearby (waiting, in the next room, outside).")
+        if side_away:
+            named, _ = self._side_cast_in_scene() if focus_location is None else (set(), set())
+            brought = [name for name in side_away if name in named]
+            others = [name for name in side_away if name not in named]
+            if brought:
+                lines.append(
+                    f"ALSO NOT HERE: {', '.join(brought)} (supporting cast {self.user_character['name']} "
+                    "brought up). They can be talked about, not placed here or spoken for.")
+            if others:
+                lines.append(
+                    f"ALSO NOT HERE: {', '.join(others)} (supporting cast). They can be talked about, "
+                    "not placed here or spoken for.")
+        if side_out:
+            lines.append(
+                f"NOT IN THIS SCENE: {', '.join(side_out)} (supporting cast). Don't mention them, "
+                "place them here or speak for them.")
+        return "\n".join(lines)
 
     def _pronouns_by_name(self):
         """Everyone's names and aliases with their pronouns ("" if unknown)."""
@@ -913,10 +1092,12 @@ class Conversation:
             present=self.story["settings"]["narration"]["tense"] == "present",
         )
         segments, report["second_person"] = self._second_person(segments, speaker)
-        if report["narration"] or report["removed"] or report["first_person"] or report["second_person"]:
+        segments, report["foreign"] = strip_foreign(segments)
+        if report["narration"] or report["removed"] or report["first_person"] or report["second_person"] \
+                or report["foreign"]:
             self._emit("cleanup", speaker=speaker, narration=report["narration"],
                        removed=report["removed"], first_person=report["first_person"],
-                       second_person=report["second_person"])
+                       second_person=report["second_person"], foreign=report["foreign"])
         if not segments:
             return []
         # Tidy before trimming too, so a line cut off mid-tag by the token
@@ -995,14 +1176,32 @@ class Conversation:
             return found
 
         own_conditions = [c["name"] for c in character_profile.get("conditions") or ()]
+        # Error 77 (Eric, Dec 10): someone absent treated as present, or a
+        # supporting character who isn't part of the scene brought up. Found
+        # with the mix-ups (kinds "away" and "side"), so they share the one
+        # regeneration and then the cut.
+        away, side_out, side_away = self._absent_for(who, focus_location)
+        # In a car (Eric, Dec 10): touching only within a row (car_seats.py).
+        car_rows = self.scene_manager.rows_in_car(self.scene_manager.location_of(who)) \
+            if who in self.character_names and focus_location is None else {}
+        everyone = {profile["name"]: profile.get("aliases", []) for profile in self.characters}
+        everyone[user_name] = self.user_character.get("aliases", [])
 
         def problems(reply):
+            absent = [(sentence, None, name, kind) for sentence, name, kind
+                      in absence_guard.find_absent(reply, who, away, side_out, side_away)]
+            if car_rows:
+                absent += [(sentence, None, f"{actor} and {target}", "reach") for sentence, actor, target
+                           in car_seats.find_reach(reply, who, car_rows, everyone)
+                           if sentence not in {line for line, _, _, _ in absent}]
+            mixups = find_mixups(reply, who, facts, people, own_conditions, heard, memories)
+            taken = {line for line, _, _, _ in mixups}
             return (
                 find_echoes(reply, earlier, openers, voice_lines),
                 find_user_control(reply, user_name, latest, user_pronouns, nearby),
                 part_leaks(reply),
                 self._narrated_leaks(reply, heard, memories),
-                find_mixups(reply, who, facts, people, own_conditions, heard, memories),
+                mixups + [item for item in absent if item[0] not in taken],
             )
 
         def report(echoes, control, leaks, narrated, mixed, action):
@@ -1017,10 +1216,20 @@ class Conversation:
                                facts=[fact for _, fact, _ in found],
                                unaware=sorted({p for _, _, people in found for p in people}),
                                action=action)
-            if mixed:
-                self._emit("mixup", speaker=who, lines=[s for s, _, _, _ in mixed],
-                           owners=[owner for _, _, owner, _ in mixed],
-                           kinds=[kind for _, _, _, kind in mixed], action=action)
+            reach = [item for item in mixed if item[3] == "reach"]
+            mixups = [item for item in mixed if item[3] not in absence_guard.KINDS and item[3] != "reach"]
+            absent = [item for item in mixed if item[3] in absence_guard.KINDS]
+            if reach:
+                self._emit("reach", speaker=who, lines=[s for s, _, _, _ in reach],
+                           pairs=[pair for _, _, pair, _ in reach], action=action)
+            if mixups:
+                self._emit("mixup", speaker=who, lines=[s for s, _, _, _ in mixups],
+                           owners=[owner for _, _, owner, _ in mixups],
+                           kinds=[kind for _, _, _, kind in mixups], action=action)
+            if absent:
+                self._emit("absent", speaker=who, lines=[s for s, _, _, _ in absent],
+                           names=[name for _, _, name, _ in absent],
+                           kinds=[kind for _, _, _, kind in absent], action=action)
 
         echoes, control, leaks, narrated, mixed = problems(segments)
         if not echoes and not control and not leaks and not narrated and not mixed:
@@ -1038,10 +1247,40 @@ class Conversation:
                 return retry
             segments = retry
         report(echoes, control, leaks, narrated, mixed, "removed")
-        mixed_lines = [s for s, _, _, _ in mixed]
-        segments = remove_sentences(segments, [s for s, _ in echoes] + [s for s, _, _ in leaks] + mixed_lines)
-        return drop_bare_tags(remove_narration(
-            segments, list(control) + [s for s, _, _ in narrated] + mixed_lines))
+
+        def cut(reply, echoes, control, leaks, narrated, mixed):
+            mixed_lines = [s for s, _, _, _ in mixed]
+            reply = remove_sentences(reply, [s for s, _ in echoes] + [s for s, _, _ in leaks] + mixed_lines)
+            return drop_bare_tags(remove_narration(
+                reply, list(control) + [s for s, _, _ in narrated] + mixed_lines))
+
+        def spoken(reply):
+            return any(segment.get("type") == "dialogue" for segment in reply or ())
+
+        had_words = spoken(segments)
+        result = cut(segments, echoes, control, leaks, narrated, mixed)
+        if result and had_words and not spoken(result):
+            # Error 51 (Eric, Dec 9): a reply cut to nothing but narration is
+            # regenerated once more, naming the cut lines; if that one is cut
+            # to narration too, the batch ends rather than saving a wordless
+            # reply that the narrator then answers for (live, dec10c turn 37:
+            # Bonnie, asked to call over to the kitchen, was left a shrug,
+            # and her next reply answered that request a turn late).
+            self._emit("notice", text=f"{speaker}'s reply was cut to narration only; regenerating once more.")
+            again = produce(
+                [s for s, _ in echoes] or None, control or None,
+                [(s, people) for s, _, people in leaks] or None,
+                [s for s, _, _ in narrated] or None,
+                [(s, owner, kind) for s, _, owner, kind in mixed] or None,
+            )
+            if not again:
+                return []
+            found = problems(again)
+            if any(found):
+                report(*found, "removed")
+                again = cut(again, *found)
+            return again if spoken(again) else []
+        return result
 
     def _narrated_leaks(self, segments, heard=None, memories=None):
         """Narration in `segments` that explains a private fact to the
@@ -1356,6 +1595,16 @@ class Conversation:
                     decision = {**decision, "next_speaker": name, "voice": None, "walk_on": None,
                                 "reason": f"{name} acts on a reason that bears on this scene: {relevant[name]}"}
 
+            # Invited to choose (Eric, Dec 10): "*Bonnie decides*", "Maddie,
+            # what do you want to order?". Python's pick: the one asked
+            # answers next, if they can hear it, and makes a choice of their own.
+            invite = self._open_choice() if focus_location is None and not self._initiative else None
+            if invite and invite[0] in eligible_names \
+                    and decision["next_speaker"] != invite[0]:
+                decision = {**decision, "next_speaker": invite[0], "voice": None, "walk_on": None,
+                            "reason": f"{invite[0]} was asked to choose: {invite[1]}"}
+                lead = None
+
             speaker = decision["next_speaker"]
             voiced = self._find_voice(decision.get("voice"))
             hook = None
@@ -1398,6 +1647,8 @@ class Conversation:
                     "batch_status", turn=turn, tier=tier, focus=focus, source=source,
                     thinking=think, location=focus_location,
                 )
+                if focus_location is None:
+                    self._emit_motifs()
 
             is_narrator = speaker == NARRATOR_NAME
             if not is_narrator:
@@ -1451,6 +1702,9 @@ class Conversation:
                 ) if self.remember else None
                 scene_text = self.scene_manager.describe_for(
                     user_name if focus_location is None else None, focus_location)
+                not_here = self._not_here_note(voiced["name"] if voiced else user_name, focus_location)
+                if not_here:
+                    scene_text += "\n" + not_here   # error 77, option b
                 setting_note = self._setting(focus_location or self.scene_manager.location_of(user_name))
                 details_note = None
                 hearing = ""
@@ -1481,6 +1735,9 @@ class Conversation:
                 # Mood, aim and changes in progress (character_state.py).
                 state_note = self.character_state.block(speaker, stalled)
                 scene_text = self.scene_manager.describe_for(speaker, focus_location)
+                not_here = self._not_here_note(speaker, focus_location)
+                if not_here:
+                    scene_text += "\n" + not_here   # error 77, option b
                 setting_note = self._setting(self.scene_manager.location_of(speaker) or focus_location)
                 details_note = self._details(speaker)
                 hearing = perception.hearing_note(
@@ -1495,12 +1752,20 @@ class Conversation:
                 and (listener is None or self._heard_by(entry, listener))
             ]
             overused = self._overused(voiced if voiced else profile_by_name.get(speaker))
+            if overused:
+                self._emit("overused", speaker=voiced["name"] if voiced else speaker, words=overused)
             if focus_location is not None:
                 chosen = self._initiative if not used_this_batch else None
             else:
                 chosen = lead if lead and lead[2] == len(used_this_batch) else None
             initiative = chosen[1] if chosen and chosen[0] == speaker else None
             initiative_mode = chosen[3] if chosen and len(chosen) > 3 else ("lead" if carry_on else "scene")
+            choice = None
+            if not voiced and speaker in self.character_names and choice_invite.asked(invite, speaker):
+                # Their own choice, from the scene and their own reasons.
+                choice = (invite[1], self._choice_reasons(speaker), self._seat_hint(speaker, invite[1]))
+                initiative = None
+                self._emit("choice", speaker=speaker, quote=invite[1], reasons=choice[1])
 
             def produce(avoid=None, took_control=None, leaked=None, narrated=None, mixed=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
@@ -1530,6 +1795,7 @@ class Conversation:
                         state=state_note,
                         initiative=initiative,
                         initiative_mode=initiative_mode,
+                        choice=choice,
                         setting=setting_note,
                         details=details_note,
                     )
@@ -1651,7 +1917,8 @@ class Conversation:
             # sets the scene: only a day count in its words ("Two days
             # later") moves the clock, and nobody is placed before it.
             opening = not self.history
-            skip = time_skip.merge(None if opening else time_skip.detect(segments), days)
+            skip = time_skip.merge(None if opening else time_skip.detect(segments), days,
+                                   " ".join(str(segment.get("text") or "") for segment in segments))
             self._pass_time(skip)
             self.add_message(self.user_character["name"], segments, turn, 0, "user", frozen=frozen)
             meanwhile = self._after_time_skip(skip, before, turn) if skip and not opening else None
@@ -1698,7 +1965,11 @@ class Conversation:
         for name in moved:
             self.character_state.set_doing(name, "", None, day)
         for name, placement in report["placements"].items():
-            if placement["location"] != now[name].get("location"):
+            if placement["location"] != now[name].get("location") or placement["inferred"]:
+                # A guess that leaves someone where they were is still a guess
+                # (live, dec10d: "probably Bonnie's Apartment (home; asleep)"
+                # wasn't marked, so Eric's "Bonnie sits on Malik's bed" didn't
+                # move her, and she missed the whole Pike house scene).
                 self.scene_manager.place(name, placement["location"], inferred=placement["inferred"])
             if placement["asleep"]:
                 self.scene_manager.set_participation(name, "unavailable")

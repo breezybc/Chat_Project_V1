@@ -3,7 +3,7 @@
 Each story is a folder under `stories/`. The app imports every pack when it starts and whenever you type `/reload`, so you can edit files while it's running.
 
 ```
-stories/locked_box/
+stories/pitch_rivals/
   story.json          title, premise, narration voice, plot, narrator
   characters/*.json   one file per character
   style.md            the writing style, described in plain words
@@ -11,13 +11,13 @@ stories/locked_box/
   places.json         optional: places, the rooms inside them, and their doors
 ```
 
-`stories/locked_box` is a working example. Its plot, goals and secrets are placeholders, so replace them freely.
+`stories/pitch_rivals` is a full working example.
 
 ## story.json
 
 ```json
 {
-  "title": "The Locked Box",
+  "title": "Pitch Rivals",
   "premise": "Two or three sentences that set up the story.",
   "narration": { "person": "third", "tense": "present" },
   "narrator": true,
@@ -36,7 +36,7 @@ stories/locked_box/
 ```
 
 - **title** links the pack to its saved conversations. If you rename it, the app treats it as a new story; the old conversations keep the previous version.
-- **narration.tense** is `present` ("Alex grins") or `past` ("Alex grinned"). Narration is always third person.
+- **narration.tense** is `present` ("Bonnie grins") or `past` ("Bonnie grinned"). Narration is always third person.
 - **narrator** turns the optional Narrator on by default. `/narrator on|off` overrides it for one conversation.
 - **plot.fixed_facts** are true in the story even when the characters don't know them, such as a hidden culprit or where a key is. The characters won't contradict them, but they can still be surprised by them.
   - A plain string is a **public fact**: every character and the narrator see it.
@@ -76,6 +76,7 @@ stories/locked_box/
 - **supporting_cast** (optional) lists side characters who live in the story but aren't played, such as a coach, a trainer or a best friend.
   - **Fields:** each has a `name`, optional `aliases` (other names the story uses for them), `pronouns`, a one-line `description`, and optionally `speech_style` and a couple of `voice_lines`. Names and aliases can't match a character's name or each other. Fill in `pronouns`; otherwise the model guesses from the name and the role, and can get it wrong (it once called Coach Reyes "he").
   - **In prompts:** they're listed in every prompt, so the characters know who they are.
+  - **Talk while they're away:** a side character you haven't brought into the scene isn't mentioned at all; a reply that names them is regenerated, then the line is cut. Set `"talked_about_when_absent": true` on one to let the characters talk about them while they're away ("before Coach sees us"), as about the main characters. They still don't hear it, speak or get placed in the scene. Pitch Rivals sets it for Coach Reyes.
   - **Who speaks for them:** when you or a character talk to one of them ("Priya, back me up", "Coach, now or after film?"), the **Narrator** answers for them with a short beat and at most two lines. This works even with `/narrator off`, which only turns off narration beats.
   - **Main characters never voice them:** a main character's line tagged to one of them ('"Again!" Coach shouts.') is dropped.
   - **In your own narration:** you can narrate what side characters do or say in `*asterisks*`, and it stands as part of the world.
@@ -160,6 +161,10 @@ Characters only hear what's said in their room, unless someone calls out, texts 
 - **inside** is the place it's in, by name. It must be in the file, and places can't be inside each other in a loop.
 - **aliases** are other words for it. **owner** (a character or supporting character) makes `my room` from them, and `Bonnie's room` or `her room` about them, mean it.
 - **door** is the door's default state, `open` or `closed`. Leave it out for a room with no door (open plan). The narration opens and closes doors as the story goes.
+- **seats** (a car, `"kind": "car"`) lists its seats by row: `{"front": ["driver", "passenger"], "back": ["back left", "back right"]}`. Without it, a car (or any place with a car word in its name, like "Eric's Car") has a driver and a passenger in front and three seats in the back. The engine seats people from the narration ("*Bonnie takes the wheel*", "*slides into the back*", "Shotgun!", "next to Eric"); "*Maddie decides where to sit*" has her pick one of the free seats. Only people in the same row can touch; a reply with a touch across rows is regenerated once, then the line is cut.
+- **default_for** names kinds this place is the default for: `["hotel"]` on the Miami Beach EDITION makes "a hotel", "the hotel" and "our hotel" mean it, unless the scene is already at another hotel.
+- **events** names the events held at a place: `["practice", "scrimmage", "home opener"]` on Cobb Stadium makes "*Friday, the scrimmage.*" a scene there. An event is never a place of its own: with no place holding it, the scene stays where Eric is. Likewise a spot in a room ("the kitchen exit"), a person ("the defender") or words tagged onto a name ("the balcony overlooking the bay") never become a new place (Eric, Dec 10).
+- **A hotel** (`"kind": "hotel"`) is too big to hear across: from another room only a shout or a text gets through, and listening in works only from the hallway at a room's door.
 - Once a building lists its rooms, a room it doesn't list (`the hallway`) is stored as the building, so that person's room counts as unknown: they hear calls and noises, not normal talk.
 - The other fields from [LORE_PLACES.md](LORE_PLACES.md) (`kind`, `summary`, `details`, `regulars`, `story_use`) are accepted and kept, but nothing uses them yet (ROADMAP task 11).
 - Without a `places.json`, rooms come from the labels in the narration, and any room can have a door.
@@ -168,7 +173,7 @@ Characters only hear what's said in their room, unless someone calls out, texts 
 
 ```json
 {
-  "name": "Jordan",
+  "name": "Maddie",
   "pronouns": "",
   "age": 21,
   "description": "One line on who they are.",
@@ -191,8 +196,8 @@ Characters only hear what's said in their room, unless someone calls out, texts 
     "wont_change": ["What it never will, such as their sense of humor"]
   },
   "relationships": {
-    "Eric": { "trust": 1, "familiarity": 10, "note": "Trusts Eric's judgement more than Alex's." },
-    "Alex": { "trust": -1, "warmth": 2, "respect": 1, "familiarity": 90, "note": "Loves Alex like a sibling; trusts Alex's plans not at all." }
+    "Eric": { "trust": 1, "familiarity": 10, "note": "Trusts Eric's numbers more than Bonnie's word." },
+    "Bonnie": { "trust": -1, "warmth": -1, "respect": 2, "familiarity": 85, "note": "Rivals since freshman preseason; respects her game, trusts her not at all." }
   }
 }
 ```
@@ -402,12 +407,12 @@ Each example file is one turn by one character, written exactly the way you want
 
 ```
 ---
-speaker: Taylor
+speaker: Bonnie
 focus: action
 intensity: high
 context: A tall bookshelf starts to topple toward the group.
 ---
-*The shelf groans, tips, and Taylor is already moving...*
+*The shelf groans, tips, and Bonnie is already moving...*
 "Get out from under it!"
 ```
 

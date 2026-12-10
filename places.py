@@ -122,6 +122,9 @@ class Places:
         entry = self.by_label.get(wanted)
         if entry:
             return entry["label"]
+        default = self._default_for(wanted, near)
+        if default:
+            return default
         found = []
         for entry in self.entries:
             names = [entry["name"], *entry.get("aliases", [])]
@@ -137,6 +140,39 @@ class Places:
             home = self.home_of(self._owner(wanted, speaker, subject) or "")
             choice = _pick(owned, home) if home else None
         return choice
+
+    def event_place(self, text):
+        """The place whose "events" list holds the event `text` names ("The
+        Scrimmage", "small-sided game", "Saturday's home opener"), or None:
+        the longest event name found wins; two places holding it is None."""
+        wanted = _normal(text)
+        best, found = 0, []
+        for entry in self.entries:
+            for event in entry.get("events") or ():
+                if re.search(rf"\b{re.escape(event)}s?\b", wanted):
+                    if len(event) > best:
+                        best, found = len(event), [entry["label"]]
+                    elif len(event) == best and entry["label"] not in found:
+                        found.append(entry["label"])
+        return found[0] if len(found) == 1 else None
+
+    def _default_for(self, wanted, near=None):
+        """A bare kind ("hotel", "a hotel", "our hotel") means the building
+        of that kind the scene is in, else the place marked "default_for"
+        it (Eric, Dec 10: the Miami Beach EDITION for any hotel)."""
+        match = re.fullmatch(r"(?:a|an|our|my|their|his|her|that|this|some|any|nice|fancy)?\s*([a-z]+?)s?",
+                             wanted)
+        if not match:
+            return None
+        kind = match.group(1)
+        if not any(kind in (entry.get("default_for") or ()) for entry in self.entries):
+            return None     # only kinds with a default ("apartment" keeps its own rules)
+        if near:
+            building = self.entry(str(near).split("/")[0].strip())
+            if building and str(building.get("kind") or "").casefold() == kind:
+                return building["label"]
+        marked = [entry["label"] for entry in self.entries if kind in (entry.get("default_for") or ())]
+        return marked[0] if len(marked) == 1 else None
 
     def _lived_in(self, entry):
         kind = str(entry.get("kind") or "").casefold()

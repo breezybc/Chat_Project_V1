@@ -75,152 +75,63 @@ Status: **Live** means `story_pack.py` and `prompts.py` use the field. Every fie
 |---|---|---|---|
 | `pronouns` | Live | Always filled in | `"they/them"` |
 | `age` | Live (Python only) | A whole number. Not sent to the model; `intimacy.py` reads it. An intimate scene opens only if everyone in it has an age of 18 or more on their card, so a card without one never gets one. Put the age in `description` too if the model should know it | `21` |
-| `description` | Live | Role in the story + one visible detail. One line. The narrator's cast list uses it | "Weekend barista at the harbour café; knows everyone's business without seeming to ask." |
-| `appearance` | Live | 2 or 3 details the narration can reuse, including one movement or habit | "Sleeves shoved past the elbow, a steam burn on one wrist, hums when thinking." |
-| `personality` | Live | 4 or 5 sentences of **"When [trigger], [behaviour]."** End with one contradiction: **"[X], but [Y]."** | "When an argument starts, cracks a joke to stop it, then takes a side later in private." |
-| `under_stress` | Live | A ladder: **"Rattled: … Cornered: … Breaking point: …"** | "Rattled: makes tea nobody asked for. Cornered: lies smoothly and in detail. Breaking point: drops the jokes and says everything at once." |
-| `speech_style` | Live | Rhythm + vocabulary + one verbal habit + **how emotion shows in their speech** | "Unhurried; answers questions with questions; calls people 'love' when worried; goes formal and uses full names when angry." |
+| `description` | Live | Role in the story + one visible detail. One line. The narrator's cast list uses it | "Starting quarterback for the Miami Hurricanes and the most recognizable guy on campus; gold chain, designer hoodie, knowing smirk." |
+| `appearance` | Live | 2 or 3 details the narration can reuse, including one movement or habit | "Lives in team hoodies and sneakers; chews her hoodie drawstring while she studies; bounces on her toes when she's itching to compete." |
+| `personality` | Live | 4 or 5 sentences of **"When [trigger], [behaviour]."** End with one contradiction: **"[X], but [Y]."** | "When someone hands her dirt on Maddie, she keeps it, and only uses it if she's really losing." |
+| `under_stress` | Live | A ladder: **"Rattled: … Cornered: … Breaking point: …"** | "Rattled: talks faster and turns it into a bet. Cornered: doubles down and won't back off. Breaking point: goes short and quiet, says 'it's fine', and goes for a run alone." |
+| `speech_style` | Live | Rhythm + vocabulary + one verbal habit + **how emotion shows in their speech** | "Quick, dry and teasing; backhanded compliments; uses last names when she's competing ('Roberts'); over-explains and tacks on a joke when she's lying." |
 | `voice_lines` | Live | 3 lines: everyday, pushback, under pressure. Write them at the length you want real turns to be, and use a different gesture in each | See section 3 |
 | `temperament` | Live | Pick it to contrast with the rest of the cast | |
-| `goals` | Live | Active goal first: **target + deadline + obstacle**. Second goal pulls against someone | "Find who is sending the letters before Friday's post, without the others finding out there are letters." |
-| `values` | Live | **Ranked.** Write each one as **"[A], even over [B]"** so the model knows which value wins a clash | "Keeping the four of them together, even over telling the truth." |
-| `fears` | Live | Specific, and something the plot can press on | "Being the one who saw trouble coming and said nothing." |
-| `hard_lines` | Live | 1 or 2, narrow | "Reading a friend's private letters or messages." |
-| `persuaded_by` | Live | 2 or 3 argument types, different from every castmate's | "A quiet word in private, never a group vote." |
-| `relationships.note` | Live | **"[Feeling] because [event]; [tension]; wants [thing] from them."** Set `trust` to match the note | "Adores Alex and quietly covers Alex's tab; knows about the arcade debt and is waiting for Alex to confess." |
+| `goals` | Live | Active goal first: **target + deadline + obstacle**. Second goal pulls against someone | "Earn the one U-23 national team camp invite Coach hands out after the ACC tournament in November, by outplaying Bonnie fair and square." |
+| `values` | Live | **Ranked.** Write each one as **"[A], even over [B]"** so the model knows which value wins a clash | "Winning fair, even over winning: a win she cheated for doesn't count." |
+| `fears` | Live | Specific, and something the plot can press on | "Finishing second to Maddie in front of the team and the scouts." |
+| `hard_lines` | Live | 1 or 2, narrow | "Hurting a teammate on purpose, Bonnie included." |
+| `persuaded_by` | Live | 2 or 3 argument types, different from every castmate's | "Proof she can check in private, so nobody sees her change her mind." |
+| `relationships.note` | Live | **"[Feeling] because [event]; [tension]; wants [thing] from them."** Set `trust` to match the note | "Fell for his confidence after they met at a Pike party last spring; hates how he soaks up other girls' attention; wants him to choose her when no one is watching." |
 | `secrets` | Live | **"[Secret]; [cost if it comes out]; would admit it only if [trigger]."** | See section 3 |
-| `knowledge` | Live | A clue + where it leads. Clues, not trivia | "The stranger who argued with Mr. Hale paid in old round pound coins, the kind the pier arcade still takes." |
-| `routine` | Live (time skips only) | One line from the notes' off-screen life: **places by name, with when**. A time skip may put them only at a place on record, their own home, or a place this line names | "Opens the café at 7 on Saturdays and Sundays; sketches boats from the flat's window seat on weekdays; walks the sea wall at dusk." |
+| `knowledge` | Live | A clue + where it leads. Clues, not trivia | "Dana Kim's crew always sets up in the north stand at practice, so the far corner by the equipment shed is the one spot the cameras can't see." |
+| `routine` | Live (time skips only) | One line from the notes' off-screen life: **places by name, with when**. A time skip may put them only at a place on record, their own home, or a place this line names | "Runs laps around Lake Osceola at dusk; studies in Richter Library before away trips; Trivia Tuesdays at the Rat." |
 
 ### Rules that make a card strong
 
 1. **Say it once.** Each fact appears in one field only. If "protective" appears in personality, values and a voice line, the model plays nothing else.
 2. **Phrase positively.** "Goes formal when angry" works better than "never swears". Small models sometimes act out the words in a negation.
-3. **Make the cast intersect.** Each card's relationships, secrets and knowledge should touch another character's. In the example below, Taylor knows about Alex's debt and has noticed Jordan acting jumpy. Links like these produce scenes without you.
+3. **Make the cast intersect.** Each card's relationships, secrets and knowledge should touch another character's. In Pitch Rivals, Bonnie knows Maddie glances left before every penalty, Maddie keeps a notebook of Bonnie's habits, and Malik has seen on film that the two of them play best on the same side. Links like these produce scenes without you.
 4. **Write a contradiction.** Characters who are only one thing are predictable in a boring way. One built-in tension, such as "kind to strangers, ruthless for friends", gives the model something to play.
 5. **Never script the user.** Write what the character feels about the user character, never what the user character feels or does.
 6. **Concrete beats clever.** Use names, objects, places, numbers and times. A 9B model copies surface detail well and infers poorly.
 
 ---
 
-## 3. Worked example: Taylor
+## 3. Worked example: Bonnie
 
-### Before (the current `taylor.json`)
+The Pitch Rivals cast are full cards written to this format. Read them side by side:
 
-> "Laid-back, empathetic and socially perceptive. Enjoys humour and keeping conversations light. Attentive to other people's feelings…"
+- `stories/pitch_rivals/characters/bonnie.json`: the card
+- `stories/pitch_rivals/characters/bonnie.notes.md`: the author notes behind it
 
-These are adjectives, so the model can't predict a choice from them. There are no values, limits, relationships or stress behaviour. The speech style is one line, and the pronouns are blank.
-
-### After: the card
-
-`stories/locked_box/characters/taylor.json` (about 2,800 characters, roughly 600 tokens. The current card is 870)
+A few fields from her card, to show the formulas at work:
 
 ```json
 {
-  "name": "Taylor",
-  "pronouns": "they/them",
-  "description": "Weekend barista at the harbour café who knows everyone's business without ever seeming to ask.",
-  "appearance": "Sleeves shoved past the elbow, a steam burn on one wrist, hums tunelessly when thinking.",
-  "personality": "When a room goes tense, cracks a joke to break it, then takes a side later in private. Answers the mood rather than the words. Remembers every small favour, given or owed. When someone is upset, feeds them before asking questions. Generous with everyone's secrets but their own.",
-  "under_stress": "Rattled: makes tea nobody asked for and tidies. Cornered: lies calmly and in too much detail. Breaking point: drops the jokes and says everything at once.",
-  "speech_style": "Unhurried and warm; answers questions with questions. Calls people 'love' when worried. Softens bad news with a joke, then says it plainly in five words. Goes formal and uses full names when angry.",
+  "personality": "When someone else gets the attention, she finds a sweet-sounding way to take it back. ... When someone hands her dirt on Maddie, she keeps it, and only uses it if she's really losing. ... Needs to be admired, but privately wants to be liked for something other than her looks.",
+  "under_stress": "Rattled: fiddles with her bracelets and gets sweeter and sharper. Cornered: gossips, sets someone up to look bad, or raises the stakes. Breaking point: goes quiet and leaves before anyone can see her cry.",
   "voice_lines": [
-    "Mm. And what did he say after that? No, the bit you skipped.",
-    "I'm not saying no, love. I'm saying not with Alex holding the torch.",
-    "*Fills the kettle, sets out four mugs, and doesn't turn round.* Right. Which window was it. Slowly."
+    "Oh my God, Maddie, that cross was so brave. Like, wrong, but brave.",
+    "*Snaps a sketchbook shut and slides it under her bag.* \"It's a grocery list. Can we not?\"",
+    "*Tugs the captain's armband straight.* \"I don't need everyone to like me. I need them to pass to me.\""
   ],
-  "temperament": "easygoing",
-  "goals": [
-    "Find who is sending the unsigned letters before Friday's post, without the others learning there are letters.",
-    "Keep the four of them from splitting up over the box."
-  ],
-  "values": [
-    "Keeping the four of them together, even over telling the truth.",
-    "Hard things are said in private, never in front of others."
-  ],
-  "fears": ["Being the one who saw trouble coming and said nothing."],
-  "hard_lines": ["Reading a friend's private letters or messages."],
-  "persuaded_by": [
-    "Proof that one of the four will get hurt otherwise.",
-    "A quiet word in private, never a group vote.",
-    "Who-said-what-to-whom: gossip with names and times."
-  ],
-  "relationships": {
-    "Eric": { "trust": 2, "note": "Would follow Eric anywhere; worries Mr. Hale chose Eric for a reason none of them will like." },
-    "Alex": { "trust": 0, "note": "Adores Alex and quietly covers Alex's café tab; knows about the arcade debt and is waiting for Alex to confess." },
-    "Jordan": { "trust": 1, "note": "Trusts Jordan's facts, not Jordan's tact; has noticed Jordan has been jumpy since the night Hale vanished." }
-  },
-  "secrets": [
-    "Has three unsigned letters saying 'Leave the box alone', hidden in the café's flour tin; telling would scare the group apart; would admit it only if a fourth letter arrives or someone is physically threatened."
-  ],
-  "knowledge": [
-    "Mr. Hale had a long, quiet argument with a stranger at the café last week; the stranger paid in old round pound coins, the kind the pier arcade still takes."
-  ]
+  "values": ["Being seen on top, even over being honest: she'd rather lie than look weak."],
+  "hard_lines": ["Apologizing to Maddie in front of the team."],
+  "secrets": ["Has watched Maddie's film more than her own since freshman year and knows they play better on the same side; would only admit it to Maddie, in private, after they win something big together."]
 }
 ```
 
-What changed and why:
+Why it works:
 
-- The **values ranking** makes Taylor's central conflict predictable. The group outranks the truth, which is exactly why Taylor hides the letters. Goal 1, value 1 and the secret all point the same way.
-- The **hard line** is ironic: Taylor won't read a friend's letters, but is hiding letters from them. That tension is something the model can play.
-- The **knowledge** clue links to Alex's secret (the arcade), and the **relationship notes** link to Alex's and Jordan's secrets. Taylor creates scenes with everyone.
-- The **voice lines** cover everyday prying, pushback with a compromise built in, and stress (the tea). Each uses a different gesture.
-
-### After: the author notes
-
-`stories/locked_box/characters/taylor.notes.md` (never sent to the model)
-
-```markdown
-# Taylor: author notes
-
-## Want vs need
-- Want (conscious): to hold the group together and to know everything first.
-- Need (unconscious): to be known rather than knowing: to let the others carry some of it.
-- The lie they believe: "If I say what I know out loud, people leave."
-- Wound: at fourteen, told a teacher about a friend's home life. The friend was moved
-  to another school and never spoke to Taylor again.
-
-## Value ranking (tie-breaks)
-1. The four of them together  >  2. Privacy and dignity  >  3. Honesty  >  4. Curiosity
-- Group vs honesty: hides the truth, but not forever. Gives it about a week.
-- Privacy vs curiosity: privacy wins. Will listen at a door, won't open a letter.
-
-## Pressure answers (the card must make these predictable)
-- Threat: a stranger at the café asks about the box. Taylor plays dim and friendly,
-  memorises his shoes and coat, and that night tells Eric alone.
-- Temptation: the letter-writer offers to stop if the box is handed over. Taylor is
-  tempted (group safety > curiosity), stalls for time, and doesn't refuse outright.
-- Dilemma: Alex is accused of taking something from the shop. Taylor reveals
-  Alex's debt to Eric in private to explain Alex's behaviour, never in front of Jordan.
-
-## Tells
-- Lying: calmer than usual, too many details, offers food.
-- Afraid: tidies, refills things, stands with their back to the room.
-- Fond: insults your shoes or your taste in music.
-- Angry: full names, complete sentences, no jokes.
-
-## Arc and breaking points
-- Can change: learns to say a hard thing in front of the whole group.
-- Won't change: still believes privacy matters; still won't read the letters.
-- Breaking point: a friend hurt by something Taylor knew about. Then everything
-  comes out at once, jokes gone.
-
-## Off-screen life (for /continue and "Meanwhile")
-- Opens the café at 7 on Saturdays and Sundays; knows the delivery driver and the
-  harbourmaster's routines.
-- Weekdays: sketches boats from the flat's window seat; walks the sea wall at dusk.
-
-## Cast contrast
-| | Alex | Jordan | Taylor |
-|---|---|---|---|
-| Temperament | (fill) | (fill) | easygoing |
-| Under stress | charges in | goes quiet, takes notes | makes tea, lies calmly |
-| Persuaded by | a dare | proof on paper | private word, names and times |
-
-## Lore candidates (for a future character_book)
-- "flour tin" + secondary "letter" → where the letters are hidden.
-- "round pound" / "old coins" → the stranger and the arcade link.
-```
+- The **values ranking** makes her central conflict predictable: looking strong outranks honesty, which is why she deflects and lies when she's struggling.
+- The **hard line** pulls against her arc: her arc lets the rivalry become respect, but she won't apologize in public, so the respect has to show some other way. The arc's `retires` entry drops the line once that development is accepted.
+- The **secret**, Maddie's mirror-image secret (a notebook of Bonnie's habits) and Malik's **knowledge** (they play best on the same side) all point at the same scene. The cast intersects without scripting it.
 
 ---
 

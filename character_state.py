@@ -545,7 +545,7 @@ class CharacterState:
         for condition in self.profiles.get(name, {}).get("conditions") or ():
             record = self._conditions(name)[condition["name"]]
             # At or under the strain cap it's minor: nothing to feel or show
-            # (John, Dec 10: it doesn't affect the story unless something
+            # (Eric, Dec 10: it doesn't affect the story unless something
             # serious happens).
             if record["level"] <= condition.get("strain_cap", condition_rules.STRAIN_CAP):
                 continue
