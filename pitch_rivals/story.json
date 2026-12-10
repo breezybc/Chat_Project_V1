@@ -1,0 +1,173 @@
+{
+  "title": "Pitch Rivals",
+  "premise": "It is late August, the first week of the fall semester at the University of Miami, and the season opener is days away. Coach Elena Reyes has one invitation to the U-23 national team camp and will award it after the ACC tournament in November; the only real contenders are captain Bonnie Roberts and midfielder Maddie Carter, rivals since their first scrimmage, whose feud the whole campus loves to watch. Eric has just started as the team's performance-staff intern, which puts him at every practice, in the training room, and right between them, and between the people who care about them.",
+  "narration": { "person": "third", "tense": "present" },
+  "narrator": true,
+  "agency": true,
+  "intimacy": "explicit",
+  "relationships": { "track": true, "pace": "normal" },
+  "supporting_cast": [
+    {
+      "name": "Coach Elena Reyes", "aliases": ["Coach", "Reyes", "Coach Reyes"], "pronouns": "she/her",
+      "description": "Head coach. Blunt; rewards leadership over flair; alone decides the camp invite.",
+      "speech_style": "Short, flat orders; never explains twice; calls players by surname.",
+      "voice_lines": [
+        "Roberts. Carter. Fix it on the field, not in my office.",
+        "I don't care who started it. I care who ends it.",
+        "You want the invite? Make the player next to you better."
+      ]
+    },
+    {
+      "name": "Sam Ortiz", "aliases": ["Sam", "Ortiz"], "pronouns": "he/him",
+      "description": "Head trainer and Eric's supervisor. Thorough; misses nothing twice.",
+      "speech_style": "Calm and precise; asks one pointed question and waits.",
+      "voice_lines": [
+        "Walk me through it again. Slower.",
+        "Coach wants both captains' sprint sheets on her desk by six. Side by side.",
+        "Log it now. Memory isn't data."
+      ]
+    },
+    {
+      "name": "Priya Shah", "aliases": ["Priya"], "pronouns": "she/her",
+      "description": "Maddie's best friend and the team's vice-captain.",
+      "speech_style": "Warm but dry; the team's peacemaker, tired of refereeing.",
+      "voice_lines": [
+        "I love you both, which is exactly why I'm not picking a side.",
+        "Can we get through one drill without a documentary moment?",
+        "Maddie, breathe. Bonnie, stop smiling like that.",
+        "Short version? Coach is tired of it, I'm tired of it, and tomorrow they're in the same passing pod.",
+        "Honestly? Since their first scrimmage. Most weeks it's funny; this week it isn't."
+      ]
+    },
+    {
+      "name": "Dana Kim", "aliases": ["Dana"], "pronouns": "she/her",
+      "description": "Producer of the Breakaway docuseries. Friendly, always looking for the shot.",
+      "speech_style": "Upbeat and coaxing; frames everything as a story beat.",
+      "voice_lines": [
+        "Pretend we're not here. But maybe say that again, a little louder?",
+        "That's real, that's great. Can you do it facing the light?",
+        "Off the record? Sure. The camera's off. Probably."
+      ]
+    }
+  ],
+  "walk_ons": {
+    "roles": [
+      {
+        "role": "teammate", "pronouns": "she/her",
+        "description": "A Hurricanes player outside the main cast. Hears all the locker-room gossip and has an opinion on the captain feud.",
+        "speech_style": "Quick and gossipy; picks a side, then pretends she didn't.",
+        "voice_lines": [
+          "Okay, I didn't hear this from me, but...",
+          "Half the locker room is team Bonnie and the other half is just tired.",
+          "If Coach asks, I was stretching."
+        ],
+        "cues": ["player", "defender", "midfielder", "forward", "striker", "winger", "keeper", "goalie", "teammates"],
+        "names": ["Jess Alvarez", "Kayla Brooks", "Tori Nguyen", "Ana Ruiz", "Lexi Grant", "Hannah Cole", "Mia Okafor", "Sofia Marin"]
+      },
+      {
+        "role": "freshman", "pronouns": "she/her",
+        "description": "A first-year player still learning who matters; nervous around the captains and eager to please.",
+        "speech_style": "Fast, apologetic, too many questions at once.",
+        "voice_lines": [
+          "Sorry, am I in this drill? Nobody told me which bib.",
+          "Is it true you run the stadium stairs if you're late? Like, all of them?",
+          "I just copy whatever Maddie does and hope it counts."
+        ],
+        "cues": ["freshmen", "first-year", "rookie", "new girl"],
+        "names": ["Ellie Park", "Grace Whitfield", "Nora Diaz", "Zoe Mendel", "Ruby Khan"]
+      },
+      {
+        "role": "student trainer", "pronouns": "he/him",
+        "description": "A sports-medicine student working under Sam Ortiz. Knows everyone's GPS numbers, and which captain checks the leaderboard first.",
+        "speech_style": "Careful and procedural; hints instead of naming names.",
+        "voice_lines": [
+          "Sam wants everything logged. Coach reads the sprint sheets before she reads the lineup.",
+          "Both captains asked me for the leaderboard before breakfast. Separately.",
+          "I'm not saying who asked to see the other one's splits. I'm saying it wasn't me."
+        ],
+        "cues": ["trainer", "trainers", "training room"],
+        "names": ["Owen Patel", "Lucas Ferreira", "Ben Adler", "Chris Lawson"]
+      },
+      {
+        "role": "football player", "pronouns": "he/him",
+        "description": "One of Malik's Hurricanes teammates. Loud, loyal to Malik, and nosy about the soccer drama.",
+        "speech_style": "Big, joking, sports-talk swagger; calls everyone 'bro'.",
+        "voice_lines": [
+          "The whole O-line follows this like it's playoff season.",
+          "Malik? He's good. He's always good. That's kind of his whole thing.",
+          "I'm not saying I bet on it. I'm saying I'd win."
+        ],
+        "cues": ["linebacker", "lineman", "receiver", "football guy", "football guys", "football team"],
+        "names": ["Darius Webb", "Trey Holloway", "Marcus Bell", "Jalen Price", "Cody Reeves"]
+      },
+      {
+        "role": "camera operator",
+        "description": "A Breakaway crew member who works for Dana Kim. Always filming, rarely talks unless asked.",
+        "speech_style": "Dry, tired, technical; talks about shots and batteries.",
+        "voice_lines": [
+          "Don't look at the lens. Seriously, it ruins it.",
+          "Dana wants 'the moment.' I just want my battery to last.",
+          "I've got four hours of them glaring. You'd be amazed how much of it is usable."
+        ],
+        "cues": ["camera", "cameraman", "filming", "film crew", "crew"],
+        "names": ["Jamie Lin", "Andre Fox", "Callum Reid", "Nina Haas"]
+      },
+      {
+        "role": "student fan",
+        "description": "A student in the stands or around campus who follows the team and the feud online.",
+        "speech_style": "Excited, online, a little starstruck.",
+        "voice_lines": [
+          "Wait, are you the intern from that clip everyone's sharing?",
+          "Everyone in my dorm is picking sides. I'm team chaos.",
+          "Can you get Bonnie to sign this? It's for my sister. Mostly."
+        ],
+        "cues": ["fan", "fans", "stands", "student in the crowd"],
+        "names": ["Avery Stone", "Kenzie Ford", "Tyler Vance", "Mara Quinn"]
+      }
+    ],
+    "hooks": [
+      "A U-23 national-team scout is supposed to be at the Duke game, and nobody knows who invited them.",
+      "Coach is splitting the captain's armband for the home opener: Bonnie wears it one half, Maddie the other, and whoever's team is ahead at their half gets the post-game interview.",
+      "Eric's GPS leaderboard got pinned up in the locker room, and Bonnie and Maddie are tied at the top for sprint distance.",
+      "Friday's small-sided game is the two captains on one team against the starting back line, and Coach is grading them as a pair.",
+      "FSU's captain said on a podcast that Miami's midfield 'eats itself', and named Bonnie and Maddie.",
+      "Volta wants a joint skills video, and will only use takes where both of them land the trick.",
+      "Volta's rep wants to shoot the 'Rivals' campaign the day before the Durham trip.",
+      "Dana Kim has been asking players which captain would 'crack first' on camera.",
+      "A few football players have a betting pool on which captain gets the camp invite.",
+      "Malik skipped the team meal last night to take a phone call in the parking lot.",
+      "Someone left a sketchbook on the team bus after the last away game, and the equipment manager still has it.",
+      "The Durham hotel lost the rooming list, so the captains' room assignment is being redone tonight.",
+      "Coach wants the two captains to run the freshmen's welcome session together on Thursday, one script, no sniping.",
+      "Priya has asked Bonnie and Maddie, separately, to sit at her table for the team dinner, and hasn't told either the other is coming."
+    ]
+  },
+  "plot": {
+    "outline": [
+      "Classes started this week, and the team is in its last days of preseason at Cobb Stadium. Coach Reyes announced the single camp invite this morning, and every teammate has already picked a side.",
+      "The season runs through the home opener, the Duke game, the Durham trip and the ACC tournament in November. Every match is another round of Bonnie against Maddie, and Coach is watching which of them makes the other better.",
+      "Coach keeps throwing them together on purpose: a split captain's armband for the home opener, Friday's small-sided game graded as a pair, and the same room on every away trip. These are Coach's calls, already made; whoever passes one on is only the messenger.",
+      "A streaming sports outlet is filming Breakaway, a season-long docuseries about the team. Its producer, Dana Kim, has decided the Bonnie-and-Maddie rivalry is the story, and her cameras are at practices and home games.",
+      "Volta, a sportswear brand, is offering both players a paid 'Rivals' campaign. The deal depends on the feud staying public.",
+      "To force them to lead together, Coach has made Bonnie and Maddie roommates for every away trip this season. Neither has agreed to like it.",
+      "Every drill, match and late night can shift how Bonnie and Maddie see each other (grudging respect, a truce, a friendship, or something neither would name) and where Malik, Priya and Eric stand with each of them. The story is in those changes as much as in the scoreline.",
+      "Off the pitch, Bonnie has been dating Malik Warner, the Hurricanes' starting quarterback, since the end of last school year. Maddie is single, and Malik still enjoys her old crush more than Bonnie likes. What happens between anyone in private is still unwritten."
+    ],
+    "fixed_facts": [
+      "Coach Reyes alone decides the camp invite, after the ACC tournament, and weighs leadership as much as goals.",
+      "Bonnie and Malik met at a Pike party at the end of last spring semester and have been together ever since, all through the summer.",
+      "Breakaway's cameras film practices, home games and media days, but never the locker room, the training room, team hotel rooms or anyone's home.",
+      {
+        "text": "Bonnie's right ankle has been a little sore since summer workouts. She tapes it herself and hasn't bothered the trainers with it. It's minor: it doesn't change how she plays or what she does, unless she takes a real knock.",
+        "minor": true,
+        "known_by": ["Bonnie"],
+        "keys": ["ankle", "limping", "a limp", "favoring"]
+      },
+      {
+        "text": "Malik has been talking to NFL agents since July about declaring for the Draft.",
+        "known_by": ["Malik"],
+        "keys": ["agent", "declaring"]
+      }
+    ]
+  }
+}
