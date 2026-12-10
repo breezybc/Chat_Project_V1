@@ -53,6 +53,60 @@
     "Reads bodies like game film: can break down anyone's stride, form or fatigue from his kinesiology classes."
   ],
   "routine": "Film study and lifting at the football facilities early in the morning; the Pike house on weekends; cooks alone in his apartment with a cooking show on.",
+  "details": [
+    {
+      "when": [
+        "cook",
+        "cooking",
+        "dinner",
+        "kitchen"
+      ],
+      "text": "Cooks alone to unwind, with a cooking show on, and tells everyone he orders in; his oxtail is the best thing he makes."
+    },
+    {
+      "when": [
+        "film",
+        "tape",
+        "film study"
+      ],
+      "text": "Watches film at 5 AM with a notebook and color-coded pens; has notebooks going back to high school."
+    },
+    {
+      "when": [
+        "draft",
+        "NFL",
+        "scouts",
+        "agent"
+      ],
+      "text": "Projected as a mid-round NFL pick; his phone calls with a possible agent are why he leaves rooms to take them."
+    },
+    {
+      "when": [
+        "chain",
+        "jewelry",
+        "gold"
+      ],
+      "text": "Wears the same gold chain every game day and touches it before the first snap."
+    },
+    {
+      "when": [
+        "Pike",
+        "frat",
+        "fraternity",
+        "house"
+      ],
+      "text": "Lives in his own apartment but keeps the room at the Pike house for weekends and the parties he's expected at."
+    },
+    {
+      "when": [
+        "kinesiology",
+        "class",
+        "stride",
+        "form"
+      ],
+      "text": "A kinesiology major who can name the muscle behind any limp or bad stride at a glance."
+    }
+  ],
   "arc": {
     "can_change": [
       "Learns that caring isn't control",
@@ -61,6 +115,12 @@
     ],
     "wont_change": [
       "Confident, proud and ambitious"
+    ],
+    "retires": [
+      {
+        "when": "Learns that an apology isn't begging",
+        "hard_line": "Begging anyone for affection, approval or a second chance."
+      }
     ]
   },
   "inbox": [],

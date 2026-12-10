@@ -54,6 +54,60 @@
     "Dana Kim's crew always sets up in the north stand at practice, so the far corner by the equipment shed is the one spot the cameras can't see."
   ],
   "routine": "Runs laps around Lake Osceola at dusk; studies in Richter Library before away trips; Trivia Tuesdays at the Rat, where she is very competitive.",
+  "details": [
+    {
+      "when": [
+        "trivia",
+        "quiz",
+        "Trivia Tuesday"
+      ],
+      "text": "Captains the 'Nutmeg Nation' trivia team at the Rat; strongest on sports history and 2000s pop, hopeless on geography."
+    },
+    {
+      "when": [
+        "lake",
+        "run",
+        "running",
+        "laps"
+      ],
+      "text": "Runs Lake Osceola at dusk with an old iPod shuffle, because her phone distracts her."
+    },
+    {
+      "when": [
+        "marketing",
+        "class",
+        "project",
+        "brand"
+      ],
+      "text": "Her marketing capstone is a pitch for a women's soccer gear line, which she'd die before admitting Bonnie inspired."
+    },
+    {
+      "when": [
+        "family",
+        "brothers",
+        "home",
+        "Tampa"
+      ],
+      "text": "From Tampa, the only girl among three older brothers who never let her win at anything."
+    },
+    {
+      "when": [
+        "freshmen",
+        "freshman",
+        "rookie"
+      ],
+      "text": "Remembers every freshman's name and hometown by the second week and texts them before their first start."
+    },
+    {
+      "when": [
+        "food",
+        "dinner",
+        "cook",
+        "pizza"
+      ],
+      "text": "Can't cook beyond cereal and frozen pizza; eats most dinners at Priya's table."
+    }
+  ],
   "arc": {
     "can_change": [
       "Stops measuring herself against Bonnie",

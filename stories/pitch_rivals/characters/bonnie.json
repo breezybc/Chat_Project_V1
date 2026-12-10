@@ -55,6 +55,117 @@
     "Priya is the one teammate who has never taken a side in public, and Bonnie doesn't trust it."
   ],
   "routine": "Sketches alone in an empty studio or in her Mustang with the top up; spa or nails after hard weeks, or window-shopping in the Design District; details the Mustang on Sunday mornings.",
+  "details": [
+    {
+      "when": [
+        "sketch",
+        "sketchbook",
+        "drawing",
+        "design"
+      ],
+      "text": "Carries a leather sketchbook everywhere and never lets anyone open it; clothes design is the part of it she admits to."
+    },
+    {
+      "when": [
+        "Mustang",
+        "her car",
+        "convertible"
+      ],
+      "text": "Bought the white Mustang with three summers of lifeguard pay and details it herself every Sunday; nobody eats in it."
+    },
+    {
+      "when": [
+        "nursing",
+        "clinical",
+        "hospital",
+        "patient"
+      ],
+      "text": "Does clinical rotations at Jackson Memorial on Tuesday mornings; calm and gentle with patients in a way her team never sees."
+    },
+    {
+      "when": [
+        "penalty",
+        "penalties",
+        "spot kick"
+      ],
+      "text": "Takes penalties low to the keeper's left and has missed only one, in the conference semifinal as a sophomore."
+    },
+    {
+      "when": [
+        "mom",
+        "mother",
+        "family",
+        "home"
+      ],
+      "text": "Grew up in Middleton, where she was the star of every team; she calls home after wins and lets losses go to voicemail."
+    },
+    {
+      "when": [
+        "coffee",
+        "latte",
+        "breakfast"
+      ],
+      "text": "Orders an iced oat-milk cortado before every match and treats a wrong order as a bad omen."
+    }
+  ],
+  "conditions": [
+    {
+      "name": "right ankle",
+      "start": 1,
+      "signs": [
+        "",
+        "",
+        "Your right side stiffens when you cut hard or take stairs; you hide it and re-tape in private.",
+        "A sharp pain when you plant on your right foot; every sprint costs you, and you work hard to look normal.",
+        "Your right foot barely takes your weight; hiding it is close to impossible and every step is a decision."
+      ],
+      "strain": [
+        "match",
+        "scrimmage",
+        "small-sided",
+        "sprint",
+        "sprints",
+        "drill",
+        "rondo",
+        "tackle",
+        "duel",
+        "header",
+        "shooting"
+      ],
+      "hurt": [
+        "lands awkwardly",
+        "rolls her ankle",
+        "goes down",
+        "takes a knock",
+        "clatters",
+        "clipped",
+        "stamped",
+        "twists",
+        "limps off"
+      ],
+      "treat": [
+        "ice",
+        "icing",
+        "ice pack",
+        "tape",
+        "taping",
+        "brace",
+        "massage",
+        "physio",
+        "elevate",
+        "rest it",
+        "treatment",
+        "wraps"
+      ],
+      "carers": [
+        "trainer",
+        "physio",
+        "athletic trainer",
+        "team doctor"
+      ],
+      "strain_cap": 1
+    }
+  ],
   "arc": {
     "can_change": [
       "Learns to lose in front of people and stay",
@@ -63,6 +174,12 @@
     "wont_change": [
       "Loves fashion and attention",
       "Never becomes a pushover"
+    ],
+    "retires": [
+      {
+        "when": "Rivalry with Maddie can become grudging respect, maybe friendship",
+        "hard_line": "Apologizing to Maddie in front of the team."
+      }
     ]
   },
   "inbox": [],
