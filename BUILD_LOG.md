@@ -1090,6 +1090,28 @@ Open in that range: 7, 10, 11, 12, 13, 31 and 48–51. Each was checked against 
 - **Tests:** 1034 pass (1026 before; 8 in the new `tests/test_place_sense.py`; 2 tests in `tests/test_scene_events.py` updated, since they expected "Scrimmage", "Small-Sided Game", "Home Opener" and "Volta shoot" as places).
 - **Files changed:** `scene_manager.py`, `places.py`, `story_pack.py`, `stories/pitch_rivals/places.json`; `tests/test_place_sense.py` (new), `tests/test_scene_events.py`; `tools/live/live_place_sense.py` (new), `tools/live/README.md`; `STORY_PACKS.md`, `ROADMAP.md` and this file. Copies from before are in `backups/dec10_before_place_sense/`.
 
+## Dec 10, evening: the missed hurt feeling, and detailed intimate turns
+
+**Ask (Eric, Dec 10):** fix the missed hurt feeling; with thinking on, make the intimate turns more detailed (physical actions and feelings, about 200 words), on Heretic.
+
+- **The hurt feeling, `relationships.py`:** in dec10a Maddie's verdict on Bonnie's first touch was labelled teasing. Python now reads a put-down of a mistake as mocking with matters 2 (`_verdicts`): the user's narration shows the mistake, a character's words run the play down, and the target fears failing. It also adds the event when the model misses it. A laugh from the target still makes it teasing.
+- **Wrong winner, `relationships._who_won`:** a `beat_fairly` whose reason says its actor lost is turned round ("Bonnie lost the rep to Eric") or dropped ("Bonnie lost control of the ball").
+- **Mood reasons, `character_state.py`:** a mood read from narration takes its reason from the checked event, or the last line said to them, or has none; never the posture sentence.
+- **Detailed intimate turns:** with thinking on, a character's explicit or fade turn uses `length_profiles.DETAILED_INTIMATE` (about 200 words; `trim_segments` stops at 260), and `intimacy.section` asks for actions, sensations and feelings. Closed scenes and the narrator are unchanged.
+- **Heretic's thinking:** it supports thinking, but on all 5 explicit drafts in dec10b it used its whole 6,700-token allowance, so the reply came from the retry without thinking after about 3 minutes. These turns now skip it (`conversation.py`).
+- **Live:** `dec10b_memory_layers.txt`: Bonnie "hurt by Maddie" (4), and at the Rat she "acts on a reason that bears on this scene" ("Your little 'wasted heartbeat' comment..."). `dec10b_intimate_scene.txt`: 215, 198, 238 and 172 words, about 200 to 390 s a turn. `dec10c_intimate_scene.txt` (scene 2, no thinking call): 212, 247 and 217 words in 38 to 50 s; a fourth turn (79 words) was read as "mixed", so it didn't get the detailed length.
+- **Still open:** the replies sometimes write Eric's reactions, repeat gestures (nails, friction, "harder") and lose track of clothes.
+- **Tests:** 980 pass (on the laptop, before combining with GitHub).
+
+## Dec 10, night: the laptop's fixes combined with GitHub's version
+**Ask (Eric, Dec 10):** combine the laptop's changes with GitHub's newer files. GitHub's version is the base, and its character cards are unchanged; the laptop's Pitch Rivals cards and its own error 51 fix were left out.
+
+- **Brought over:** the evening work above (the hurt feeling, the wrong winner, mood reasons, detailed intimate turns).
+- **Fitted to the newer relationship checks, `relationships.verify`:** a put-down Python found keeps full strength when the line answers someone else (it was held at half by the new "who the line answers" check, so nothing hurt), and a result turned round by `_who_won` isn't dropped by the "its actor failed" check.
+- **Ankle knocks, `conditions.py`:** a knock is the character's only if they are the last person named before it, or the one it lands on ("clatters into Bonnie"). "Maddie twists her ponytail, avoiding Bonnie's glare" was Bonnie's knock.
+- **Smaller:** a second quote spoken to the speaker is dropped (`reply_cleanup.py`); a claim doesn't replace a claim about something else (`memory.py`); "the guy filming" isn't a place (`scene_manager.py`); `tools/live/live_one_off.py`.
+- **Tests:** 1057 pass (1034 before). Not run live since combining.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.

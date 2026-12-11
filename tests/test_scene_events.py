@@ -67,6 +67,20 @@ class SceneEventTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.where("Alex"), "Street")
 
+    def test_a_person_is_not_a_place(self):
+        # Live (dec9f walk-ons): "Eric jogs back to the defender from
+        # earlier" put Eric alone at "Defender", so nobody heard him.
+        self.place(Eric="Practice Field", Alex="Practice Field")
+        for text, place in (("Eric jogs back to the defender from earlier.", "Defender"),
+                            ("Eric walks over to a nervous-looking freshman.", "the freshman"),
+                            ("Eric nods at the guy filming from the sideline.", "guy filming")):
+            with self.subTest(text=text):
+                self.run_message("Eric", [narr(text)], [event("Eric", "arrive", place, ["Eric"])])
+                self.assertEqual(self.where("Eric"), "Practice Field")
+        self.run_message("Eric", [narr("Eric walks out to the parking lot.")],
+                         [event("Eric", "arrive", "Parking Lot", ["Eric"])])
+        self.assertEqual(self.where("Eric"), "Parking Lot")
+
     def test_a_destination_just_after_the_quote_is_used(self):
         # Live (Dec 7, dec7n): the model quoted only "slip away from the party
         # upstairs" and left the place empty, 3 of 3.

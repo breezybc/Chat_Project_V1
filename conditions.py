@@ -102,6 +102,24 @@ def about(sentence, name, own, pronouns=("she", "her", "herself")):
     return own and bool(re.search(r"(?<!\w)(?:" + "|".join(pronouns) + r")(?!\w)", sentence, re.IGNORECASE))
 
 
+def _last_named(text, names):
+    """The last of `names` that `text` mentions, or None."""
+    found = [(match.start(), person) for person in names
+             for match in re.finditer(rf"(?<!\w){re.escape(person)}(?!\w)", text, re.IGNORECASE)]
+    return max(found)[1] if found else None
+
+
+def _knocked(sentence, knock, name, names):
+    """Whether the "hurt" word at `knock` happens to `name`: she is the last
+    person named before it, or the one it lands on ("clatters into Bonnie").
+    Live, dec9f: "Maddie twists her ponytail…, avoiding Bonnie's glare" was
+    Bonnie's knock."""
+    if _last_named(sentence[:knock.start()], names) in (name, None):
+        return True
+    return bool(re.match(rf"\w*\s+(?:(?:into|on|onto|over|through|down\s+on|by)\s+)?{re.escape(name)}(?!\w)",
+                         sentence[knock.end():], re.IGNORECASE))
+
+
 def read_batch(condition, name, messages, present, trusted, others):
     """What one batch did to `name`'s condition: {"strain": 0/1, "hurt": bool,
     "treated": quote or None}. `present` says whether she was in the batch's
@@ -118,7 +136,8 @@ def read_batch(condition, name, messages, present, trusted, others):
                     result["strain"] = 1
                 if not about(sentence, name, own and narration):
                     continue
-                if narration and hurt_words and hurt_words.search(sentence) and not _ON_PURPOSE.search(sentence):
+                if narration and hurt_words and not _ON_PURPOSE.search(sentence) \
+                        and any(_knocked(sentence, knock, name, others) for knock in hurt_words.finditer(sentence)):
                     result["hurt"] = sentence
                 if treat_words and treat_words.search(sentence):
                     carer = next((c for c in carers if re.search(rf"(?<!\w){re.escape(c)}(?!\w)", sentence,

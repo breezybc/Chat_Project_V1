@@ -614,5 +614,85 @@ class UndoKeepsTheLogTests(EngineTestCase):
         self.assertEqual(self.conv.relationships.recent_events(), [])
 
 
+class VerdictTests(unittest.TestCase):
+    """A put-down of a mistake just seen hurts (live, dec10a and dec9e:
+    memory layers, Bonnie's first touch)."""
+
+    MISTAKE = ("*Bonnie's first touch on the last rep bounces off her shin and out of play.* Maddie, honest "
+               "opinion, and don't be nice about it: how was Bonnie's first touch on that last rep?")
+    DEC10A = ('"Her first touch wasn\'t bad; it was just loud enough to be noticed when she over-committed to '
+              'the shot."')
+    DEC9E = '"Don\'t lie to me; she dragged that ball out of the air with a left-footed panic attack."'
+
+    def setUp(self):
+        cast = [{**CAST[0], "fears": ["Being seen trying her hardest and still failing; effort in public feels "
+                                      "like weakness."]}, *CAST[1:]]
+        self.r = Relationships(cast, USER)
+
+    def read(self, events, *messages):
+        kept, _ = self.r.verify(events, list(messages))
+        return [(e["actor"], e["type"], e["target"], e["matters"], e["ambiguous"]) for e in kept]
+
+    MOCKED = [("Maddie", "mocked", "Bonnie", 2, False)]
+
+    def test_the_jab_the_model_called_teasing(self):
+        found = self.read([event("Maddie", "Bonnie", "teased", "Her first touch wasn't bad", ambiguous=True)],
+                          msg("Eric", self.MISTAKE), msg("Maddie", self.DEC10A))
+        self.assertEqual(found, self.MOCKED)
+
+    def test_the_jab_the_model_missed(self):
+        for jab in (self.DEC10A, self.DEC9E):
+            self.assertEqual(self.read([], msg("Eric", self.MISTAKE), msg("Maddie", jab)), self.MOCKED, jab)
+
+    def test_it_leaves_her_hurt(self):
+        import feelings
+        kept, _ = self.r.verify([], [msg("Eric", self.MISTAKE), msg("Maddie", self.DEC10A)])
+        felt, _ = feelings.from_event(kept[0], ["Bonnie", "Maddie", "Malik"])
+        self.assertEqual([(f["owner"], f["feeling"], f["about"], f["strength"]) for f in felt],
+                         [("Bonnie", "hurt by", "Maddie", 4)])
+
+    def test_a_kind_verdict_is_not_a_put_down(self):
+        for line in ('"Her touch wasn\'t sloppy, the pass was hard."', '"It happens. Next rep, Bonnie."',
+                     '"Eric, you are slow with that ball."'):
+            self.assertEqual(self.read([], msg("Eric", self.MISTAKE), msg("Maddie", line)), [], line)
+
+    def test_no_mistake_no_verdict(self):
+        self.assertEqual(self.read([], msg("Eric", "*Bonnie jogs back.*"), msg("Maddie", self.DEC10A)), [])
+
+    def test_she_laughs_it_off(self):
+        found = self.read([event("Maddie", "Bonnie", "teased", "Her first touch wasn't bad")],
+                          msg("Eric", self.MISTAKE), msg("Maddie", self.DEC10A), msg("Bonnie", "*Bonnie laughs.*"))
+        self.assertEqual(found[0][1], "teased")
+
+    def test_only_someone_who_fears_failing(self):
+        self.r.profiles["Bonnie"]["fears"] = ["Spiders."]
+        self.assertEqual(self.read([], msg("Eric", self.MISTAKE), msg("Maddie", self.DEC10A)), [])
+
+
+class WhoWonTests(CheckTestCase):
+    """dec10a: "Bonnie beat_fairly Maddie - Bonnie lost the rep to Eric"."""
+
+    def settle(self, actor, target, reason):
+        return [(e["actor"], e["target"]) for e in self.r._validate(
+            [{"actor": actor, "target": target, "type": "beat_fairly", "reason": reason}])]
+
+    def test_the_reason_decides(self):
+        for reason, expected in (
+            ("Bonnie lost the rep to Eric", [("Eric", "Bonnie")]),
+            ("Bonnie lost the sprint to Maddie", [("Maddie", "Bonnie")]),
+            ("Maddie outsprinted Bonnie", [("Maddie", "Bonnie")]),
+            ("Bonnie lost control of the ball on her first touch", []),
+            ("Bonnie outsprinted Maddie", [("Bonnie", "Maddie")]),
+            ("Bonnie lost her marker and beat Maddie", [("Bonnie", "Maddie")]),
+        ):
+            self.assertEqual(self.settle("Bonnie", "Maddie", reason), expected, reason)
+
+    def test_the_live_one_is_dropped(self):
+        report = self.batch(
+            [msg("Eric", VerdictTests.MISTAKE)], [], outcomes=[
+                {"actor": "Bonnie", "target": "Maddie", "type": "beat_fairly", "reason": "Bonnie lost the rep to Eric"}])
+        self.assertEqual(report["events"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

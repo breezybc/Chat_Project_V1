@@ -43,6 +43,11 @@ class ReadingTests(unittest.TestCase):
         self.assertTrue(read(message("Maddie", "Bonnie lands awkwardly after the header."))["hurt"])
         self.assertFalse(read(message("Maddie", "Maddie lands awkwardly."))["hurt"])
         self.assertTrue(read(message("Bonnie", "She goes down hard and gets up fast."))["hurt"])
+        # dec9f: someone else's knock in a sentence that also names her.
+        self.assertFalse(read(message("Maddie", "Maddie goes down hard, avoiding Bonnie's glare."))["hurt"])
+        self.assertTrue(read(message("Eric", "Maddie clips her and Bonnie goes down hard."))["hurt"])
+        # ...and one that lands on her.
+        self.assertTrue(read(message("Maddie", "Maddie lands awkwardly on Bonnie."))["hurt"])
 
     def test_a_hurt_word_done_on_purpose_is_no_knock(self):
         # live, dec10b: "*Bonnie rolls her ankle casually, ignoring the

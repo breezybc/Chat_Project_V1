@@ -393,6 +393,13 @@ class CharacterState:
                 order += 1
                 candidates.setdefault(actor, []).append((order, actor_mood, level, cause))
         for name, mood, level, cause in self._cues(new_messages):
+            # What happened to them, if anything was checked; never the
+            # posture that showed it (live, dec10a: "angry, because Maddie
+            # leans against the backboard, crossing her ankles").
+            for event in events or []:
+                if event.get("target") == name and event.get("target_aware", True) \
+                        and valence((EVENT_MOODS.get(event.get("type")) or ("",))[0]) == valence(mood):
+                    cause = self._event_cause(event)
             order += 1
             candidates.setdefault(name, []).append((order, mood, level, cause))
         changes = []
@@ -433,9 +440,11 @@ class CharacterState:
     def _cues(self, messages):
         """(name, mood, level, cause) for each reaction the narration of the
         AI characters' and the narrator's messages shows. The user's own
-        narration doesn't decide how anyone else feels."""
+        narration doesn't decide how anyone else feels. The cause is the
+        last line someone else said to them before it, or ""."""
         found = []
-        for entry in messages or []:
+        messages = list(messages or [])
+        for index, entry in enumerate(messages):
             if entry.get("message_type") == "user":
                 continue
             speaker = entry.get("speaker")
@@ -468,9 +477,27 @@ class CharacterState:
                         owner = self._named(theirs.group(1)) if theirs else None
                         who = owner if owner in self.profiles else self._subject(sentence, match.start(), speaker)
                         if who and (not isinstance(audience, dict) or not audience or who in audience):
-                            found.append((who, mood, level, evidence.clip(sentence)))
+                            found.append((who, mood, level, self._said_before(messages[:index], who)))
                         break
         return found
+
+    @staticmethod
+    def _said_before(messages, who):
+        """The last thing someone else said out loud that `who` heard, as a
+        mood's cause, or "" (nothing to go on)."""
+        for entry in reversed(messages):
+            if entry.get("speaker") == who:
+                continue
+            record = entry.get("perception") or {}
+            audience = record.get("audience")
+            if record.get("private") or (isinstance(audience, dict) and audience
+                                         and audience.get(who) not in ("full", "heard")):
+                continue
+            said = [segment.get("text", "") for segment in entry.get("segments") or []
+                    if segment.get("type") == "dialogue"]
+            if said:
+                return f"{entry.get('speaker')} said \"{_clean(said[-1], 100).strip(chr(34) + '“”')}\""
+        return ""
 
     def _is_person(self, word):
         return self._named(word) is not None
@@ -985,7 +1012,8 @@ class CharacterState:
         lines = []
         mood = self.mood(name)
         if mood:
-            lines.append(f"- Mood: {LEVEL_WORDS.get(mood['level'], '')}{mood['mood']}, because {mood['cause']}.")
+            lines.append(f"- Mood: {LEVEL_WORDS.get(mood['level'], '')}{mood['mood']}"
+                         + (f", because {mood['cause']}." if mood["cause"] else "."))
         aim = self.aim(name)
         if aim:
             push = (" The scene is quiet: act on it now." if stalled
@@ -1014,8 +1042,8 @@ class CharacterState:
             mood = self.mood(who)
             aim = self.state["aims"].get(who)
             parts = [f"{who}:"]
-            parts.append(f"  mood: {LEVEL_WORDS.get(mood['level'], '')}{mood['mood']} ({mood['cause']})"
-                         if mood else "  mood: settled")
+            parts.append(f"  mood: {LEVEL_WORDS.get(mood['level'], '')}{mood['mood']}"
+                         + (f" ({mood['cause']})" if mood["cause"] else "") if mood else "  mood: settled")
             parts.append(f"  set on: {aim['aim']} (since day {aim['day'] + 1})" if aim
                          else "  set on: nothing in particular")
             changing = self.ledger(who, ("confirmed", "proposed"))

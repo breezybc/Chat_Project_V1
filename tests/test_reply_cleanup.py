@@ -54,6 +54,21 @@ class RepairTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(repair(d(text)), [d(text)])
 
+    def test_a_second_quote_spoken_to_the_speaker_is_dropped(self):
+        # dec9f memory layers: Bonnie's reply ended with someone else's line
+        # to her, which became "Eric mocked Bonnie".
+        text = '"My first touch was perfect." "Oh stop lying, Bonnie; the tablet shows 4.2 seconds slower."'
+        self.assertEqual(repair(d(text), speaker="Bonnie"), [d('"My first touch was perfect."')])
+
+    def test_quotes_that_only_mention_the_speaker_stay(self):
+        for text in (
+            '"Eric, be nice." "I\'m just saying, Bonnie could use a break."',
+            '"Bonnie, look." "That was a bounce."',       # the first quote may call herself
+            '"Fine." "I told Bonnie already."',
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(repair(d(text), speaker="Bonnie"), [d(text)])
+
     def test_tag_after_a_full_stop_stays_with_its_quote(self):
         text = '"Fix it on the field." Coach Reyes says.'
         self.assertEqual(repair(d(text), speaker="Coach Elena Reyes"), [d(text)])

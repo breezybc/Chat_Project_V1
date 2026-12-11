@@ -94,7 +94,7 @@ class MoodTests(unittest.TestCase):
         self.moods(messages=[message("Bonnie", "*Bonnie slams her locker shut.*")])
         mood = self.state.mood("Bonnie")
         self.assertEqual((mood["mood"], mood["level"]), ("angry", 2))
-        self.assertEqual(mood["cause"], "Bonnie slams her locker shut.")
+        self.assertEqual(mood["cause"], "")     # the posture is never the reason (dec10a)
 
     def test_a_pronoun_counts_for_the_speaker_who_fits_it(self):
         self.moods(messages=[message("Malik", "*He fidgets with the strap.*")])
@@ -836,6 +836,38 @@ class BakeChangeTests(PitchRivalsTestCase):
             routine = self.conv.profile(name).get("routine") or ""
             self.assertIn(words, routine, name)
             self.assertNotIn("ankle", routine.lower(), name)
+
+
+class MoodCauseTests(unittest.TestCase):
+    """Live, dec10a: "angry, because Maddie leans against the backboard,
+    crossing her ankles so she can glare at Eric..."."""
+
+    GLARE = ("*Maddie leans against the backboard, crossing her ankles so she can glare at Eric like he just "
+             "stole her cleats.*")
+
+    def mood(self, *messages, events=()):
+        state = CharacterState(PEOPLE, ERIC)
+        state.update_moods(list(events), list(messages), 1)
+        return state, state.state["moods"]["Maddie"]
+
+    def test_what_was_said_to_them(self):
+        _, mood = self.mood(message("Eric", "Bonnie had you there.", "user"), message("Maddie", self.GLARE))
+        self.assertEqual((mood["mood"], mood["cause"]), ("angry", 'Eric said "Bonnie had you there."'))
+
+    def test_the_checked_event_when_there_is_one(self):
+        _, mood = self.mood(message("Maddie", self.GLARE), events=[event("mocked", "Bonnie", "Maddie")])
+        self.assertEqual(mood["cause"], "Bonnie mocked Maddie")
+
+    def test_nothing_to_go_on_gives_no_reason(self):
+        state, mood = self.mood(message("Maddie", self.GLARE))
+        self.assertEqual(mood["cause"], "")
+        self.assertNotIn("because", state.block("Maddie"))
+        self.assertIn("mood: angry", state.describe("Maddie"))
+
+    def test_words_they_did_not_hear_are_not_the_reason(self):
+        said = {**message("Eric", "She had you there.", "user"), "perception": {"audience": {"Bonnie": "full"}}}
+        _, mood = self.mood(said, message("Maddie", self.GLARE))
+        self.assertEqual(mood["cause"], "")
 
 
 if __name__ == "__main__":

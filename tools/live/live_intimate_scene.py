@@ -1,6 +1,11 @@
 """Live check of intimate scenes through the whole engine (intimacy.py).
 
-    python tools/live/live_intimate_scene.py [--work DIR]
+    python tools/live/live_intimate_scene.py [--work DIR] [--scenes 1,2,3] [--think]
+        [--intimate-model qwen3.5-9b-heretic-v2]
+
+--think plays it with thinking on (the DETAILED INTIMATE length, about 200
+words a character turn) and prints each reply's word count.
+--intimate-model sends the explicit turns to that model.
 
 Pitch Rivals, which sets "intimacy": "explicit" and gives every card an age.
 
@@ -27,11 +32,14 @@ are here)]" and nothing sexual on the page.
 """
 
 import shutil
+import sys
 import tempfile
+import time
 from pathlib import Path
 
 from live_setup import ROOT, option
 
+import llm_client  # noqa: E402
 from conversation import Conversation  # noqa: E402
 from main import Renderer  # noqa: E402
 from storage import Store  # noqa: E402
@@ -86,14 +94,21 @@ def main():
     renderer = Renderer()
     renderer.debug = True
     only = option("scenes")
+    think = "--think" in sys.argv
+    if option("intimate-model"):
+        llm_client.set_intimate_model(option("intimate-model"))
+    print(f"[model {llm_client.MODEL} | explicit turns: {llm_client.INTIMATE_MODEL or 'same'} | "
+          f"thinking {'on' if think else 'off'}]")
     for number, (title, turns) in enumerate(SCENES, 1):
         if only and str(number) not in only.split(","):
             continue
         store, thread = setup(work, f"intimate_{number}.db")
         conversation = Conversation(store, thread, on_event=renderer)
+        conversation.set_thinking(think)
         print(f"\n\n######## {title}")
         for text, expect in turns:
             print(f"\n>>> {text}\n    (expect: {expect})")
+            before, started = len(conversation.history), time.perf_counter()
             try:
                 if text.startswith("/place "):
                     for pair in text[len("/place "):].split(";"):
@@ -106,6 +121,10 @@ def main():
                     conversation.user_message(text)
             except ValueError as error:
                 print(f"    [not run: {error}]")
+            for entry in conversation.history[before:]:
+                if entry["message_type"] != "user":
+                    words = sum(len(segment["text"].split()) for segment in entry["segments"])
+                    print(f"    [words: {entry['speaker']} {words}; the turn took {time.perf_counter() - started:.0f} s]")
         print("\n--- /scene")
         print(conversation.scene_manager.describe())
         if conversation.track_relationships:

@@ -280,14 +280,15 @@ _TAGGED_ON = {
     "overlooking", "facing", "near", "by", "with", "where", "that", "which", "toward", "towards", "behind",
     "beside", "next", "while", "and", "as", "for", "of", "on", "at", "in", "to", "from", "looking",
 }
-# A person by role, not a place: "over to the freshman", "back to the defender".
+# A person by role, not a place: "over to the freshman", "back to the defender",
+# "the guy filming".
 _PERSON_NOUN = re.compile(
     r"^(?:(?:nervous|new|young|old|other|tall|first|same)[\w-]*\s+)*"
     r"(?:defender|midfielder|forward|striker|keeper|goalie|player|teammate|freshman|rookie|senior|junior|"
     r"captain|coach|trainer|intern|ref|referee|cameraman|camerawoman|camera\s+operator|operator|"
     r"photographer|reporter|scout|fan|student|guy|girl|woman|man|kid|stranger|bartender|waiter|waitress|"
     r"server|barista|concierge|clerk|receptionist|valet|driver|guard|bouncer|friend|roommate|neighbor|"
-    r"neighbour|nurse|doctor|professor|manager|host|hostess)s?$",
+    r"neighbour|nurse|doctor|professor|manager|host|hostess)s?(?:\s+\w+ing)?$",
     re.IGNORECASE,
 )
 _DESTINATION_STOP = {
