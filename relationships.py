@@ -226,6 +226,30 @@ _COULD_CUT = re.compile(
     r"|n['’]t\b",
     re.IGNORECASE,
 )
+# A verdict on someone's mistake (Eric, Dec 10). Live, dec10a: Bonnie's first
+# touch bounced out of play, and Maddie, asked, put it down in front of
+# everyone ("just loud enough to be noticed when she over-committed"); the
+# model called that teasing, so nothing hurt. Python reads it as a put-down
+# that matters when the user's narration shows the mistake, the words run
+# down the play, and the target fears failing in public.
+_MISPLAY = re.compile(
+    r"\b(?:bounc\w*\s+(?:off|away)|out\s+of\s+play|miss(?:es|ed)|shank\w*|skies|skied|scuff\w*|fumbl\w*|"
+    r"botch\w*|misplay\w*|mishit\w*|los(?:es|t)\s+the\s+ball|over\s+the\s+(?:bar|fence)|goes\s+wide|sails\s+wide|"
+    r"gives\s+the\s+ball\s+away|trips\s+over)\b", re.IGNORECASE)
+_PLAY = re.compile(
+    r"\b(?:touch\w*|foot(?:ed)?|feet|finish\w*|pass(?:es|ed|ing)?|shot|shots|rep|reps|ball|header|sprint\w*|"
+    r"deflection|drill)\b", re.IGNORECASE)
+_RUN_DOWN = re.compile(
+    r"\b(?:heav(?:y|ier)|loud|panic\w*|fluke|over-?commit\w*|sloppy|clums\w+|terrible|awful|ugly|embarrass\w*|"
+    r"disaster|mess|messy|brick|garbage|trash|joke|pathetic|shaky|chok(?:e|es|ed)|deflection|bad|weak|slow)\b",
+    re.IGNORECASE)
+_ABOUT_THEM = re.compile(r"\b(?:she|her|he|his|him|that)\b", re.IGNORECASE)
+_NOT_JUST_BEFORE = re.compile(r"(?:\b(?:not|never|isn['’]t|wasn['’]t|nothing)\b|n['’]t)\s+(?:\w+\s+)?$", re.IGNORECASE)
+_FEARS_FAILING = re.compile(
+    r"\b(?:fail\w*|second|los(?:e|ing)|weak\w*|embarrass\w*|humiliat\w*|overlooked|underestimated)\b", re.IGNORECASE)
+# Who a contest's own reason says lost it ("Bonnie lost the rep to Eric").
+_LOST = r"(?:lost|loses|missed|misses|failed|fails|fumbled|botched|misplayed|was\s+beaten|got\s+beaten|came\s+second|finished\s+second)\b"
+_WON = r"(?:beat|beats|won|wins|outran|outpaced|outsprinted|edged)\b"
 # perception.py deliveries that keep the words from the room.
 PRIVATE_DELIVERIES = {"whisper", "text", "phone"}
 # Older names (and near-misses) the model may still return: new type, and the
@@ -563,6 +587,11 @@ class Relationships:
                 # Bonnie to apologize"), which the rules say is no event. Seen
                 # 10 of 10 as "helped" in the replay even with the rule stated.
                 continue
+            if kind == "beat_fairly":
+                settled = self._who_won(actor, target, str(item.get("reason") or ""))
+                if settled is None:
+                    continue
+                actor, target = settled
             events.append({
                 "actor": actor,
                 "target": target,
@@ -577,6 +606,50 @@ class Relationships:
                 "about": " ".join(str(item.get("about") or "").split())[:80].rstrip(" ."),
             })
         return events[:MAX_EVENTS]
+
+    def _who_won(self, actor, target, reason):
+        """(winner, loser) of a "beat_fairly", by its own reason, or None
+        when that only says its actor failed. Live, dec10a: "Bonnie
+        beat_fairly Maddie - Bonnie lost the rep to Eric"; dec9e: "Bonnie
+        lost control of the ball on her first touch"."""
+        reason = " ".join(reason.split())
+        first = re.escape(actor.split()[0])
+        lost = re.match(rf"{first}\s+(?:\w+ly\s+)?{_LOST}(?P<rest>.*)", reason, re.IGNORECASE)
+        if lost and not re.search(rf"\b(?:and|but|then)\b.*\b{_WON}", lost.group("rest"), re.IGNORECASE):
+            for person in self.people:
+                if person != actor and re.search(rf"\b(?:to|by|against|behind)\s+{re.escape(person.split()[0])}\b",
+                                                 lost.group("rest"), re.IGNORECASE):
+                    return person, actor
+            return None
+        if re.match(rf"{re.escape(target.split()[0])}\s+(?:\w+ly\s+)?{_WON}.*\b{first}\b", reason, re.IGNORECASE):
+            return target, actor
+        return actor, target
+
+    def _verdicts(self, new_messages):
+        """{(actor, target): the sentence} for each character's put-down of a
+        mistake the user's narration has just shown (see _MISPLAY)."""
+        found, failed = {}, set()
+        for entry in new_messages:
+            speaker = entry.get("speaker")
+            for segment in entry.get("segments") or []:
+                for sentence in split_sentences(segment.get("text") or ""):
+                    if speaker == self.user_name:
+                        if segment.get("type") == "narration" and _MISPLAY.search(sentence):
+                            named = [name for name in self.viewers if evidence.names(sentence, name)]
+                            if len(named) == 1 and any(_FEARS_FAILING.search(str(fear)) for fear in
+                                                       self.profiles[named[0]].get("fears") or ()):
+                                failed.add(named[0])
+                        continue
+                    if segment.get("type") != "dialogue" or speaker not in self.profiles or not _PLAY.search(sentence):
+                        continue
+                    if not any(not _NOT_JUST_BEFORE.search(sentence[:word.start()])
+                               for word in _RUN_DOWN.finditer(sentence)):
+                        continue
+                    named = {name for name in self.people if evidence.names(sentence, name)}
+                    for target in failed - {speaker}:
+                        if target in named or (not named and _ABOUT_THEM.search(sentence)):
+                            found.setdefault((speaker, target), sentence)
+        return found
 
     # ----- Python's check of the model's events -----------------------------------
 
@@ -593,8 +666,20 @@ class Relationships:
         `new_messages`) is for process_batch, which removes it."""
         found = evidence.candidates(new_messages)
         kept, dropped = [], []
+        verdicts = self._verdicts(new_messages)
+        events = list(events)
+        # One the model missed altogether.
+        for (actor, target), sentence in verdicts.items():
+            if not any((e["actor"], e["target"]) == (actor, target) and e["type"] in BANTER for e in events):
+                events.append({"actor": actor, "target": target, "type": "mocked", "public": True, "matters": 1,
+                               "reason": f"{actor} ran down {target}'s play after a mistake",
+                               "quote": sentence, "ambiguous": False, "sore_spot": False})
         for event in events:
             event = dict(event)
+            verdict = verdicts.get((event["actor"], event["target"])) if event["type"] in BANTER else None
+            if verdict:
+                # Python has the words, so the model's doubts don't count.
+                event.update(quote=verdict, ambiguous=False, verdict=True)
             why = ["the model was unsure"] if event.get("ambiguous") else []
             quote = event.get("quote") or ""
             best, value = evidence.support(quote, found) if quote else (None, 0.0)
@@ -631,7 +716,9 @@ class Relationships:
                 # narration: the user's, or the characters' own.
                 dropped.append({**event, "why": "a win claimed in speech, not one shown"})
                 continue
-            if event["type"] in OUTCOMES - {"teamed_up"} and _FAILED.search(event.get("reason") or ""):
+            turned = re.match(rf"{re.escape(event['target'].split()[0])}\s+(?:\w+ly\s+)?{_LOST}",
+                              event.get("reason") or "", re.IGNORECASE)   # the target lost it (_who_won)
+            if event["type"] in OUTCOMES - {"teamed_up"} and not turned and _FAILED.search(event.get("reason") or ""):
                 dropped.append({**event, "why": f"its reason says {event['actor']} failed"})
                 continue
             if best is not None and event["type"] in BANTER and not best["narrated"]:
@@ -649,7 +736,7 @@ class Relationships:
                 dropped.append({**event, "addressed": addressed or "",
                                 "why": f"what it's about ({event['about']}) is {owner}'s, not {event['target']}'s"})
                 continue
-            if best is not None and not best["narrated"] and event["type"] in BANTER | {"praised"} \
+            if best is not None and not verdict and not best["narrated"] and event["type"] in BANTER | {"praised"} \
                     and not self._names_target(best["text"], event["target"]):
                 if addressed and addressed not in (event["target"], event["actor"]) \
                         and not self._names_target(self._message_text(new_messages[best["index"]]), event["target"]):
@@ -842,7 +929,9 @@ class Relationships:
           keeps it teasing (error 37, Eric, Dec 8): praise or banter someone
           takes badly isn't a put-down.
         - "mocked" keeps the model's matters 2 only when it hits a sore spot
-          or visibly stings in public; teasing never counts 2."""
+          or visibly stings in public; teasing never counts 2.
+        - a verdict on a mistake just seen (_verdicts) is a sore spot, and
+          as mocking it counts 2."""
         actor, target, kind = event["actor"], event["target"], event["type"]
         message = new_messages[best["index"]]
         delivery = " ".join([best["text"]] + [segment.get("text", "") for segment in message["segments"]
@@ -855,14 +944,15 @@ class Relationships:
                                                      and evidence.names(text, target)):
                     reaction.append(text)
         reaction = " ".join(reaction)
-        sore = self._sore_spot(event, best["text"])
+        verdict = bool(event.pop("verdict", False)) and event.get("public", True)
+        sore = verdict or self._sore_spot(event, best["text"])
         hurt = bool(_HURT.search(reaction))
         cutting = bool(_CUTTING.search(delivery))
         edge = fun = 0
         signs = []
         for shown, weight, side, sign in (
             (hurt, 2, "edge", f"{target} is stung"),
-            (sore, 2, "edge", "it hits a sore spot"),
+            (sore, 2, "edge", f"a verdict on {target}'s mistake, out loud" if verdict else "it hits a sore spot"),
             (cutting, 1, "edge", "said with an edge"),
             (not hurt and bool(_PLAYFUL.search(reaction)), 2, "fun", f"{target} takes it in good part"),
             (not cutting and bool(_PLAYFUL.search(delivery)), 1, "fun", "said with a grin or a laugh"),
@@ -890,12 +980,12 @@ class Relationships:
                 why.append("more fun than edge; read as teasing")
         elif (sore or (hurt and cutting)) and edge > fun:
             self._relabel(event, "mocked")
-            if not hurt:
+            if not hurt and not verdict:
                 why.append("hits a sore spot; read as mocking")
         if event["type"] == "teased" or not (sore or (hurt and event.get("public", True))):
             event["matters"] = min(event["matters"], 1)
         else:
-            event["matters"] = max(event["matters"], 1)
+            event["matters"] = 2 if verdict else max(event["matters"], 1)
         return why
 
     @staticmethod

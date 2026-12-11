@@ -59,17 +59,24 @@
         "cook",
         "cooking",
         "dinner",
-        "kitchen"
+        "kitchen",
+        "cooking show",
+        "recipe",
+        "short ribs",
+        "mac and cheese"
       ],
-      "text": "Cooks alone to unwind, with a cooking show on, and tells everyone he orders in; his oxtail is the best thing he makes."
+      "text": "Cooks alone to unwind, with a cooking show on, and tells everyone he orders in; his oxtail is the best thing he makes. Sunday dinner is braised short ribs and his grandmother's mac and cheese; nobody gets an invite."
     },
     {
       "when": [
         "film",
         "tape",
-        "film study"
+        "film study",
+        "film room",
+        "game film",
+        "cut-ups"
       ],
-      "text": "Watches film at 5 AM with a notebook and color-coded pens; has notebooks going back to high school."
+      "text": "Watches film at 5 AM with a notebook and color-coded pens; has notebooks going back to high school. Keeps his own cut-ups of every opponent's defense on a tablet."
     },
     {
       "when": [
@@ -93,9 +100,10 @@
         "Pike",
         "frat",
         "fraternity",
-        "house"
+        "house",
+        "Pike house"
       ],
-      "text": "Lives in his own apartment but keeps the room at the Pike house for weekends and the parties he's expected at."
+      "text": "Lives in his own apartment but keeps the room at the Pike house for weekends and the parties he's expected at; the brothers treat it as his, and nobody goes in without knocking."
     },
     {
       "when": [
@@ -105,6 +113,15 @@
         "form"
       ],
       "text": "A kinesiology major who can name the muscle behind any limp or bad stride at a glance."
+    },
+    {
+      "when": [
+        "lift",
+        "lifting",
+        "weights",
+        "strength coach"
+      ],
+      "text": "Lifts at the football facility at 5:45 with the strength coach and writes every set in a battered notebook."
     }
   ],
   "arc": {

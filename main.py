@@ -358,8 +358,8 @@ def print_state_event(event):
     """/debug: what a batch changed in the characters' state (character_state.py)."""
     for name, before, after in event.get("moods") or []:
         was = f"; was {before['mood']}" if before and before["mood"] != after["mood"] else ""
-        print(f"\n[mood: {name} is {LEVEL_WORDS.get(after['level'], '')}{after['mood']}, "
-              f"because {after['cause']}{was}]")
+        print(f"\n[mood: {name} is {LEVEL_WORDS.get(after['level'], '')}{after['mood']}"
+              + (f", because {after['cause']}" if after["cause"] else "") + f"{was}]")
     for name in event.get("ended") or []:
         print(f"[mood: {name} has settled]")
     for name, condition, before, after in event.get("conditions") or []:

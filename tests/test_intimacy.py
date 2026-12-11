@@ -83,6 +83,26 @@ class SectionTests(unittest.TestCase):
         self.assertIn("Keep Alex in character", text)
         self.assertIn("Eric's responses are their own", text)
 
+    def test_thinking_asks_for_detail(self):
+        plain = intimacy.section(intimacy.EXPLICIT, "Alex", ["Alex", "Eric"], "Eric", ages=AGES)
+        self.assertNotIn("Stay close to Alex", plain)
+        for mode in (intimacy.EXPLICIT, intimacy.FADE):
+            text = intimacy.section(mode, "Alex", ["Alex", "Eric"], "Eric", ages=AGES, detailed=True)
+            self.assertIn("Stay close to Alex", text)
+            self.assertIn("a feeling Alex wouldn't say out loud", text)
+            self.assertIn("consenting adults", text)
+            self.assertIn("Write only Alex's own actions", text)
+            self.assertEqual("before the cut" in text, mode == intimacy.FADE)
+        closed = intimacy.section(intimacy.CLOSED, "Alex", ["Alex", "Eric"], "Eric", detailed=True)
+        self.assertNotIn("Stay close", closed)
+
+    def test_the_length_block_asks_for_about_200_words(self):
+        from length_profiles import build_profile
+        from prompts import build_length_block
+        text = build_length_block(build_profile("medium", "intimate", detailed=True))
+        self.assertIn("about 200 words, between 170 and 230", text)
+        self.assertNotIn("about 200", build_length_block(build_profile("medium", "intimate")))
+
     def test_fade_cuts_away(self):
         text = intimacy.section(intimacy.FADE, "Alex", ["Alex", "Eric"], "Eric", ages=AGES)
         self.assertIn("fades intimate scenes to black", text)
@@ -214,6 +234,22 @@ class IntimacyEngineTests(EngineTestCase):
         self.assertEqual(self.models.turn_prompts[-1][2], 260)        # BRIEF INTIMATE
         event = self.intimacy_events()[0]
         self.assertEqual((event["mode"], sorted(event["people"])), ("explicit", ["Alex", "Eric"]))
+
+    def test_thinking_on_is_the_detailed_turn_written_straight_out(self):
+        seen = []
+
+        def character(system_prompt, prompt, *, think=False, num_predict=0, model=None):
+            seen.append((think, num_predict, "Write about 200 words" in prompt))
+            return '*Alex pulls Eric closer.* "C\'mere."'
+
+        with mock.patch.object(conversation_module, "generate_response", character):
+            self.conv.set_thinking(True)
+            self.say(BEDROOM, INTIMATE)
+            self.assertEqual(seen[0], (False, 700, True))
+            # Any other turn still thinks, at its ordinary length.
+            seen.clear()
+            self.say("*We stop and talk.*", "Alex")
+            self.assertEqual((seen[0][0], seen[0][2]), (True, False))
 
     def test_fade_setting(self):
         self.sync(setting="fade")

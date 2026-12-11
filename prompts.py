@@ -357,6 +357,15 @@ def build_length_block(profile):
         f"- Dialogue: at most {dialogue} spoken sentence(s) in total."
         if dialogue else "- Dialogue: none."
     )
+    words = profile.get("words")
+    if words:
+        low, high = round(words * 0.85), round(words * 1.15)
+        return f"""RESPONSE LENGTH FOR THIS TURN: {profile['label']}
+{profile['guidance']}
+- Write about {words} words, between {low} and {high}. A shorter reply is too thin for this moment.
+- Narration: three or four beats in *asterisks*, each three or four full sentences.
+{dialogue_line} Spread it between the beats.
+- Stop when the turn is delivered. Do not add a closing summary."""
     return f"""RESPONSE LENGTH FOR THIS TURN: {profile['label']}
 {profile['guidance']}
 - Narration: at most {profile['narration_beats']} beat(s) in *asterisks*, each at most {profile['narration_sentences']} sentence(s).

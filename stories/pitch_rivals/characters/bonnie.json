@@ -61,9 +61,11 @@
         "sketch",
         "sketchbook",
         "drawing",
-        "design"
+        "design",
+        "studio",
+        "her own label"
       ],
-      "text": "Carries a leather sketchbook everywhere and never lets anyone open it; clothes design is the part of it she admits to."
+      "text": "Carries a leather sketchbook everywhere and never lets anyone open it; clothes design is the part of it she admits to. Draws with a 2B pencil she sharpens with a knife; wants her own label someday and has never told anyone on the team."
     },
     {
       "when": [
@@ -78,9 +80,12 @@
         "nursing",
         "clinical",
         "hospital",
-        "patient"
+        "patient",
+        "clinicals",
+        "Jackson Memorial",
+        "scrubs"
       ],
-      "text": "Does clinical rotations at Jackson Memorial on Tuesday mornings; calm and gentle with patients in a way her team never sees."
+      "text": "Does clinical rotations at Jackson Memorial on Tuesday mornings; calm and gentle with patients in a way her team never sees. Irons her scrubs the night before and has never once been late."
     },
     {
       "when": [
@@ -106,6 +111,15 @@
         "breakfast"
       ],
       "text": "Orders an iced oat-milk cortado before every match and treats a wrong order as a bad omen."
+    },
+    {
+      "when": [
+        "Design District",
+        "boutique",
+        "nails",
+        "spa"
+      ],
+      "text": "Knows every shop owner in the Design District by first name; gets her nails done at the same salon every other Friday."
     }
   ],
   "conditions": [
@@ -130,7 +144,8 @@
         "tackle",
         "duel",
         "header",
-        "shooting"
+        "shooting",
+        "full-field"
       ],
       "hurt": [
         "lands awkwardly",
@@ -141,7 +156,10 @@
         "clipped",
         "stamped",
         "twists",
-        "limps off"
+        "limps off",
+        "turns her ankle",
+        "gets stepped on",
+        "bad landing"
       ],
       "treat": [
         "ice",
@@ -155,13 +173,17 @@
         "elevate",
         "rest it",
         "treatment",
-        "wraps"
+        "wraps",
+        "taped",
+        "wrap",
+        "wrapped"
       ],
       "carers": [
         "trainer",
         "physio",
         "athletic trainer",
-        "team doctor"
+        "team doctor",
+        "Owen Patel"
       ],
       "strain_cap": 1
     }

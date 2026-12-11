@@ -206,6 +206,18 @@ def _close_attributes(a, b):
     return bool(a_words & b_words) or bool(a_words & _TIME_WORDS and b_words & _TIME_WORDS)
 
 
+def _shared_topic(text, other, subject):
+    """True when two facts share a word (by its first five letters) beyond
+    their subject's name and the words of claiming."""
+    skip = {word[:5] for word in re.findall(r"[a-z]+", (subject or "").casefold())}
+
+    def stems(value):
+        return {word.split("'")[0][:5] for word in key_words(value)
+                if not _CLAIM.fullmatch(word)} - skip
+
+    return bool(stems(text) & stems(other))
+
+
 def _attribute(value):
     """What a fact is about ("position", "home"), lower case, a few words."""
     words = re.findall(r"[a-z0-9][a-z0-9'-]*", str(value or "").casefold())
@@ -649,6 +661,13 @@ class Memory:
                         # replaced "Bonnie told Malik she is tired from
                         # clinicals", both "Bonnie / schedule").
                         continue
+                    if not same(row) and _CLAIM.search(note["text"]) and _CLAIM.search(row["text"]) \
+                            and not _shared_topic(note["text"], row["text"], subject):
+                        # Two claims on different things aren't news of each
+                        # other (live, dec9f: "her touch is never a trick"
+                        # was replaced by "the only one who can hold a drink
+                        # without spilling it", both "Bonnie" claims).
+                        return None, None
                     return ("same" if same(row) else "newer"), row
             if figures:
                 # The same subject and attribute in other words, with a

@@ -93,10 +93,11 @@ def _names(names):
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def section(mode, speaker, people, user_name, *, narrator=False, reason="", ages=None):
+def section(mode, speaker, people, user_name, *, narrator=False, reason="", ages=None, detailed=False):
     """The INTIMATE SCENE section of the turn prompt (prompts.build_turn_prompt
     places it right before "Write X's next turn", where the model weighs it
-    most)."""
+    most). `detailed`: thinking is on, so a character's turn is the longer
+    one (length_profiles.DETAILED_INTIMATE)."""
     ages = ages or {}
     others = [name for name in people if name != speaker]
     lines = []
@@ -137,4 +138,16 @@ def section(mode, speaker, people, user_name, *, narrator=False, reason="", ages
             f"- Keep {speaker} in character: {speaker}'s voice, wants and habits stay the same in bed. "
             f"Write only {speaker}'s own actions, words and sensations; "
             f"{_names(others) if others else 'the other person'}'s responses are their own.")
+        if detailed:
+            lines.append(
+                f"- Stay close to {speaker}, moment to moment: each thing {speaker} does (hands, mouth, weight, "
+                f"movement), what {speaker}'s body feels (warmth, pressure, breath, pulse, skin), and what "
+                f"{speaker} feels about it: want, nerves, tenderness, pride, whatever is true for {speaker} with "
+                "this person. Pick specific details, and don't sum the moment up."
+                + (" All of it belongs to the closeness before the cut and to the aftermath."
+                   if mode == FADE else ""))
+            lines.append(
+                f"- Let the moment move on from {speaker}'s last turn: no touch, gesture, taunt or image used "
+                "before. Keep track of who is where and what each still has on. At least one beat is a feeling "
+                f"{speaker} wouldn't say out loud, plainly put. All narration goes inside *asterisks*.")
     return "INTIMATE SCENE (this turn):\n" + "\n".join(lines)

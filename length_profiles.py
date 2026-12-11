@@ -125,6 +125,24 @@ INTIMATE_PROFILES = {
     },
 }
 
+# A character's explicit or fade moment with thinking on (Eric, Dec 10),
+# written without the model's own thinking (conversation.py):
+# about 200 words, carried by what they do and feel. The narration limits are
+# loose because the model may write it as a few long beats or many short ones;
+# trim_segments holds the whole to "word_limit". "words" replaces the prompt's
+# "at most" lines with a target (prompts.build_length_block).
+DETAILED_INTIMATE = {
+    "label": "DETAILED INTIMATE",
+    "guidance": ("An intimate moment between people who both want it, shown closely and unhurried: what "
+                 "they do and where they touch, what the body feels, and what they want or feel as it happens."),
+    "narration_beats": 8,
+    "narration_sentences": 10,
+    "dialogue_sentences": 4,
+    "num_predict": 700,
+    "words": 200,
+    "word_limit": 260,
+}
+
 NARRATOR_GUIDANCE = {
     "low": "Narrate a quick transition or small change in the scene. Keep it short.",
     "medium": "Narrate a transition, the passing of time, a change in the surroundings, or an event that moves the story.",
@@ -134,15 +152,16 @@ NARRATOR_GUIDANCE = {
 LENGTH_MODES = ("auto",) + INTENSITY_LEVELS
 
 
-def build_profile(tier, focus, narrator=False):
+def build_profile(tier, focus, narrator=False, detailed=False):
     """The length profile for one turn: the intensity tier, adjusted for an
     action-focused or intimate moment and for the narrator (who writes no
-    dialogue)."""
+    dialogue). `detailed` (thinking is on) gives a character's intimate
+    moment the longer DETAILED_INTIMATE."""
     profile = dict(LENGTH_PROFILES[tier])
     if focus == "action":
         profile.update(ACTION_PROFILES[tier])
     if focus == "intimate":
-        profile.update(INTIMATE_PROFILES[tier])
+        profile.update(DETAILED_INTIMATE if detailed and not narrator else INTIMATE_PROFILES[tier])
     if narrator:
         profile.update(
             label=f"{profile['label']} NARRATION",

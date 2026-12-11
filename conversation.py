@@ -1674,8 +1674,14 @@ class Conversation:
                 elif mode == intimacy.EXPLICIT:
                     model = llm_client.INTIMATE_MODEL   # read now: /model can change it
                 intimate_section = intimacy.section(
-                    mode, speaker, people_here, user_name, narrator=is_narrator, reason=why, ages=ages)
-            profile = build_profile(tier, profile_focus, narrator=is_narrator)
+                    mode, speaker, people_here, user_name, narrator=is_narrator, reason=why, ages=ages,
+                    detailed=think)
+            # With thinking on, a character's intimate turn is the longer one.
+            profile = build_profile(tier, profile_focus, narrator=is_narrator, detailed=think)
+            # ... written straight out: live (dec10b) the thinking itself ran
+            # out of tokens on every one (6,700 of them, about 3 minutes), so
+            # the reply always came from the retry without it.
+            reply_think = think and not profile.get("words")
             if voiced:
                 # Speaking for a side character: a beat plus their answer.
                 profile.update(
@@ -1801,13 +1807,13 @@ class Conversation:
                     )
 
                 # Fit the story so far into what the context window has left.
-                reply_tokens = context_budget.output_tokens(profile["num_predict"], think)
+                reply_tokens = context_budget.output_tokens(profile["num_predict"], reply_think)
                 budget = context_budget.transcript_budget(
                     system_prompt + turn_prompt(""), reply_tokens
                 )
                 prompt = turn_prompt(self.get_transcript(budget, viewer=viewer))
                 context_budget.check_fits(speaker, system_prompt + prompt, reply_tokens)
-                segments = self._generate(speaker, system_prompt, prompt, think, profile, model)
+                segments = self._generate(speaker, system_prompt, prompt, reply_think, profile, model)
                 if voiced:
                     # Only the voiced person may speak: lines tagged to the
                     # cast, the user or another side character are dropped.

@@ -186,6 +186,22 @@ class FactTests(MemoryTestCase):
         [valid] = mem._validate([news], ["Jordan", "Alex"], mem.active())
         self.assertEqual(valid["supersedes"]["text"], "Jordan told Alex he is tired from clinicals.")
 
+    def test_a_claim_on_another_topic_does_not_replace_a_claim(self):
+        """Live, dec9f: "Bonnie claimed her touch is never a trick" was
+        replaced by "Bonnie claimed she is the only one who knows how to hold
+        a drink without spilling it"."""
+        mem = self.conv.memory
+        self.say(CAFE)
+        message = self.rows()[-1]["id"]
+        self.store.add_memory(self.thread_id, "fact", "Jordan claimed his touch is never a trick.", message,
+                              ["Jordan"], subject="Jordan", attribute="claim")
+        drink = fact("Jordan claimed he is the only one who can hold a drink without spilling it.", "Jordan", "claim")
+        [valid] = mem._validate([drink], ["Jordan"], mem.active())
+        self.assertNotIn("supersedes", valid)
+        touch = fact("Jordan claimed his first touch was precision.", "Jordan", "claim")
+        [valid] = mem._validate([touch], ["Jordan"], mem.active())
+        self.assertEqual(valid["supersedes"]["text"], "Jordan claimed his touch is never a trick.")
+
     def test_the_same_fact_under_other_keys(self):
         """Live, dec8e: the bus at 7, then 9, came back as "Bus / schedule",
         "bus departure / time" and "bus schedule / time", three facts."""

@@ -94,6 +94,13 @@ def _starts_with_name(text, names):
     return False
 
 
+def _calls_by_name(text, name):
+    """True when `text` speaks to `name`: the name set off by punctuation
+    ("Oh stop lying, Bonnie;", "Bonnie, look."), not "I told Bonnie"."""
+    first = name.split()[0]
+    return bool(re.search(rf"(?:^|[,;:!?.]\s+)(?:{re.escape(name)}|{re.escape(first)})\s*(?:[,;:!?.]|$)", text))
+
+
 def _speech_tag_for(text, names):
     """The name that `text` (a speech tag) gives the line to, if one of `names`."""
     lowered = text.lower()
@@ -173,6 +180,13 @@ def _classify(pieces, speaker, others, report):
             continue
         if kind == "quote":
             inner = _inner(stripped)
+            if index > 0 and pieces[index - 1][0] == "quote" and _calls_by_name(inner, speaker):
+                # '"Perfect touch." "Oh stop lying, Bonnie; the tablet shows
+                # 4.2 seconds slower."' in Bonnie's reply (dec9f): a second
+                # quote with no tag that speaks to her is someone else's line.
+                report["removed"].append(stripped)
+                changed = True
+                continue
             if len(inner.split()) >= 5 and _starts_with_name(inner, [speaker]):
                 labelled.append(["narration", inner])
                 changed = True
@@ -707,8 +721,10 @@ def trim_segments(segments, profile):
     Narration beats beyond the limit are dropped, each beat is cut to the
     sentence limit, and dialogue stops once the sentence budget is spent.
     An unfinished fragment at the very end of the response (from hitting
-    the token limit) is dropped when other content exists.
+    the token limit) is dropped when other content exists. A profile with a
+    "word_limit" also ends at the sentence that would pass it.
     """
+    words_left = profile.get("word_limit")
     narration_left = profile["narration_beats"]
     dialogue_left = profile["dialogue_sentences"]
     trimmed = []
@@ -736,6 +752,15 @@ def trim_segments(segments, profile):
             kept = sentences[:dialogue_left]
             dialogue_left -= len(kept)
 
+        if words_left is not None:
+            fitting = []
+            for sentence in kept:
+                words_left -= len(sentence.split())
+                if words_left < 0:
+                    break
+                fitting.append(sentence)
+            kept = fitting
+
         if kept:
             # Keep the original text (and its line breaks) when nothing was cut.
             text = (
@@ -744,6 +769,8 @@ def trim_segments(segments, profile):
                 else _balance_quotes(" ".join(kept))
             )
             trimmed.append({"type": segment["type"], "text": text})
+        if words_left is not None and words_left < 0:
+            break
 
     # Never trim a non-empty response down to nothing.
     return trimmed or segments[:1]
