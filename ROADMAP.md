@@ -77,7 +77,7 @@ In order:
 
 ## Tests to run
 
-**Offline:** all 1073 tests pass (Dec 11, with the laptop's fixes combined). Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
+**Offline:** all 1091 tests pass (Dec 11, with saved playthroughs). Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
 
 **Live:** these need Ollama running. Run them with `.venv\Scripts\python.exe`; outputs go under `data/live_runs/`. None of these has passed live yet.
 
@@ -211,6 +211,8 @@ Eric, Dec 7: not needed unless the time per turn feels too long.
 Done, and kept for reference, newest first: the Dec 7–9 work, then the Dec 6 tasks.
 
 **Earlier update notes:**
+
+*Dec 11: saved playthroughs (John's ask). Decision: every playthrough shares the story's character cards; a playthrough keeps its own messages, memory, story summary, state and character development, and now also **starting changes** (a character changed before turn 1, for that playthrough only, kept in the thread's settings and copied by `/fork` and `/restore`). New commands: `/save`, `/saves`, `/restore` (named save points, restored into a copy), `/rename`, `/delete`, `/load <id|name>` and a fuller `/threads [all]`. No schema change. 1091 offline tests pass; not run live yet.*
 
 *Dec 9, afternoon: the Dec 9 live checks, run twice. In the second long play (`data/live_runs/dec9b_long_play.txt`) 25 of 31 relationship events were rivalry ones (80%: contest results and teamwork plus Bonnie and Maddie's jabs at each other), which meets Eric's bar, so task 8d is done. The first round (dec9a, 6 of 22) showed the rivals dropping out of their own scenes. Fixed in the scene manager: stepping out of a huddle isn't leaving; a beat that opens "In the tunnel, …" after Bonnie went there takes Eric there too; a time skip's guess gives way when the narration shows the person; an opening puts Eric in the room everyone is in; and short beats such as "*The lights flicker.*" are no longer read as scene headers (each used to move Eric to a made-up place). The scene battery passed 117 of 117. A character's own spoken exit was seen live once and worked (Malik's "I'm heading to my apartment." took him home). Persuasion reached "pressured" live for the first time; a compromise ("your lift moves to seven") was read as a new proposal and never argued, now fixed offline (error 52). 881 offline tests pass. Details in BUILD_LOG.md, "Dec 9".*
 
