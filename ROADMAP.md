@@ -4,7 +4,7 @@ Goal: a multi-character storytelling engine in an easy-to-read, plot-heavy style
 
 This file covers where things stand and what's next: the open tasks, the tests to run, the open errors, and the details of the open tasks. Everything already done is at the bottom: completed tasks, fixed errors, then reference notes (hardware, what's built, settled decisions). The detailed history of each phase is in [BUILD_LOG.md](BUILD_LOG.md).
 
-*Last updated Dec 11: errors 90, 93, 94 and 100 fixed offline (BUILD_LOG.md, "Dec 11: errors 90, 93, 94 and 100"); live checks are rows 11, 12, 13 and 8 of [Tests to run](#tests-to-run). Dec 10, 2 PM: initiative runs when a character is invited to choose ("*Bonnie decides*", "Maddie, what do you want to order?"; BUILD_LOG.md, "Dec 10, 2 PM"), checked live (row 12 of [Tests to run](#tests-to-run)); errors 91 and 92 found and fixed, 93 to watch. Dec 10, 12:30 PM: Eric's decisions on errors 76, 77, 78 and 80 built and checked live (BUILD_LOG.md, "Dec 10, 12:30 PM"): 76 (motifs measured in `/debug`), 77 (who isn't here), 78 (speaker, target and subject on relationship events) and 80 fixed, with 81–88 found and fixed on the way (89 and 90 to watch); live checks are row 11 of [Tests to run](#tests-to-run). Dec 10, 11 AM: a long live run on the pitch, at the Pike house and at Eric's apartment (Eric's ask; BUILD_LOG.md, "Dec 10, 11 AM"): errors 51, 58–75 and 79 fixed, 76–78 open for Eric, 80 to watch. Earlier Dec 10: errors 10 and 31 and the ankle as a minor fact, fixed offline (Eric's ask; BUILD_LOG.md, "Dec 10"); live checks are row 9 of [Tests to run](#tests-to-run). Dec 9, 4 PM: cleaned up (Eric's ask).*
+*Last updated Dec 11: errors 90, 93, 94 and 100 fixed offline, the laptop's versions of 90, 94 and 100 combined with GitHub's, and the `dec10_before_*` copies moved into `Backups/` (BUILD_LOG.md, "Dec 11: errors 90, 93, 94 and 100"); live checks are rows 11, 12, 13 and 8 of [Tests to run](#tests-to-run). Dec 10, 2 PM: initiative runs when a character is invited to choose ("*Bonnie decides*", "Maddie, what do you want to order?"; BUILD_LOG.md, "Dec 10, 2 PM"), checked live (row 12 of [Tests to run](#tests-to-run)); errors 91 and 92 found and fixed, 93 to watch. Dec 10, 12:30 PM: Eric's decisions on errors 76, 77, 78 and 80 built and checked live (BUILD_LOG.md, "Dec 10, 12:30 PM"): 76 (motifs measured in `/debug`), 77 (who isn't here), 78 (speaker, target and subject on relationship events) and 80 fixed, with 81–88 found and fixed on the way (89 and 90 to watch); live checks are row 11 of [Tests to run](#tests-to-run). Dec 10, 11 AM: a long live run on the pitch, at the Pike house and at Eric's apartment (Eric's ask; BUILD_LOG.md, "Dec 10, 11 AM"): errors 51, 58–75 and 79 fixed, 76–78 open for Eric, 80 to watch. Earlier Dec 10: errors 10 and 31 and the ankle as a minor fact, fixed offline (Eric's ask; BUILD_LOG.md, "Dec 10"); live checks are row 9 of [Tests to run](#tests-to-run). Dec 9, 4 PM: cleaned up (Eric's ask).*
 
 ## Contents
 1. [Status at a glance](#status-at-a-glance)
@@ -77,7 +77,7 @@ In order:
 
 ## Tests to run
 
-**Offline:** all 1065 tests pass (Dec 11). Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
+**Offline:** all 1073 tests pass (Dec 11, with the laptop's fixes combined). Run the whole suite after each change: `python -m unittest discover -s tests` (Python 3.12+).
 
 **Live:** these need Ollama running. Run them with `.venv\Scripts\python.exe`; outputs go under `data/live_runs/`. None of these has passed live yet.
 

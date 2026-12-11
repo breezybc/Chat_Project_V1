@@ -122,6 +122,41 @@ class ReachTests(unittest.TestCase):
         self.assertEqual(self.find("*Maddie leans back so she isn't touching Eric.*"), [])
 
 
+class ComesBackTests(_PitchScene):
+    """Error 90 (live, dec10j): "*Maddie comes back to the couch.* Maddie, …"
+    reached her as a call into the kitchen."""
+    ROOM, KITCHEN = "Eric's Apartment / Living Room", "Eric's Apartment / Kitchen"
+
+    def back(self, text, events=()):
+        self.place(Eric=self.ROOM, Bonnie=self.ROOM, Maddie=self.KITCHEN)
+        self.says(USER, text, list(events))
+        return self.where("Maddie")
+
+    def test_back_where_the_user_is(self):
+        for text in ("*Maddie comes back to the couch.* Maddie, has Priya said anything?", "*Maddie returns.*",
+                     "*Maddie comes back with two sodas.*", "*Maddie walks back to the couch.*",
+                     "*Maddie rejoins us.*", "*Maddie heads back to the living room.*",
+                     "*A minute later Maddie comes back.*", "*Maddie comes back over to Bonnie.*"):
+            self.assertEqual(self.back(text), self.ROOM, text)
+        self.assertEqual(self.back("*Maddie comes back to the couch.*",
+                                   [event("Maddie", "arrive", "couch", ["Maddie"], "comes back to the couch")]), self.ROOM)
+
+    def test_somewhere_else_or_not_yet(self):
+        for text in ("*Maddie walks back to the fridge.*", "*Maddie doesn't come back.*",
+                     "*I wait until Maddie comes back.*", "*Maddie goes back to her desk.*", "*Maddie steps back.*",
+                     "*Maddie comes back to the kitchen.*"):
+            self.assertEqual(self.back(text), self.KITCHEN, text)
+
+    def test_the_words_after_it_are_heard_in_the_room(self):
+        self.place(Eric=self.ROOM, Bonnie=self.ROOM, Maddie=self.KITCHEN)
+        before = self.manager.snapshot()
+        text = "*Maddie comes back to the couch.* Maddie, has Priya said anything?"
+        self.says(USER, text, [])
+        record = perception.perceive({"speaker": USER, "segments": parse_segments(text)}, self.manager.snapshot(),
+                                     user_name=USER, before=before, places=PLACES)
+        self.assertEqual((record["delivery"], record["audience"]["Maddie"]), ("normal", FULL))
+
+
 class EngineCarTests(EngineTestCase):
     CAR = "Jordan's Car"
 
@@ -223,6 +258,29 @@ class HotelArrivalTests(_PitchScene):
             self.says(USER, text, [event(who, kind, place, everyone, quote)])
             self.assertEqual([self.where(n) for n in everyone], [room] * 3, text)
 
+
+    def test_at_a_hotel_when_the_model_misses_people(self):
+        """Error 94: the reading names only some of them, or nobody."""
+        text = ("*That night, Eric, Bonnie and Maddie are at a hotel for the team gala, "
+                "checking in at the front desk.*")
+        quote = "Eric, Bonnie and Maddie are at a hotel"
+        for events in ([], [event("Eric", "present", "here", ["Eric"], quote)],
+                       [event(name, "present", "here", [name], "checking in at the front desk")
+                        for name in ("Eric", "Bonnie", "Maddie")]):
+            self.place(Eric=MUSTANG, Bonnie=MUSTANG, Maddie=MUSTANG)
+            self.says(USER, text, events)
+            self.assertEqual([self.where(n) for n in ("Eric", "Bonnie", "Maddie")], [DESK] * 3, events)
+        for text in ("*We check into a hotel.*", "*We pull up to a hotel.*"):
+            self.place(Eric=MUSTANG, Bonnie=MUSTANG, Maddie=MUSTANG)
+            self.says(USER, text, [])
+            self.assertEqual([self.where(n) for n in ("Eric", "Bonnie", "Maddie")], [EDITION] * 3, text)
+
+    def test_talk_of_a_hotel_moves_nobody(self):
+        for text in ("*We aren't at a hotel yet.*", "*Bonnie wishes she were at a hotel.*",
+                     "*I wonder if we are at a hotel.*"):
+            self.place(Eric=MUSTANG, Bonnie=MUSTANG, Maddie=MUSTANG)
+            self.says(USER, text, [])
+            self.assertEqual([self.where(n) for n in ("Eric", "Bonnie", "Maddie")], [MUSTANG] * 3, text)
 
     def test_up_to_the_suite_and_listening_at_its_door(self):
         """Live, dec10n: "take the elevator up to the suite" moved nobody,
