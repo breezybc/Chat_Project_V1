@@ -63,14 +63,21 @@ Commands:
                     (this run only); /model intimate <name|off> for explicit turns
 /stories          - list stories
 /story <id|title> - switch to a story (resumes its latest conversation)
-/threads          - list saved conversations
-/new [name]       - start a new conversation in this story (/reset does the same)
-/load <id>        - switch to a saved conversation
-/fork [turn]      - copy this conversation (optionally only up to a turn) and switch to it
+/threads [all]    - list this story's saved playthroughs (all: every story's)
+/new [name]       - start a new playthrough of this story (/reset does the same); before
+                    turn 1, /bake <name>: <change> sets how a character starts in it
+/load <id|name>   - switch to a saved playthrough
+/rename <name>    - rename this playthrough
+/delete <id|name> - permanently delete another playthrough (asks first)
+/fork [turn]      - copy this playthrough (optionally only up to a turn) and switch to it
+/save <name>      - name a save point here, to come back to later
+/saves            - list this playthrough's save points
+/restore <name>   - copy this playthrough as it was at a save point and switch to the copy
 /reload           - re-read the story packs (edits apply here from the next message),
                     list what changed, and sort any notes in the cards' "inbox"
 /add <name>: <note> - add something to a character, in the card (every playthrough)
-                    or this playthrough only; you approve where it goes
+                    or this playthrough only (before turn 1: how they start in it);
+                    you approve where it goes
 /evolve [name]    - review the changes the engine suggests from how characters have
                     been changing (or, with none waiting, from the recent story);
                     you accept, edit or reject each one (it applies here only)
@@ -81,7 +88,8 @@ Commands:
                     character away from you act on their reasons in a short cut-away
 /card <name>      - show a character as they are in this playthrough, and what changed
 /bake <name>: <change> - change a character in this playthrough, from the next message
-                    on (earlier messages keep who they were; /undo takes it back)
+                    on (earlier messages keep who they were; /undo takes it back);
+                    before turn 1 it sets how they start in this playthrough
 /bake <name> [playthrough] - fold a card's changes into its written fields; with
                     "playthrough", this playthrough's changes too (every
                     playthrough then starts from that version)
@@ -655,11 +663,21 @@ def handle_add(packs, conversation, argument):
         print(f"\nNo character called '{name.strip()}' in this story.")
         return False
     here = False
-    if card_name in conversation.character_names and conversation.history:
-        here = ask_choice(
-            "  Save it in (c)ard: every playthrough, or (p)laythrough: this one only?",
-            ["c", "p"], "c",
-        ) == "p"
+    if card_name in conversation.character_names:
+        question = (
+            "  Save it in (c)ard: every playthrough, or (p)laythrough: this one only?"
+            if conversation.history else
+            "  Save it in (c)ard: every playthrough, or (p)laythrough: how they start in this one only?"
+        )
+        here = ask_choice(question, ["c", "p"], "c") == "p"
+    if here and not conversation.history:
+        print(f"\n[Sorting your note into how {card_name} starts in this playthrough...]")
+        result = sort_notes(conversation.profile(card_name), [note.strip()], cast_names(pack))[0]
+        accepted, _ = review_note(card_name, result, from_inbox=False)
+        if accepted:
+            conversation.accept_arc_changes(card_name, accepted)
+            print(starting_change_note(card_name))
+        return False
     if here:
         print(f"\n[Sorting your note into {card_name} as they are in this playthrough...]")
         current = conversation.profile(card_name)
@@ -954,11 +972,16 @@ def bake_playthrough(packs, conversation, argument):
     if not name or not change:
         print("\nUsage: /bake <name>: <change>   e.g. /bake Bonnie: admits Maddie is faster over 40 yards")
         return False
-    if not conversation.history:
-        print(f"\n[The story hasn't started yet. /add {name}: <note> changes the card instead.]")
-        return False
     pack = find_pack(packs, conversation)
     cast = cast_names(pack) if pack else conversation.character_names + [user]
+    if not conversation.history:
+        print(f"\n[Working your change into how {name} starts in this playthrough...]")
+        result = sort_notes(conversation.profile(name), [change], cast)[0]
+        accepted, _ = review_note(name, result, from_inbox=False)
+        if accepted:
+            conversation.accept_arc_changes(name, accepted)
+            print(starting_change_note(name))
+        return False
     print(f"\n[Working your change into {name} as they are in this playthrough...]")
     result = sort_notes(conversation.profile(name), [change], cast)[0]
     accepted, _ = review_note(name, result, from_inbox=False)
@@ -970,6 +993,15 @@ def bake_playthrough(packs, conversation, argument):
             f"/bake {name} playthrough would write it into the card for every playthrough.]"
         )
     return False
+
+
+def starting_change_note(name):
+    return (
+        f"\n[{name} starts this playthrough changed; the card and other playthroughs are "
+        f"unchanged. It stays for the whole playthrough (/undo doesn't remove it), and copies "
+        f"made with /fork or /restore keep it. /card {name} lists it; /bake {name} playthrough "
+        f"would write it into the card for every playthrough.]"
+    )
 
 
 def run_engine_action(action):
@@ -1053,20 +1085,74 @@ def plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-def print_threads(store, current_id):
-    threads = store.list_threads()
+def thread_line(thread, current_id, with_story=False):
+    """One playthrough in /threads: its name, how far it has got, what makes
+    it its own (starting changes, save points) and when it was last used."""
+    marker = "*" if thread["id"] == current_id else " "
+    details = [thread["story_title"]] if with_story else []
+    details.append(plural(thread["turns"], "turn"))
+    if thread["turns"]:
+        details.append(f"day {thread['day'] + 1}")
+    started = sorted((thread["settings"].get("start_changes") or {}))
+    if started:
+        details.append(f"starts changed: {', '.join(started)}")
+    points = len(thread["settings"].get("save_points") or [])
+    if points:
+        details.append(plural(points, "save point"))
+    if thread["forked_from"]:
+        details.append(f"copied from #{thread['forked_from']}")
+    details.append(f"last used {thread['updated_at'][:16]}")
+    return f"{marker} #{thread['id']}  {thread['title']}  [{', '.join(details)}]"
+
+
+def print_threads(store, current_id, story=None):
+    """/threads: the playthroughs of `story` (a story dict), or every story's."""
+    threads = store.list_threads(story["id"] if story else None)
     if not threads:
-        print("\nNo saved conversations.")
+        print("\nNo saved playthroughs.")
         return
-    print("\nSaved conversations:")
+    title = f"Playthroughs of {story['title']}:" if story else "Saved playthroughs:"
+    print(f"\n{title}")
     for thread in threads:
-        marker = "*" if thread["id"] == current_id else " "
-        fork = f", forked from #{thread['forked_from']}" if thread["forked_from"] else ""
-        print(
-            f"{marker} #{thread['id']}  {thread['title']}  "
-            f"[{thread['story_title']}, {plural(thread['turns'], 'turn')}{fork}, "
-            f"last used {thread['updated_at'][:16]}]"
-        )
+        print(thread_line(thread, current_id, with_story=story is None))
+    if story:
+        others = len(store.list_threads()) - len(threads)
+        if others:
+            print(f"[{plural(others, 'more playthrough')} in other stories: /threads all]")
+
+
+def print_save_points(conversation):
+    points = conversation.live_save_points()
+    if not points:
+        print("\n[No save points in this playthrough. /save <name> makes one.]")
+        return
+    print(f"\nSave points in {conversation.thread_title}:")
+    for point in points:
+        print(f"  {point['label']}  [turn {point['turn']}, day {point.get('day', 0) + 1}]")
+    print("[/restore <name> copies the playthrough as it was there; this one is kept.]")
+
+
+def delete_playthrough(store, conversation, argument):
+    """/delete <id|name>: permanently delete another playthrough of any story,
+    after you type its name."""
+    thread_id = store.find_thread(argument) if argument else None
+    if thread_id is None:
+        print("\nUsage: /delete <id|name>  (see /threads all)")
+        return
+    if thread_id == conversation.thread_id:
+        print("\n[You're in that playthrough. /load another one first, then delete it.]")
+        return
+    thread = store.get_thread(thread_id)
+    print(
+        f"\nThis permanently deletes #{thread_id} {thread['title']}: its messages, memories, "
+        f"character changes and save points. Copies made from it are kept."
+    )
+    answer = input(f"Type its name ({thread['title']}) to delete it, or Enter to keep it: ").strip()
+    if answer.casefold() != thread["title"].casefold():
+        print("[Kept.]")
+        return
+    store.delete_thread(thread_id)
+    print(f"[Deleted #{thread_id} {thread['title']}.]")
 
 
 def print_stories(store, current_story_id):
@@ -1286,23 +1372,62 @@ def main():
             store.touch_thread(target)
             conversation = open_conversation(store, target, renderer)
         elif command == "/threads":
-            print_threads(store, conversation.thread_id)
+            print_threads(store, conversation.thread_id,
+                          None if argument.lower() == "all" else conversation.story)
         elif command in ("/new", "/reset"):
             new_id = store.create_thread(
                 conversation.story["id"],
                 title=argument or None,
                 settings={"thinking": conversation.thinking, "length_mode": conversation.length_mode},
             )
-            if command == "/reset":
-                print("\n[Started a new conversation. Earlier ones are kept; see /threads.]")
+            print("\n[Started a new playthrough. Earlier ones are kept; see /threads. Before your "
+                  "first message, /bake <name>: <change> sets how a character starts in this one.]")
             conversation = open_conversation(store, new_id, renderer)
         elif command == "/load":
-            if not argument.lstrip("#").isdigit() or store.get_thread(int(argument.lstrip("#"))) is None:
-                print("\nUsage: /load <id>  (see /threads for ids)")
+            # A name is looked up in this story first, then in every story.
+            target = None
+            if argument:
+                target = (store.find_thread(argument, conversation.story["id"])
+                          or store.find_thread(argument))
+            if target is None:
+                print("\nUsage: /load <id|name>  (see /threads)")
                 continue
-            target = int(argument.lstrip("#"))
             store.touch_thread(target)
             conversation = open_conversation(store, target, renderer)
+        elif command == "/rename":
+            try:
+                conversation.rename(argument)
+            except ValueError:
+                print("\nUsage: /rename <new name>")
+                continue
+            print(f"\n[This playthrough is now called {conversation.thread_title}.]")
+        elif command == "/delete":
+            delete_playthrough(store, conversation, argument)
+        elif command == "/save":
+            if not argument:
+                print("\nUsage: /save <name>   e.g. /save before the race")
+                continue
+            try:
+                point = conversation.save_point(argument)
+            except ValueError as error:
+                print(f"\n[{error}]")
+                continue
+            print(f"\n[Saved \"{point['label']}\" at turn {point['turn']}. /restore {point['label']} "
+                  f"comes back here in a copy; /undo past this turn removes it.]")
+        elif command == "/saves":
+            print_save_points(conversation)
+        elif command == "/restore":
+            if not argument:
+                print("\nUsage: /restore <save point>  (see /saves)")
+                continue
+            try:
+                new_id = conversation.restore_point(argument)
+            except ValueError as error:
+                print(f"\n[{error} See /saves.]")
+                continue
+            print(f"\n[Copied this playthrough as it was at \"{argument}\" into #{new_id}. "
+                  f"Switching to the copy; the original is kept.]")
+            conversation = open_conversation(store, new_id, renderer)
         elif command == "/fork":
             up_to = None
             if argument:

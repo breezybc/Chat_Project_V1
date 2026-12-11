@@ -232,6 +232,11 @@ class Conversation:
         self.last_review = int(settings.get("last_review", 0))
         # Show the player what the user character perceives (perception.py).
         self.pov = bool(settings.get("pov", True))
+        # This playthrough's starting version of the characters: changes made
+        # before turn 1 ({name: change list}), the base its development
+        # builds on. And its named save points (save_point()).
+        self.start_changes = dict(settings.get("start_changes") or {})
+        self.save_points = list(settings.get("save_points") or [])
 
         self.turn_router = TurnRouter(self.characters)
         self.scene_manager = SceneManager(
@@ -304,7 +309,7 @@ class Conversation:
         self.arc_warnings = []
         for profile in self.characters:
             name = profile["name"]
-            changes = arcs.get(name, {}).get("changes") or []
+            changes = self._changes_in_force(arcs, name)
             evolved, warnings = character_arcs.evolve_profile(self.card_profiles[name], changes)
             self.arc_warnings += [f"{name}: {warning}" for warning in warnings]
             profile.clear()
@@ -422,7 +427,15 @@ class Conversation:
         return next(profile for profile in self.characters if profile["name"] == name)
 
     def arc_changes(self, name):
-        return self.store.load_arcs(self.thread_id).get(name, {}).get("changes") or []
+        return self._changes_in_force(self.store.load_arcs(self.thread_id), name)
+
+    def _changes_in_force(self, arcs, name):
+        """`name`'s change list in this playthrough: the latest snapshot, or
+        the starting changes before the first one. Every snapshot starts
+        from the list in force, so it already holds the starting changes."""
+        if name in arcs:
+            return arcs[name].get("changes") or []
+        return self.start_changes.get(name) or []
 
     def remembered(self, name):
         """What `name` remembers, for /evolve (empty if memory is off)."""
@@ -433,9 +446,16 @@ class Conversation:
     def accept_arc_changes(self, name, accepted):
         """Make accepted /evolve changes part of `name` in this playthrough,
         from the next message on. They hang off the newest message, so undo
-        takes them back with it. Returns the character's new change list."""
+        takes them back with it. Before turn 1 they become the playthrough's
+        starting changes instead, which stay for the whole playthrough.
+        Returns the character's new change list."""
         if not self.history:
-            raise ValueError("There is no story yet for a character to change in.")
+            changes = character_arcs.add_changes(
+                self.card_profiles[name], self.arc_changes(name), accepted)
+            self.start_changes[name] = changes
+            self._save_settings()
+            self._apply_arcs()
+            return changes
         with self._atomic():
             changes = character_arcs.add_changes(
                 self.card_profiles[name], self.arc_changes(name), accepted)
@@ -485,7 +505,55 @@ class Conversation:
         }
         if self._narrator_override is not None:
             settings["narrator"] = self._narrator_override
+        if self.start_changes:
+            settings["start_changes"] = self.start_changes
+        if self.save_points:
+            settings["save_points"] = self.save_points
         self.store.update_thread_settings(self.thread_id, settings)
+
+    # ----- saved playthroughs -------------------------------------------------
+
+    def rename(self, title):
+        title = " ".join(str(title).split())
+        if not title:
+            raise ValueError("A playthrough needs a name.")
+        self.store.rename_thread(self.thread_id, title)
+        self.thread_title = title
+
+    def live_save_points(self):
+        """Save points whose message is still in the story, oldest first.
+        /undo past one removes it (message ids are never reused)."""
+        ids = {entry["id"] for entry in self.history}
+        return [point for point in self.save_points if point.get("message_id") in ids]
+
+    def save_point(self, label):
+        """Name the story as it stands now, to come back to with
+        restore_point(). Saving a name again moves it here. Returns it."""
+        label = " ".join(str(label).split())
+        if not label:
+            raise ValueError("A save point needs a name.")
+        if not self.history:
+            raise ValueError("There is nothing to save yet: the story hasn't started.")
+        point = {"label": label, "turn": self.current_turn, "day": self.memory.day,
+                 "message_id": self.history[-1]["id"]}
+        self.save_points = [p for p in self.live_save_points()
+                            if p["label"].casefold() != label.casefold()] + [point]
+        self._save_settings()
+        return point
+
+    def find_save_point(self, label):
+        wanted = " ".join(str(label).split()).casefold()
+        return next((p for p in reversed(self.live_save_points())
+                     if p["label"].casefold() == wanted), None)
+
+    def restore_point(self, label, title=None):
+        """Copy this playthrough as it stood at a save point into a new one
+        (this one is unchanged). Returns the new thread id."""
+        point = self.find_save_point(label)
+        if point is None:
+            raise ValueError(f"No save point called '{label}'.")
+        title = title or f"{self.thread_title} ({point['label']})"
+        return self.store.fork_thread(self.thread_id, title=title, up_to_message=point["message_id"])
 
     @property
     def current_turn(self):
