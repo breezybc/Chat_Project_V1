@@ -59,7 +59,10 @@
       "when": [
         "trivia",
         "quiz",
-        "Trivia Tuesday"
+        "Trivia Tuesday",
+        "Rat",
+        "Rathskeller",
+        "Nutmeg Nation"
       ],
       "text": "Captains the 'Nutmeg Nation' trivia team at the Rat; strongest on sports history and 2000s pop, hopeless on geography."
     },
@@ -68,7 +71,10 @@
         "lake",
         "run",
         "running",
-        "laps"
+        "laps",
+        "Lake Osceola",
+        "iPod",
+        "jog"
       ],
       "text": "Runs Lake Osceola at dusk with an old iPod shuffle, because her phone distracts her."
     },
@@ -106,6 +112,26 @@
         "pizza"
       ],
       "text": "Can't cook beyond cereal and frozen pizza; eats most dinners at Priya's table."
+    },
+    {
+      "when": [
+        "Richter",
+        "library",
+        "GPA",
+        "carrel",
+        "exam",
+        "midterm"
+      ],
+      "text": "Studies in the same corner carrel on Richter's third floor, color-codes her notes, and keeps a 3.8 in marketing."
+    },
+    {
+      "when": [
+        "Priya",
+        "roommate",
+        "suitemate",
+        "Lakeside"
+      ],
+      "text": "Has shared a Lakeside Village suite with Priya since freshman year; they split groceries and Maddie always loses the fight over the thermostat."
     }
   ],
   "arc": {

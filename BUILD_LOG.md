@@ -1104,12 +1104,13 @@ Open in that range: 7, 10, 11, 12, 13, 31 and 48–51. Each was checked against 
 - **Tests:** 980 pass (on the laptop, before combining with GitHub).
 
 ## Dec 10, night: the laptop's fixes combined with GitHub's version
-**Ask (Eric, Dec 10):** combine the laptop's changes with GitHub's newer files. GitHub's version is the base, and its character cards are unchanged; the laptop's Pitch Rivals cards and its own error 51 fix were left out.
+**Ask (Eric, Dec 10):** combine the laptop's changes with GitHub's newer files. GitHub's version is the base; the laptop's own error 51 fix was left out.
 
 - **Brought over:** the evening work above (the hurt feeling, the wrong winner, mood reasons, detailed intimate turns).
 - **Fitted to the newer relationship checks, `relationships.verify`:** a put-down Python found keeps full strength when the line answers someone else (it was held at half by the new "who the line answers" check, so nothing hurt), and a result turned round by `_who_won` isn't dropped by the "its actor failed" check.
 - **Ankle knocks, `conditions.py`:** a knock is the character's only if they are the last person named before it, or the one it lands on ("clatters into Bonnie"). "Maddie twists her ponytail, avoiding Bonnie's glare" was Bonnie's knock.
 - **Smaller:** a second quote spoken to the speaker is dropped (`reply_cleanup.py`); a claim doesn't replace a claim about something else (`memory.py`); "the guy filming" isn't a place (`scene_manager.py`); `tools/live/live_one_off.py`.
+- **Character cards (Eric: combine them):** the laptop's extra details and trigger words added to GitHub's Bonnie, Maddie and Malik cards, with nothing removed. Where they clashed, GitHub's facts stand: Bonnie's clinicals are Tuesday mornings, Malik watches film at 5 AM; and Maddie and Priya share a suite, since `places.json` gives Maddie a single.
 - **Tests:** 1057 pass (1034 before). Not run live since combining.
 
 ## Phase 5: Style and model training
