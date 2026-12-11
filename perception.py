@@ -585,6 +585,63 @@ def whisper_span(segments, who, others, *, first_person=False):
     return target, sorted(span)
 
 
+# The user's narration giving someone else's whisper (error 100): "*Maddie
+# leans in and whispers to me* "Ten minutes, back door."". After the whisper
+# word, who it goes to: "to me", "in my ear" (the user), or a name.
+_TO_ME = re.compile(r"^\W*(?:[\w'’-]+\s+){0,3}?(?:to|in|into|at)\s+(?:me|my)\b|^\W*me\b", re.IGNORECASE)
+# Narration after the lines that's the user's own again: "*I nod.*"
+_USER_AGAIN = re.compile(r"^\W*(?:I|we)\b|\b(?:I|we)\s+(?:say|said|tell|told|ask|asked|answer|reply|nod)\w*\b",
+                         re.IGNORECASE)
+
+
+def _someone_elses_whisper(segments, who, others, mates):
+    """{"to", "by", "segments", "last"} when the user's own narration has
+    someone else in the room whisper the lines after it (error 100), else
+    None. The whisperer is the person named last before the whisper word;
+    it goes to the user ("to me", or nobody named), or to the person named
+    after it. The lines run until narration that's the user's own again or
+    goes back to the room."""
+    dialogue = [index for index, segment in enumerate(segments) if segment.get("type") == "dialogue"]
+    for index, segment in enumerate(segments):
+        if segment.get("type") != "narration":
+            continue
+        for sentence in _sentences(segment.get("text", "")):
+            for match in WHISPER_WORDS.finditer(sentence):
+                before = sentence[:match.start()]
+                if re.search(r"\b(?:I|we)\b", before):
+                    continue        # the user's own whisper (detect has it)
+                named = [(max(m.start() for label in _labels(name)
+                              for m in re.finditer(rf"(?<!\w){re.escape(label)}(?!\w)", before, re.IGNORECASE)), name)
+                         for name in others if _mentions(before, name)]
+                if not named:
+                    continue
+                by = max(named)[1]
+                if by not in mates:
+                    continue
+                rest = sentence[match.end():]
+                target = None if _TO_ME.search(rest) else _first_named(rest, [n for n in others if n != by])
+                to = [target] if target else [who]
+                span = []
+                for later in range(index + 1, len(segments)):
+                    kind = segments[later].get("type")
+                    if kind == "dialogue":
+                        span.append(later)
+                        continue
+                    text = segments[later].get("text", "")
+                    if _USER_AGAIN.search(text) or _ASIDE_END.search(text) or not _mentions(text, by):
+                        break
+                if span:
+                    return {"to": to, "by": by, "segments": span, "last": span[-1] == dialogue[-1]}
+    return None
+
+
+def knows_private(entry, part, name):
+    """Whether `name` caught the whispered part of `entry`: the one whose
+    message it is, the whisperer (error 100: someone else's whisper in the
+    user's narration) and the people it was whispered to."""
+    return name in {entry.get("speaker"), part.get("by"), *(part.get("to") or [])}
+
+
 def private_part(entry):
     """{"to", "segments", "last"} for a message only part of which was
     whispered (error 48), else None."""
@@ -604,7 +661,7 @@ def split(entry):
     record = entry.get("perception") or {}
     inside = set(part["segments"])
     segments = entry.get("segments") or []
-    keep = {entry.get("speaker"), *part.get("to", [])}
+    keep = {entry.get("speaker"), part.get("by"), *part.get("to", [])}
     found = record.get("audience") or {}
     whispered = {}
     for name, level in found.items():
@@ -626,7 +683,7 @@ def _hide_private(entry, level):
     the room (`level` "full"), and gone from what was overheard elsewhere."""
     part = private_part(entry)
     inside = set(part["segments"])
-    who = actor(entry)
+    who = part.get("by") or actor(entry)
     to = _joined(part.get("to") or [])
     line = f"{who} whispers something to {to}." if to else f"{who} whispers something."
     segments, marked = [], False
@@ -714,6 +771,10 @@ def _whispered_back(who, segments, history, scene_state, origin, user_name, here
         part = private_part(entry)
         whispered = record.get("to") if record.get("delivery") == WHISPER else \
             (part.get("to") if part and part.get("last") else None)
+        if part and part.get("by") and record.get("delivery") != WHISPER:
+            sender = part["by"]     # someone else's whisper in the user's narration (error 100)
+            if sender == who:
+                return None
         if not whispered or who not in whispered or sender not in people:
             return None
         place = _location(sender, scene_state) or record.get("where")
@@ -817,6 +878,10 @@ def perceive(entry, scene_state, *, user_name, history=(), before=None, here=Non
                               scene_state, user_name, here, history, places, context=segments) if span else None
             if settled:
                 private = {"to": settled[1], "segments": span, "last": span[-1] == dialogue[-1]}
+    if private is None and dialogue and who == user_name:
+        # Someone else's whisper, written into the user's own message (error 100).
+        private = _someone_elses_whisper(segments, who, others,
+                                         _room_mates(origin, scene_state, user_name, here, {who}))
 
     chosen = None
     for delivery, target in found:
@@ -1070,7 +1135,7 @@ def view_for(history, viewer, *, user_name):
             continue
         level = _union([_parts(found.get(name)) for name in viewers])
         part = private_part(entry)
-        if part and level in (FULL, HEARD) and not any(name in part.get("to", []) for name in viewers):
+        if part and level in (FULL, HEARD) and not any(knows_private(entry, part, name) for name in viewers):
             entry = _hide_private(entry, level)
         if level == FULL:
             seen.append(entry)

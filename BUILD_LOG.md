@@ -1113,6 +1113,15 @@ Open in that range: 7, 10, 11, 12, 13, 31 and 48–51. Each was checked against 
 - **Character cards (Eric: combine them):** the laptop's extra details and trigger words added to GitHub's Bonnie, Maddie and Malik cards, with nothing removed. Where they clashed, GitHub's facts stand: Bonnie's clinicals are Tuesday mornings, Malik watches film at 5 AM; and Maddie and Priya share a suite, since `places.json` gives Maddie a single.
 - **Tests:** 1057 pass (1034 before). Not run live since combining.
 
+## Dec 11: errors 90, 93, 94 and 100
+**Ask (Eric, Dec 11):** fix errors 90, 93, 94 and 100, then run the open tests in the roadmap.
+
+- **90, someone coming back, `scene_manager._back_with_user`:** the hearing was already worked out after the scene update; the update missed "*Maddie comes back to the couch.*" (the couch isn't a room, so the model's reading moved nobody), and Maddie heard Eric from the kitchen. Eric's narration bringing someone back ("comes back", "returns", "rejoins", "walks back over") puts them in his room, unless it sends them elsewhere ("back to her room", "back home", "back into the kitchen") or it's a call or a text.
+- **93, a pick gone missing, `choice_invite.has_pick` and `conversation`:** a reply to an invitation to choose is checked in Python for a pick, said ("I'll take the scallop tartare", "Let's hit the beach", "Tart.") or shown ("*pointing to the blackberry tart*", "*slides into the passenger seat*"). With none (dec10k's "Come on, Eric, don't be boring", dec10l's jab) it's regenerated once with a NO PICK note quoting the draft; if the retry has none either, the first reply stands. One extra call, only when a pick is missing. `/debug` and `tools/live/live_choice.py` show `[no pick: …]`.
+- **94, more ways to the hotel, `places.canonical` and `scene_manager`:** "the hotel lobby" or "a hotel bar" is that room of the default hotel when it has one (the EDITION's Lobby; it has no bar, so the building); "are in a hotel lobby" takes the room right after "hotel"; an arrive at "the hotel" takes the room the same sentence names ("check in at the front desk").
+- **100, Eric writing someone else's whisper, `perception._someone_elses_whisper`:** in Eric's own message, "*Maddie leans in and whispers to me*" (or "in my ear", or "to Bonnie") makes the lines after it Maddie's whisper, up to narration that is Eric's own again ("*I nod.*") or back to the room. The record's private part carries `"by": "Maddie"`; Maddie, Eric and whoever it was to know the words, the others see "Maddie whispers something to Eric.", and an answer from the one whispered to goes back to Maddie.
+- **Tests:** 1065 pass (1057 before). Not run live yet.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.

@@ -338,6 +338,20 @@ _SHOWN_HERE = (
     r"perching|sprawl(?:s|ed|ing)?|curl(?:s|ed|ing)\s+up|kneels?|kneeling|on\s+(?:the|her|his|their|a)\b|"
     r"at\s+(?:the|her|his|their)\s+(?:desk|table|counter|island|bar|window|door))"
 )
+# The user's narration bringing someone back to the scene: "*Maddie comes
+# back to the couch.*", "Bonnie returns with two sodas" (see _back_with_user).
+_COMES_BACK = (
+    r"(?:\s+(?:finally|just|then|eventually|quietly|slowly))*\s+"
+    r"(?:(?:comes?|came|coming|walks?|walked|walking|wanders?|wandered|heads?|headed|drifts?|drifted|"
+    r"strolls?|strolled|slips?|slipped|pads?|padded|gets?|got|makes?\s+(?:her|his|their)\s+way|made\s+"
+    r"(?:her|his|their)\s+way)\s+back|returns?|returned|returning|rejoins?|rejoined|reappears?|reappeared)\b"
+)
+# What comes after it that isn't the user's scene: "back to her room", "back home".
+_BACK_ELSEWHERE = re.compile(
+    r"^\W*(?:\w+\s+){0,2}?(?:home|to\s+(?:her|his|their|its)\s+(?:own\s+)?(?:room|dorm|apartment|place|house|car)|"
+    r"to\s+(?:practice|class|work|the\s+(?:field|pitch|stadium|library|dorm|gym)))\b",
+    re.IGNORECASE,
+)
 _SHOWN_AWAY = re.compile(
     # "the game film on the TV" is what's on, not them (live, dec10e)
     r"\b(?:texts?|texting|calls?|calling|phone|facetime|video|"
@@ -998,6 +1012,7 @@ List only the scene events this message narrates.
         self._user_moved = False
         if speaker == user:
             self._shown_with_user(narration, before, frozen, applied)
+            self._back_with_user(narration, frozen, applied)
         if speaker == user and self.strict and fixed_here is None:
             self._user_into_shared_room(applied)
         # A character's own spoken exit ("I'm heading out", "I'm going to
@@ -1062,6 +1077,12 @@ List only the scene events this message narrates.
         entry = self.places.entry(building) if building else None
         if not entry or entry.get("inside") or match.group(2).casefold() not in (entry.get("default_for") or ()):
             return None
+        # "in a hotel lobby": the room named right after the kind word
+        words = re.findall(r"[\w'’-]+", (quote or "")[match.end():])[:3]
+        for size in range(len(words), 0, -1):
+            room = self.places.canonical(" ".join(words[:size]), near=building)
+            if room and room != building and perception.same_building(room, building):
+                return room
         for sentence in _SENTENCE.split(narration or ""):
             if match.group(1).casefold() not in sentence.casefold():
                 continue
@@ -1326,6 +1347,17 @@ List only the scene events this message narrates.
                     # in the car): the default hotel, and the room named with it.
                     kind = "arrive"
                     event = {**event, "kind": kind, "place": default}
+        if kind == "arrive" and event["place"] and self.places \
+                and event["place"].casefold() not in _HERE_WORDS:
+            # "We pull up at the hotel and check in at the front desk", read
+            # as arrive "the hotel": the room the sentence names (error 94).
+            bare = event["place"].strip()
+            if not re.match(r"(?:a|an|the|our|their|some)\s", bare, re.IGNORECASE):
+                bare = f"the {bare}"
+            room = self._default_place_in(f"at {bare}", narration)
+            building = self.places.canonical(event["place"])
+            if room and building and room != building and perception.same_building(room, building):
+                event = {**event, "place": room}
         if kind in ("arrive", "leave") and event["place"] and self.places \
                 and _BARE_DWELLING.match(event["place"].strip()) \
                 and not self.places.canonical(event["place"], speaker=self._speaker, near=info["location"],
@@ -1510,6 +1542,47 @@ List only the scene events this message narrates.
                     self._set(name, "location", here, applied)
                     info.pop("inferred", None)
                     break
+
+    def _back_with_user(self, narration, frozen, applied):
+        """The user's own narration bringing someone back into the scene
+        ("*Maddie comes back to the couch.*") places them where the user is,
+        before anyone hears the message (error 90). Live, dec10j turn 17:
+        Maddie stayed in the kitchen and heard "Maddie, ..." as a call from
+        the next room (the couch isn't a room, so the model's reading moved
+        nobody). Not when the words take them somewhere else ("back to her
+        room", "back home", "back into the kitchen"), not someone frozen, and
+        not a call or a text."""
+        user = self.user_character_name
+        here = self.state["characters"][user]["location"]
+        if not here:
+            return
+        for name in self.character_names:
+            info = self.state["characters"][name]
+            if name in frozen or (info["location"] and self._scene_same(info["location"], here)):
+                continue
+            for sentence in _SENTENCE.split(narration):
+                if _SHOWN_AWAY.search(sentence):
+                    continue
+                found = None
+                for label in self._labels(name):
+                    found = found or re.search(rf"(?<!\w){re.escape(label)}(?!['’]s){_COMES_BACK}",
+                                               sentence, re.IGNORECASE)
+                if not found:
+                    continue
+                rest = sentence[found.end():]
+                if _BACK_ELSEWHERE.search(rest):
+                    continue
+                target = re.match(r"\W*(?:in|inside|over|up|down)?\s*(?:to|into|in)\s+(?:the\s+)?([\w'’ ]+)",
+                                  rest, re.IGNORECASE)
+                words = target.group(1).split()[:4] if target and self.places else []
+                # "back into the kitchen with a soda": the longest run of words that's a place
+                place = next((found for found in (self.places.canonical(" ".join(words[:size]), near=here)
+                                                  for size in range(len(words), 0, -1)) if found), None)
+                if place and not perception.same_room(place, here):
+                    continue    # back into another room: the events decide
+                self._set(name, "participation", "available", applied)
+                self._set(name, "location", here, applied)
+                break
 
     def _user_into_shared_room(self, applied):
         """The user's own scene-setting puts them in a building, room unknown,

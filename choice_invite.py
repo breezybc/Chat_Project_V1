@@ -159,6 +159,55 @@ def open_invitation(entries, names, speakers_after):
     return None
 
 
+# A concrete pick in a reply (error 93): said ("I'm getting the mimosa",
+# "I'll take the scallop tartare", "Let's hit the library", "Tart.") or shown
+# ("*pointing to a spicy chicken sandwich*", "*orders the fish*").
+_PICK_SAID = re.compile(
+    r"\bI(?:'ll|\s+will|'m|\s+am|'d|\s+would)?\s+(?:just\s+|probably\s+|definitely\s+)?"
+    r"(?:have|having|take|taking|get|getting|go(?:ing)?\s+(?:with|for)|order|ordering|want|pick|picking|"
+    r"choose|choosing|vote(?:\s+for)?|grab|grabbing|like|love|rather|be\s+(?:at|in|heading)|"
+    r"head(?:ing)?\s+(?:to|for|back)|(?:am\s+)?thinking|(?:am\s+)?feeling|craving|in\s+the\s+mood\s+for|"
+    r"down\s+for|settle\s+for|split)\b"
+    r"|\b(?:let'?s|we\s+should|we(?:'re|\s+are)\s+(?:going|getting|doing|heading)|we\s+could|how\s+about|"
+    r"what\s+about|why\s+don'?t\s+we|give\s+me|gimme|make\s+it|put\s+me\s+down\s+for|count\s+me\s+in\s+for)\b"
+    r"|\b(?:it\s+is|it'?s|for\s+me|sounds\s+(?:good|great|perfect|right|fine))\s*[.!]"
+    r"|^\W*(?:the\s+)?[\w'’-]+(?:\s+[\w'’-]+){0,3}\s*[.!]\s*$",
+    re.IGNORECASE,
+)
+_PICK_SHOWN = re.compile(
+    r"\b(?:orders?|ordered|ordering|point(?:s|ed|ing)\s+(?:\w+\s+)?(?:at|to)|taps?\s+(?:\w+\s+)?(?:on\s+)?the|"
+    r"jab(?:s|bed|bing)\s+(?:\w+\s+)?(?:at|to)|picks?|picked|picking|chooses?|chose|choosing|"
+    r"settles?\s+on|settled\s+on|decides?\s+on|decided\s+on|circles?|circled|slides?\s+into|slid\s+into|"
+    r"claims?|claimed|drops?\s+into|dropped\s+into|takes?\s+the\s+(?:front|back|middle|passenger|driver|wheel))\b",
+    re.IGNORECASE,
+)
+# Said lines that sound like a pick but give it back: "You pick.", "Whatever you want."
+_NOT_A_PICK = re.compile(
+    r"^\W*(?:you\s+(?:pick|choose|decide)|whatever|i\s+don'?t\s+care|up\s+to\s+you|no\s+idea|nothing|"
+    r"don'?t|do\s+not|who\s+cares|fine|sure|okay|ok|yes|yeah|no|nope|maybe|please|really|seriously|"
+    r"what|why|come\s+on)\b",
+    re.IGNORECASE,
+)
+
+
+def has_pick(segments):
+    """Whether a reply makes a concrete pick (error 93): a line that says
+    one, or narration that shows one. A short line of its own ("Tart.")
+    counts unless it hands the choice back ("You pick.", "Whatever.").
+    Python only, no call: the regeneration is what costs one."""
+    for segment in segments or []:
+        text = str(segment.get("text") or "")
+        if segment.get("type") == "narration":
+            if _PICK_SHOWN.search(text):
+                return True
+            continue
+        for sentence in split_sentences(text):
+            bare = sentence.strip().strip('"“”').strip()
+            if bare and not _NOT_A_PICK.match(bare) and _PICK_SAID.search(bare):
+                return True
+    return False
+
+
 def asked(invite, speaker):
     """Whether open_invitation's `invite` asks `speaker` to choose now."""
     if not invite:

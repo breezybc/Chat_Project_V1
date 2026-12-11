@@ -777,7 +777,8 @@ class Relationships:
                     # were whispered to; the rest was said out loud.
                     if best.get("segment") in set(part.get("segments") or ()):
                         event["public"] = False
-                        event["_heard_by"] = [best["speaker"], *(part.get("to") or [])]
+                        event["_heard_by"] = [best["speaker"], *([part["by"]] if part.get("by") else []),
+                                              *(part.get("to") or [])]
                     elif delivery in PRIVATE_DELIVERIES:
                         event["public"] = False
                 elif worded or evidence.is_private(narration) or delivery in PRIVATE_DELIVERIES:

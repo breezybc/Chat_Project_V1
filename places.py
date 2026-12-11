@@ -125,6 +125,14 @@ class Places:
         default = self._default_for(wanted, near)
         if default:
             return default
+        kind_room = re.fullmatch(r"(?:(?:a|an|the|our|my|their)\s+)?([a-z]+)(?:['’]s)?\s+(.+)", wanted)
+        building = self._default_for(kind_room.group(1), near) if kind_room else None
+        if building:
+            # "the hotel lobby", "a hotel bar": that room of the default
+            # hotel (error 94; live, dec10m only had "at a hotel").
+            room = self.canonical(kind_room.group(2), speaker=speaker, near=building, subject=subject)
+            if room and room != building and place_parts(room)[0] == place_parts(building)[0]:
+                return room
         found = []
         for entry in self.entries:
             names = [entry["name"], *entry.get("aliases", [])]
