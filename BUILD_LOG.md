@@ -1123,6 +1123,14 @@ Open in that range: 7, 10, 11, 12, 13, 31 and 48–51. Each was checked against 
 - **Tests:** 1065 pass (1057 before). Not run live yet.
 - **Combined with the laptop's own fix (Eric: local is newer; keep the free pick check):** the laptop had its own commit for the same four errors. Its versions stand for 90 (`scene_manager._comes_back`: also "until Maddie comes back" isn't back yet, someone asleep isn't moved, "back over to Bonnie" counts), 100 (`perception.written_whisper`, the private part's `"from"`: "whispers something to Bonnie" is only told about, a line Eric calls the whisperer by name is his own, a whisper word after the line covers it, and with nothing said out loud the rest of the room only saw it) and the extra half of 94 (`scene_manager._at_default_place`: "at a hotel" moves everyone the sentence names, even those the reading missed). The hotel-lobby half of 94 above stays, and 93 keeps the Python pick check (no call), not the laptop's model check. The 11 `dec10_before_*` copies moved into `Backups/`. 1073 tests pass.
 
+## Dec 10, night: the open live tests (dec10w)
+
+All the open rows of ROADMAP.md's "Tests to run", plus the live checks for errors 90, 93, 94 and 100. The outputs are `data/live_runs/dec10w_*.txt`. The first nine ran on 6eaf87a; the last four ran on GitHub's version with the crash fix below.
+
+- **Passed:** rows 1, 4, 5, 6, 7 and 14; errors 93, 94 and 100. **Not passed:** rows 2 and 3. **Not exercised:** error 90 (Maddie never left the room).
+- **Fixed on the way:** a no-pick retry (error 93) that was itself caught by the reply checks crashed the turn (`conversation._run_response_batch`, 1 test).
+- **Found, open:** errors 101 to 105.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.
