@@ -1123,6 +1123,18 @@ Open in that range: 7, 10, 11, 12, 13, 31 and 48–51. Each was checked against 
 - **Tests:** 1065 pass (1057 before). Not run live yet.
 - **Combined with the laptop's own fix (Eric: local is newer; keep the free pick check):** the laptop had its own commit for the same four errors. Its versions stand for 90 (`scene_manager._comes_back`: also "until Maddie comes back" isn't back yet, someone asleep isn't moved, "back over to Bonnie" counts), 100 (`perception.written_whisper`, the private part's `"from"`: "whispers something to Bonnie" is only told about, a line Eric calls the whisperer by name is his own, a whisper word after the line covers it, and with nothing said out loud the rest of the room only saw it) and the extra half of 94 (`scene_manager._at_default_place`: "at a hotel" moves everyone the sentence names, even those the reading missed). The hotel-lobby half of 94 above stays, and 93 keeps the Python pick check (no call), not the laptop's model check. The 11 `dec10_before_*` copies moved into `Backups/`. 1073 tests pass.
 
+## Dec 11, night: live checks
+Run on the PC on main (0577c2d), outputs in `data/live_runs/`; 1073 offline tests pass. Stopped early for the night. Rows are those of ROADMAP.md, "Tests to run".
+
+- **Fixed live:** errors 90 (dec10t_absent_talk), 94 (dec10t_car_hotel) and 100 (dec10t_whisper).
+- **Error 93, mostly (dec10t_choice):** three replies with no pick, all three retries picked. The check missed twice: "I'm sticking with the salmon" taken as a plan for after dinner, and "flops into the middle seat" (dec10t_car_hotel) not counted as a pick.
+- **Row 13's car ride failed (dec10t_car_hotel):** nobody was placed in the Mustang for 7 turns, and Malik was narrated driving. The model's reading of turn 1 seems to have missed it; the cause isn't confirmed.
+- **Rows 4 and 5:** one-off characters passed (dec10t_one_off); places mostly (dec10t_places; Maddie's bag didn't come up).
+- **Rows 2 and 3:** row 2 not passed (dec10t_character_state: no aim from Bonnie, no confirmed change); row 3 partly (dec10t_task9_10: Bonnie put two plans, both read as routine, so no position).
+- **Rows 6, 7 and 9, from another session's runs on the same PC, read from their output:** 6 passed (dec10w_persuasion), 7 passed (dec10w_night_skip, 5 of 5), 9 finished (dec10w_long_play: ankle 0.08 a turn, rivalry 19 of 30 events; "babe" not counted).
+- **Script bug:** `live_whisper.py` reports "no message had a private part" for whispers in Eric's own messages, since it only looks at characters' messages.
+- **Still untested:** error 88; a whisper inside a character's own reply; the car seating in row 13; row 10 (not run tonight). Rows 1 and 14: dec10w_memory_layers and dec10w_intimate, also from another session, not read yet.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.
