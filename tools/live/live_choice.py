@@ -50,8 +50,8 @@ def main():
 
     def on_event(event):
         kind = event.get("type")
-        if kind == "choice":
-            log.append(("choice", event))
+        if kind in ("choice", "no_pick"):
+            log.append((kind, event))
         if kind == "message" and event.get("speaker") != "Eric":
             text = " ".join(s.get("text", "") for s in event.get("segments") or [])
             log.append(("reply", event["speaker"], text))
@@ -72,6 +72,8 @@ def main():
     for index, item in enumerate(log):
         if item[0] == "turn":
             turn = item
+        if item[0] == "no_pick":
+            print(f"     [no pick, {item[1]['action']}: {item[1]['reply'][:200]}]")
         if item[0] != "choice":
             continue
         reply = next((other for other in log[index + 1:] if other[0] == "reply"), None)

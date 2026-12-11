@@ -402,6 +402,7 @@ def build_turn_prompt(
     setting=None,
     details=None,
     choice=None,
+    no_pick=None,
 ):
     """`state` is the speaker's mood, aim and changes in progress
     (character_state.block); `initiative` the reason to act (an aim, a
@@ -423,7 +424,9 @@ def build_turn_prompt(
     reached them (perception.hearing_note). `scene_state` is the scene as
     the speaker sees it (scene_manager.describe_for), and `setting` the
     places around them from the pack's places file (setting.block). `details`
-    is the card background the recent messages touched (details.block)."""
+    is the card background the recent messages touched (details.block).
+    `no_pick` is a rejected draft that made no pick when `choice` asked for
+    one (error 93)."""
     sections = [memories] if memories else []
     sections += [
         f"THE STORY SO FAR:\n{transcript.strip() or '(The story is just beginning.)'}",
@@ -459,6 +462,12 @@ def build_turn_prompt(
             f"{speaker} wants and is like.{own} Say or show exactly what {speaker} picks. Don't hand the "
             "choice back, ask someone else to decide, or stay vague."
         )
+        if no_pick:
+            sections.append(
+                f"NO PICK: The last draft of this turn made no pick: \"{no_pick.strip()[:300]}\" "
+                f"Write it again, and this time {speaker} names one specific thing {speaker} picks, "
+                "in the first line, in plain words."
+            )
     elif initiative and offscreen_location:
         sections.append(
             f"MEANWHILE: {speaker} acts on {speaker}'s own reason ({initiative}). "

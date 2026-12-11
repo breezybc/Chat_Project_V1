@@ -545,6 +545,33 @@ class PartWhisperTests(unittest.TestCase):
         # The router's view of the scene, with Maddie in it, has the words.
         self.assertIn("Meet me after", json.dumps(perception.view_for([entry], ["Eric", "Maddie"], user_name=USER)))
 
+    def test_someone_elses_whisper_in_the_users_message(self):
+        # Error 100 (dec10s/t): Eric writing Maddie's whisper to him; everyone heard it.
+        entry = message(USER, '"Ready?" *Maddie leans in and whispers in my ear.* "Ten minutes, back door." '
+                              '*I nod.* "Got it."', self.scene)
+        self.assertEqual(entry["perception"]["private"],
+                         {"to": [USER], "by": "Maddie", "segments": [2], "last": False})
+        bonnie = json.dumps(perception.view_for([entry], "Bonnie", user_name=USER)[0])
+        self.assertNotIn("back door", bonnie)
+        self.assertIn("Maddie whispers something to Eric.", bonnie)
+        self.assertIn("Got it", bonnie)
+        self.assertIn("Ready?", bonnie)
+        self.assertIn("back door", json.dumps(perception.view_for([entry], "Maddie", user_name=USER)[0]))
+        # To someone else: the two of them (and Eric, who wrote it).
+        entry = message(USER, '*Maddie whispers to Bonnie.* "He has no idea."', self.scene)
+        self.assertEqual(entry["perception"]["private"]["to"], ["Bonnie"])
+        self.assertIn("He has no idea", json.dumps(perception.view_for([entry], "Bonnie", user_name=USER)[0]))
+        self.assertNotIn("He has no idea", json.dumps(perception.view_for([entry], "Malik", user_name=USER)[0]))
+        # Bonnie's answer goes back to Maddie, not to Eric.
+        answer = message("Bonnie", '"Good."', self.scene, history=[entry])
+        self.assertEqual((answer["perception"]["delivery"], answer["perception"]["to"]), (WHISPER, ["Maddie"]))
+        # Someone not in the room whispers nothing here; plain narration is out loud.
+        away = state(Eric=LIVING, Bonnie=LIVING, Maddie=KITCHEN, Malik=LIVING)
+        entry = message(USER, '*Maddie whispers to me.* "Ten minutes."', away)
+        self.assertIsNone(entry["perception"].get("private"))
+        entry = message(USER, '*Maddie shrugs.* "Ten minutes."', self.scene)
+        self.assertIsNone(entry["perception"].get("private"))
+
     def test_a_whisper_then_back_to_the_room(self):
         entry = message("Bonnie", '*Bonnie whispers to Maddie.* "Later." *She turns back to the table.* '
                                   '"So, Eric, who is buying?"', self.scene)

@@ -204,6 +204,25 @@ class HotelArrivalTests(_PitchScene):
         self.assertEqual([self.where(n) for n in ("Eric", "Bonnie", "Maddie")], [DESK] * 3)
         self.assertNotIn("Maddie", self.manager.seating(MUSTANG))
 
+    def test_other_ways_of_getting_to_the_hotel(self):
+        """Error 94, other words for it: the room named with the hotel, or
+        right after "hotel"."""
+        everyone = ["Eric", "Bonnie", "Maddie"]
+        for text, who, kind, place, quote, room in (
+            ("*We pull up at the hotel and check in at the front desk.*", "We", "arrive", "the hotel",
+             "We pull up at the hotel", DESK),
+            ("*Eric, Bonnie and Maddie walk into the hotel lobby.*", "Eric, Bonnie and Maddie", "arrive",
+             "hotel lobby", "walk into the hotel lobby", LOBBY),
+            ("*Eric, Bonnie and Maddie are in a hotel lobby.*", "Eric, Bonnie and Maddie", "present", "here",
+             "are in a hotel lobby", LOBBY),
+            ("*We get to the hotel.*", "We", "arrive", "hotel", "We get to the hotel", EDITION),
+            ("*Later, the three of us check into a hotel downtown.*", "the three of us", "arrive", None,
+             "the three of us check into a hotel", EDITION),
+        ):
+            self.place(Eric=MUSTANG, Bonnie=MUSTANG, Maddie=MUSTANG)
+            self.says(USER, text, [event(who, kind, place, everyone, quote)])
+            self.assertEqual([self.where(n) for n in everyone], [room] * 3, text)
+
 
     def test_up_to_the_suite_and_listening_at_its_door(self):
         """Live, dec10n: "take the elevator up to the suite" moved nobody,

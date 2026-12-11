@@ -132,6 +132,10 @@ class Conversation:
     - "choice":       {"speaker", "quote", "reasons"} the speaker was invited to choose
                       ("*Bonnie decides*", "what do you want?") and makes a pick of
                       their own (choice_invite.py; Eric, Dec 10)
+    - "no_pick":      {"speaker", "reply", "action"} a reply to an invitation to choose
+                      made no pick (choice_invite.has_pick, error 93); "action" is
+                      "retried" (the regenerated reply picked) or "kept" (it didn't
+                      either, so the first reply stands)
     - "limit":        {"count", "tier"}  the batch hit its speaker limit
     - "notice":       {"text"}  anything else worth telling the user
     - "echo":         {"speaker", "lines", "sources", "action"} a reply repeated
@@ -1773,7 +1777,7 @@ class Conversation:
                 initiative = None
                 self._emit("choice", speaker=speaker, quote=invite[1], reasons=choice[1])
 
-            def produce(avoid=None, took_control=None, leaked=None, narrated=None, mixed=None):
+            def produce(avoid=None, took_control=None, leaked=None, narrated=None, mixed=None, no_pick=None):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
                 def turn_prompt(transcript):
                     return build_turn_prompt(
@@ -1802,6 +1806,7 @@ class Conversation:
                         initiative=initiative,
                         initiative_mode=initiative_mode,
                         choice=choice,
+                        no_pick=no_pick,
                         setting=setting_note,
                         details=details_note,
                     )
@@ -1850,6 +1855,21 @@ class Conversation:
                              f"{user_name}'s reactions and secrets given away; ending this batch.",
                     )
                     return
+                if choice and not choice_invite.has_pick(segments):
+                    # Asked to choose, and no pick came back (error 93, dec10k
+                    # and dec10l: a jab, or the pick cut with a line naming
+                    # Priya): regenerate once, told so. Costs one call.
+                    missed = " ".join(s["text"] for s in segments)
+                    retry = produce(no_pick=missed)
+                    if retry:
+                        retry = self._check_reply(speaker, retry, voice_profile,
+                                                  lambda **kw: produce(no_pick=missed, **kw),
+                                                  people_here, focus_location)
+                    picked = bool(retry) and choice_invite.has_pick(retry)
+                    self._emit("no_pick", speaker=speaker, reply=missed,
+                               action="retried" if picked else "kept")
+                    if picked:
+                        segments = retry
             else:
                 segments = self._check_narration(segments, produce)
                 if not segments:

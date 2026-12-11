@@ -884,6 +884,28 @@ class SpokenExitPlacesTests(_Harness, unittest.TestCase):
                   [event("Maddie", "leave", None, ["Maddie"], "Maddie leaves the kitchen")])
         self.assertNotEqual(self.where("Maddie"), kitchen)
 
+    def test_coming_back_to_the_couch_is_back_in_the_scene(self):
+        # Error 90, live dec10j turn 17: "*Maddie comes back to the couch.*
+        # Maddie, ..." left Maddie in the kitchen (the model read the couch
+        # as the place), so she heard Eric as a call from the next room.
+        living, kitchen = "Eric's Apartment / Living Room", "Eric's Apartment / Kitchen"
+        text = "*Maddie comes back to the couch.* Maddie, has Priya said anything about the two of you lately?"
+        for events in ([event("Maddie", "arrive", "couch", ["Maddie"], "Maddie comes back to the couch")],
+                       [event("Maddie", "arrive", None, ["Maddie"], "Maddie comes back to the couch")], []):
+            self.place(Eric=living, Bonnie=living, Maddie=kitchen)
+            self.says(USER, text, events)
+            self.assertEqual(self.where("Maddie"), living, events)
+        for text in ("*Maddie finally comes back from the kitchen with two sodas.*", "*Maddie returns.*"):
+            self.place(Eric=living, Bonnie=living, Maddie=kitchen)
+            self.says(USER, text)
+            self.assertEqual(self.where("Maddie"), living, text)
+        # Back somewhere else, or only on the phone: not here.
+        for text in ("*Maddie comes back into the kitchen with a soda.*", "*Maddie heads back to her room.*",
+                     "*Maddie walks back home.*", "*Maddie texts that she's coming back.*"):
+            self.place(Eric=living, Bonnie=living, Maddie="Eric's Apartment / Balcony")
+            self.says(USER, text)
+            self.assertEqual(self.where("Maddie"), "Eric's Apartment / Balcony", text)
+
     def test_a_guest_going_to_bed_takes_the_spare_room(self):
         self.place(Eric="Eric's Apartment / Living Room", Bonnie="Eric's Apartment / Living Room")
         self.says("Bonnie", "\"I'm going to bed. Night, Eric.\"")
