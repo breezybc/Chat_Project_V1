@@ -132,6 +132,12 @@ def generate_card_edit_response(system_prompt: str, conversation_prompt: str) ->
                  temperature=0.2, num_predict=1200, label="card")
 
 
+def generate_choice_response(system_prompt: str, conversation_prompt: str) -> str:
+    """Whether a reply to an invitation to choose makes a pick (choice_invite.py)."""
+    return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,
+                 temperature=0.0, num_predict=150, label="choice")
+
+
 def generate_relationship_response(system_prompt: str, conversation_prompt: str) -> str:
     """Label what happened between people in a batch (relationships.py)."""
     return _chat(system_prompt, conversation_prompt, think=False, json_mode=True,

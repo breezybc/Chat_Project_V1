@@ -402,6 +402,7 @@ def build_turn_prompt(
     setting=None,
     details=None,
     choice=None,
+    no_pick=False,
 ):
     """`state` is the speaker's mood, aim and changes in progress
     (character_state.block); `initiative` the reason to act (an aim, a
@@ -578,6 +579,12 @@ def build_turn_prompt(
             "It mixed up whose fact is whose:\n" + _bullets(lines)
             + f"\nKeep to {who_speaks}'s own life and to what {who_speaks} could see or has been "
             "told. Leave it out and write something else that fits the moment."
+        )
+    if no_pick and choice:
+        # Error 93: asked to choose, and the draft never did.
+        rejected.append(
+            f"{speaker} was asked to choose (\"{choice[0].strip()}\") and it never made a pick. "
+            f"Open with {speaker}'s own choice, named outright; a jab can come after it."
         )
     if rejected:
         sections.append("YOUR LAST DRAFT WAS REJECTED. " + "\n".join(rejected))

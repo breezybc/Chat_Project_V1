@@ -243,6 +243,9 @@ class Renderer:
                 reasons = f"; own reasons: {'; '.join(event['reasons'])}" if event["reasons"] else ""
                 print(f"\n[choice: {event['speaker']} was asked to choose (\"{event['quote']}\") "
                       f"and makes a pick of their own{reasons}]")
+        elif kind == "no_pick":
+            if self.debug:
+                print(f"\n[choice: {event['speaker']}'s reply made no pick; regenerating once]")
         elif kind == "overused":
             if self.debug:
                 print(f"\n[overused lately, noted for {event['speaker']}: {', '.join(event['words'])}]")

@@ -13,6 +13,7 @@ tacos*", "*Bonnie picks up her bag*"), nobody was invited: the choice is
 made, or it isn't a choice at all.
 """
 
+import json
 import re
 
 from text_utils import split_sentences
@@ -167,3 +168,35 @@ def asked(invite, speaker):
     if name == EVERYONE:
         return speaker not in answered
     return name in (None, speaker)
+
+
+# ----- did they pick? (error 93) ------------------------------------------------
+
+PICK_SYSTEM = """You check one reply in a story. Someone was asked to make a choice. Decide whether their reply
+actually makes one: a concrete pick (a dish, a drink, a plan, a place, an activity, a seat, a person, a side), said
+or shown, that answers what was asked. Ordering it, doing it, or naming it in passing counts. So does a clear
+refusal that says what they'll do instead ("I'm going home"). A jab, a question back, "whatever", "surprise me",
+or talk about something else is not a pick.
+Return JSON only: {"pick": "the pick in a few words, or empty", "quote": "their words that show it, or empty"}"""
+
+
+def pick_prompt(speaker, asked, reply):
+    return f'ASKED: "{asked}"\n\n{speaker.upper()}\'S REPLY:\n{reply}\n\nDoes {speaker} make a pick?'
+
+
+def made_pick(raw, reply):
+    """Whether the model's answer `raw` shows a pick in `reply`. A pick
+    whose quote isn't in the reply doesn't count; an answer that can't be
+    read counts as one, so a bad call never costs a regeneration."""
+    try:
+        answer = json.loads(raw)
+    except (TypeError, ValueError):
+        return True
+    if not isinstance(answer, dict) or "pick" not in answer:
+        return True
+    pick = str(answer.get("pick") or "").strip(" .\"'-").casefold()
+    if pick in ("", "none", "null", "empty", "no", "no pick"):
+        return False
+    words = re.findall(r"[a-z0-9']+", str(answer.get("quote") or "").casefold())
+    have = set(re.findall(r"[a-z0-9']+", reply.casefold()))
+    return not words or sum(word in have for word in words) / len(words) >= 0.7

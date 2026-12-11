@@ -19,7 +19,7 @@ from motif_guard import REPORT_TURNS, RECENT_MESSAGES, motif_report, overused_wo
 from secret_guard import SECRET_WINDOW, find_leaks, find_mixups, find_narrated_leaks, guarded
 from length_profiles import LENGTH_MODES, LENGTH_PROFILES, build_profile
 from llm_client import (
-    CHARACTER_THINKING, generate_memory_response, generate_outcome_response,
+    CHARACTER_THINKING, generate_choice_response, generate_memory_response, generate_outcome_response,
     generate_relationship_response, generate_response, generate_state_response,
     generate_time_skip_response,
 )
@@ -744,6 +744,14 @@ class Conversation:
         """Up to two of `name`'s own reasons to act (aims, promises,
         feelings, goals), for a choice they've been asked to make."""
         return list((self.turn_router.reasons.get(name) or [])[:2])
+
+    @staticmethod
+    def _picked(speaker, asked, segments):
+        """Whether a reply to an invitation to choose makes a pick (error 93):
+        one short model call (choice_invite.made_pick)."""
+        reply = " ".join(f"*{s['text']}*" if s["type"] == "narration" else s["text"] for s in segments)
+        raw = generate_choice_response(choice_invite.PICK_SYSTEM, choice_invite.pick_prompt(speaker, asked, reply))
+        return choice_invite.made_pick(raw, reply)
 
     def _seat_hint(self, name, quote):
         """For a choice of where to sit in a car ("*Bonnie decides where to
@@ -1773,7 +1781,7 @@ class Conversation:
                 initiative = None
                 self._emit("choice", speaker=speaker, quote=invite[1], reasons=choice[1])
 
-            def produce(avoid=None, took_control=None, leaked=None, narrated=None, mixed=None):
+            def produce(avoid=None, took_control=None, leaked=None, narrated=None, mixed=None, no_pick=False):
                 """Generate a reply and clean it up (see reply_cleanup.py)."""
                 def turn_prompt(transcript):
                     return build_turn_prompt(
@@ -1798,6 +1806,7 @@ class Conversation:
                         intimate=intimate_section,
                         narrated=narrated,
                         mixed=mixed,
+                        no_pick=no_pick,
                         state=state_note,
                         initiative=initiative,
                         initiative_mode=initiative_mode,
@@ -1850,6 +1859,19 @@ class Conversation:
                              f"{user_name}'s reactions and secrets given away; ending this batch.",
                     )
                     return
+                if choice and not self._picked(speaker, choice[0], segments):
+                    # Error 93: asked to choose, and no pick in what's left of
+                    # the reply. Once more, told so; kept only if it picks.
+                    self._emit("no_pick", speaker=speaker, quote=choice[0])
+
+                    def produce_pick(*args):
+                        return produce(*args, no_pick=True)
+                    again = produce_pick()
+                    if again:
+                        again = self._check_reply(speaker, again, voice_profile, produce_pick, people_here,
+                                                  focus_location)
+                    if again and self._picked(speaker, choice[0], again):
+                        segments = again
             else:
                 segments = self._check_narration(segments, produce)
                 if not segments:

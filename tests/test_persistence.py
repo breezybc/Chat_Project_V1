@@ -48,6 +48,8 @@ class FakeModels:
         self.memory_prompts = []       # (system prompt, prompt)
         self.state_replies = []        # one dict per scene review (character_state.py)
         self.state_prompts = []        # (system prompt, prompt)
+        self.choice_replies = []       # one dict per check for a pick (error 93)
+        self.choice_prompts = []
         self.time_skip_replies = []    # one dict per time-skip call (time_skip.py)
         self.time_skip_prompts = []    # (system prompt, prompt)
 
@@ -69,6 +71,10 @@ class FakeModels:
     def agency(self, system_prompt, user_prompt, num_predict=0):
         return json.dumps({"proposal": {"found": False}, "revisits": [], "withdrawn": [],
                            "days_passed": 0, "circumstances_changed": []})
+
+    def choice(self, system_prompt, user_prompt):
+        self.choice_prompts.append(user_prompt)
+        return json.dumps(self.choice_replies.pop(0) if self.choice_replies else {"pick": "something", "quote": ""})
 
     def relationships(self, system_prompt, user_prompt):
         self.relationship_prompts.append(user_prompt)
@@ -137,6 +143,7 @@ class EngineTestCase(unittest.TestCase):
             mock.patch.object(agency_module, "generate_agency_response", self.models.agency),
             mock.patch.object(conversation_module, "generate_relationship_response", self.models.relationships),
             mock.patch.object(conversation_module, "generate_outcome_response", self.models.outcomes),
+            mock.patch.object(conversation_module, "generate_choice_response", self.models.choice),
             mock.patch.object(conversation_module, "generate_memory_response", self.models.memory),
             mock.patch.object(conversation_module, "generate_state_response", self.models.state),
             mock.patch.object(conversation_module, "generate_time_skip_response", self.models.time_skip),

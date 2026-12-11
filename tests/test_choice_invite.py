@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from choice_invite import EVERYONE, in_narration, in_speech  # noqa: E402
+from choice_invite import EVERYONE, in_narration, in_speech, made_pick  # noqa: E402
 from test_persistence import EngineTestCase  # noqa: E402
 
 NAMES = {"Bonnie": ["Bonnie Roberts"], "Maddie": ["Maddie Carter"], "Malik": []}
@@ -91,6 +91,31 @@ class EngineChoiceTests(EngineTestCase):
         self.assertIn("CHOICE: Taylor has been asked", self.prompts_for("Taylor")[-1])
         self.assertIn("This turn, Taylor names the actual pick", self.prompts_for("Taylor")[-1])
         self.assertEqual([e["speaker"] for e in self.events if e["type"] == "choice"], ["Jordan", "Taylor"])
+
+    def test_a_reply_with_no_pick_is_asked_for_once_more(self):
+        """Error 93 (live, dec10l): Bonnie answered "What do you two want to
+        do after this?" with a jab and no plan."""
+        self.models.scripted["Taylor"] = ['"Ask the intern, he does the math."', '"The tacos. Obviously."']
+        self.models.choice_replies = [{"pick": "", "quote": ""}, {"pick": "tacos", "quote": "The tacos"}]
+        self.say("Taylor, what do you want to order?", "Taylor")
+        self.assertIn("tacos", str(self.rows()[-1]["segments"]))
+        self.assertIn("never made a pick", self.prompts_for("Taylor")[-1])
+        self.assertEqual([e["speaker"] for e in self.events if e["type"] == "no_pick"], ["Taylor"])
+
+    def test_no_pick_twice_keeps_the_first_reply(self):
+        self.models.scripted["Taylor"] = ['"Ask the intern, he does the math."', '"You are so boring tonight."']
+        self.models.choice_replies = [{"pick": "", "quote": ""}] * 2
+        self.say("Taylor, what do you want to order?", "Taylor")
+        self.assertIn("does the math", str(self.rows()[-1]["segments"]))
+        self.assertEqual(len(self.models.choice_prompts), 2)
+
+    def test_what_counts_as_a_pick(self):
+        reply = 'Taylor grins. "The tacos, obviously."'
+        self.assertTrue(made_pick('{"pick": "tacos", "quote": "The tacos, obviously."}', reply))
+        self.assertFalse(made_pick('{"pick": "", "quote": ""}', reply))
+        self.assertFalse(made_pick('{"pick": null}', reply))
+        self.assertFalse(made_pick('{"pick": "pizza", "quote": "I want the big pizza tonight"}', reply))
+        self.assertTrue(made_pick("not json", reply))     # a bad call never costs a regeneration
 
     def test_a_character_can_ask_another(self):
         self.models.scripted["Jordan"] = ['"What do you want, Taylor?"']
