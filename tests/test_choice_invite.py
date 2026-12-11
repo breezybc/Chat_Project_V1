@@ -136,6 +136,18 @@ class EngineChoiceTests(EngineTestCase):
         said = [e for e in self.events if e["type"] == "message" and e["speaker"] == "Taylor"][-1]
         self.assertIn("boring", " ".join(s["text"] for s in said["segments"]))
 
+    def test_a_retry_that_needs_a_fix_of_its_own(self):
+        # live, dec10w: the retry was itself caught (an echo) and crashed.
+        line = "I think we should all head over to the stadium right after this."
+        self.models.scripted["Jordan"] = [f'"{line}"']
+        self.say("I'm starving.", "Jordan")
+        self.models.scripted["Taylor"] = ['"Come on, Eric, don\'t be boring."', f'"{line}"', '"I\'ll take the fish tacos."']
+        self.say("Taylor, what do you want to order?", "Taylor")
+        self.assertEqual([e["action"] for e in self.events if e["type"] == "no_pick"], ["retried"])
+        self.assertIn("NO PICK", self.prompts_for("Taylor")[-1])
+        said = [e for e in self.events if e["type"] == "message" and e["speaker"] == "Taylor"][-1]
+        self.assertIn("fish tacos", " ".join(s["text"] for s in said["segments"]))
+
     def test_a_pick_costs_no_retry(self):
         self.models.scripted["Taylor"] = ['"I\'ll have the burger."']
         count = len(self.prompts_for("Taylor"))

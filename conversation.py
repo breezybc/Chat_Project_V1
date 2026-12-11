@@ -1863,7 +1863,7 @@ class Conversation:
                     retry = produce(no_pick=missed)
                     if retry:
                         retry = self._check_reply(speaker, retry, voice_profile,
-                                                  lambda **kw: produce(no_pick=missed, **kw),
+                                                  lambda *args, **kw: produce(*args, **kw, no_pick=missed),
                                                   people_here, focus_location)
                     picked = bool(retry) and choice_invite.has_pick(retry)
                     self._emit("no_pick", speaker=speaker, reply=missed,
