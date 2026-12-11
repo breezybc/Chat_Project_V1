@@ -88,10 +88,19 @@ These show what's normally hidden. In play, all of it comes through only in what
 |---|---|
 | `/stories` | List the story packs |
 | `/story <id\|title>` | Switch to a story, resuming its latest conversation |
-| `/threads` | List all saved conversations, across stories |
-| `/new [name]` | Start a new conversation in this story. `/reset` does the same. Old ones are kept |
-| `/load <id>` | Switch to a saved conversation (ids are in `/threads`) |
-| `/fork [turn]` | Copy this conversation, or only up to a turn, and switch to the copy. The original is untouched |
+| `/threads [all]` | List this story's saved playthroughs: turns, story day, who starts changed, save points. `all` lists every story's |
+| `/new [name]` | Start a new playthrough of this story. `/reset` does the same. Old ones are kept |
+| `/load <id\|name>` | Switch to a saved playthrough (ids and names are in `/threads`) |
+| `/rename <name>` | Rename this playthrough |
+| `/delete <id\|name>` | Permanently delete another playthrough, after you type its name. Copies made from it are kept |
+| `/fork [turn]` | Copy this playthrough, or only up to a turn, and switch to the copy. The original is untouched |
+| `/save <name>` | Name a save point at this moment. Saving the same name again moves it; `/undo` past it removes it |
+| `/saves` | List this playthrough's save points |
+| `/restore <name>` | Copy this playthrough as it was at a save point and switch to the copy. The original is untouched |
+
+### Playthroughs and character cards
+
+Every playthrough of a story shares the story's character cards, so a fix to a card reaches all of them. What makes a playthrough its own is saved with it: its messages, memories and story summary, moods and relationships, how the characters have developed in it (`/evolve`, `/add` → playthrough, `/bake <name>: <change>`), its save points, and its **starting changes**. To start a playthrough with a character already different (say Bonnie and Maddie already friends), use `/new`, then before your first message `/bake Bonnie: <change>` or `/add Bonnie: <note>` → (p)laythrough. A starting change stays for the whole playthrough (`/undo` doesn't remove it), copies keep it, and `/bake Bonnie playthrough` would write it into the card for every playthrough.
 | `/help`, `/quit` | |
 
 ## Developing characters with /evolve

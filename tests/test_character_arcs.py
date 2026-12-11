@@ -269,9 +269,11 @@ class PlaythroughTests(EngineTestCase):
         reopened = self.open()
         self.assertEqual((reopened.messages_since_review, reopened.milestones), (0, False))
 
-    def test_no_story_no_change(self):
-        with self.assertRaises(ValueError):
-            self.conv.accept_arc_changes("Alex", [self.ADD])
+    def test_before_the_story_a_change_sets_how_they_start(self):
+        # Saved playthroughs (Dec 11): before turn 1 it is a starting change.
+        self.conv.accept_arc_changes("Alex", [self.ADD])
+        self.assertIn("covering", self.open().profile("Alex")["personality"])
+        self.assertEqual(self.store.load_arcs(self.thread_id), {})
 
 
 if __name__ == "__main__":
