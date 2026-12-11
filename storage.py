@@ -400,19 +400,63 @@ class Store:
             ).fetchone()
         return row["id"] if row else None
 
-    def list_threads(self):
+    def list_threads(self, story_id=None):
+        """Saved playthroughs, most recently used first, in one story or all.
+        Each has its turn count, the story day it has reached and its
+        settings (starting changes and save points live there)."""
+        where = "" if story_id is None else "WHERE t.story_id = ?"
         rows = self.conn.execute(
-            """
-            SELECT t.id, t.title, t.updated_at, t.forked_from, s.title AS story_title,
-                   COALESCE(MAX(m.turn), 0) AS turns
+            f"""
+            SELECT t.id, t.title, t.updated_at, t.forked_from, t.story_id, t.settings,
+                   s.title AS story_title,
+                   COALESCE(MAX(m.turn), 0) AS turns,
+                   (SELECT memory_state FROM messages WHERE thread_id = t.id
+                    ORDER BY id DESC LIMIT 1) AS last_memory_state
             FROM threads t
             JOIN stories s ON s.id = t.story_id
             LEFT JOIN messages m ON m.thread_id = t.id
+            {where}
             GROUP BY t.id
             ORDER BY t.updated_at DESC, t.id DESC
-            """
+            """,
+            () if story_id is None else (story_id,),
         ).fetchall()
-        return [dict(row) for row in rows]
+        threads = []
+        for row in rows:
+            thread = dict(row)
+            thread["settings"] = _loads(thread["settings"], {})
+            thread["day"] = (_loads(thread.pop("last_memory_state"), None) or {}).get("day", 0)
+            threads.append(thread)
+        return threads
+
+    def find_thread(self, key, story_id=None):
+        """A thread by id ("12" or "#12") or by title (case-insensitive; in
+        `story_id` when given, the most recently used if several match).
+        Returns its id or None."""
+        key = str(key).strip()
+        if key.lstrip("#").isdigit():
+            thread = self.get_thread(int(key.lstrip("#")))
+            if thread and (story_id is None or thread["story_id"] == story_id):
+                return thread["id"]
+            if key.startswith("#"):
+                return None
+        sql = "SELECT id FROM threads WHERE title = ? COLLATE NOCASE"
+        params = [key]
+        if story_id is not None:
+            sql += " AND story_id = ?"
+            params.append(story_id)
+        row = self.conn.execute(sql + " ORDER BY updated_at DESC, id DESC LIMIT 1", params).fetchone()
+        return row["id"] if row else None
+
+    def rename_thread(self, thread_id, title):
+        self.conn.execute("UPDATE threads SET title = ? WHERE id = ?", (title, thread_id))
+
+    def delete_thread(self, thread_id):
+        """Permanently delete a playthrough with its messages, memories and
+        character development. Forks of it are kept (they're independent
+        copies). Returns True if it existed."""
+        with self.transaction():
+            return self.conn.execute("DELETE FROM threads WHERE id = ?", (thread_id,)).rowcount > 0
 
     def update_thread_settings(self, thread_id, settings):
         self.conn.execute(
@@ -424,8 +468,9 @@ class Store:
             "UPDATE threads SET updated_at = " + NOW + " WHERE id = ?", (thread_id,)
         )
 
-    def fork_thread(self, thread_id, up_to_turn=None, title=None):
-        """Copy a thread (optionally only through `up_to_turn`) into a new,
+    def fork_thread(self, thread_id, up_to_turn=None, title=None, up_to_message=None):
+        """Copy a thread (optionally only through `up_to_turn`, or through
+        the message `up_to_message`, as a save point does) into a new,
         independent thread. Returns the new thread id."""
         source = self.get_thread(thread_id)
         if source is None:
@@ -442,6 +487,7 @@ class Store:
                 ),
             ).lastrowid
             limit = up_to_turn if up_to_turn is not None else 2 ** 62
+            message_limit = up_to_message if up_to_message is not None else 2 ** 62
             self.conn.execute(
                 """
                 INSERT INTO messages (thread_id, turn, batch, speaker, message_type,
@@ -452,15 +498,27 @@ class Store:
                        segments, tier, scene_state, created_at, focus_location,
                        agency_state, relationship_state, memory_state, perception, character_state
                 FROM messages
-                WHERE thread_id = ? AND turn <= ?
+                WHERE thread_id = ? AND turn <= ? AND id <= ?
                 ORDER BY id
                 """,
-                (new_id, thread_id, limit),
+                (new_id, thread_id, limit, message_limit),
             )
             self._copy_memories(thread_id, new_id)
             self._copy_arcs(thread_id, new_id)
             self._remap_character_state(thread_id, new_id)
+            self._remap_save_points(source["settings"], thread_id, new_id)
         return new_id
+
+    def _remap_save_points(self, settings, old_thread, new_thread):
+        """A fork keeps the save points whose message it copied, pointing at
+        the copies."""
+        points = settings.get("save_points")
+        if not points:
+            return
+        message_map = self._message_map(old_thread, new_thread)
+        kept = [{**point, "message_id": message_map[point["message_id"]]}
+                for point in points if point.get("message_id") in message_map]
+        self.update_thread_settings(new_thread, {**settings, "save_points": kept})
 
     def _message_map(self, old_thread, new_thread):
         """Old message id -> new, for a fork (messages were copied in id order)."""
