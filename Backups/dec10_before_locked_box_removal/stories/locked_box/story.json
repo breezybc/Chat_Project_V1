@@ -1,0 +1,20 @@
+{
+  "title": "The Locked Box",
+  "premise": "Eric and three friends, Alex, Jordan and Taylor, share a cramped flat above Hale's Books, an old bookshop in the rainy harbour town of Gullhaven. When the shop's elderly owner, Mr. Hale, vanishes without a word, he leaves Eric a small locked box labelled in his own handwriting: 'For Eric. Not before Thursday.' It is Monday.",
+  "narration": {
+    "person": "third",
+    "tense": "present"
+  },
+  "narrator": true,
+  "plot": {
+    "outline": [
+      "Mr. Hale has vanished and the bookshop below the flat is locked and dark.",
+      "Someone else in Gullhaven wants the box and is willing to frighten the friends to get it.",
+      "Clues about Mr. Hale are hidden in the bookshop, the harbour and the town's oldest families."
+    ],
+    "fixed_facts": [
+      "Mr. Hale is alive and hiding somewhere in Gullhaven.",
+      "The key to the box is hidden inside the bookshop."
+    ]
+  }
+}

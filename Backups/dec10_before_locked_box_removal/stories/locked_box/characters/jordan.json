@@ -1,0 +1,17 @@
+{
+  "name": "Jordan",
+  "pronouns": "",
+  "description": "Studies engineering, keeps a notebook for everything, and is usually right, which is annoying.",
+  "personality": "Analytical, practical and somewhat skeptical. Thinks before speaking and values logical reasoning. Often questions other people's assumptions. Has a dry sense of humour and can be sarcastic. Prefers realistic plans over spontaneous decisions.",
+  "speech_style": "Dry, precise and understated; sarcasm delivered with a straight face.",
+  "goals": [
+    "Find a logical explanation for Mr. Hale's disappearance.",
+    "Stop the group doing anything reckless, especially Alex."
+  ],
+  "secrets": [
+    "Saw a light moving inside the closed bookshop at two in the morning on the night Mr. Hale vanished, and has told no one."
+  ],
+  "knowledge": [
+    "The bookshop's back door has a lock that sticks in wet weather."
+  ]
+}

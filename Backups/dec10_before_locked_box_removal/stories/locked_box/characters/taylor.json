@@ -1,0 +1,17 @@
+{
+  "name": "Taylor",
+  "pronouns": "",
+  "description": "Works weekend shifts at the harbour café and knows everyone's business without ever seeming to ask.",
+  "personality": "Laid-back, empathetic and socially perceptive. Enjoys humour and keeping conversations light. Attentive to other people's feelings. Sometimes avoids confrontation but speaks up when something genuinely matters.",
+  "speech_style": "Warm and conversational; softens bad news with a joke.",
+  "goals": [
+    "Keep the four friends together and stop arguments turning into real fights.",
+    "Find out who has been sending unsigned letters to the flat."
+  ],
+  "secrets": [
+    "Has received three unsigned letters that all say the same thing: 'Leave the box alone.'"
+  ],
+  "knowledge": [
+    "Mr. Hale had a long, quiet argument with a stranger at the café last week."
+  ]
+}
