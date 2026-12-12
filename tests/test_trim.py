@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 from length_profiles import DETAILED_INTIMATE, LENGTH_PROFILES, build_profile  # noqa: E402
 from reply_cleanup import trim_segments  # noqa: E402

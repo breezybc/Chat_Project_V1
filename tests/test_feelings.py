@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 import feelings  # noqa: E402
 from character_arcs import remembered_lines  # noqa: E402
@@ -267,6 +268,8 @@ class EngineFeelingTests(MemoryTestCase):
 
     def test_memory_off_keeps_no_feelings(self):
         self.store.sync_story("Test Story", PROFILES, USER, settings={"agency": False, "memory": False})
+        # A playthrough copies the cards when it starts (Dec 11): a new one.
+        self.thread_id = self.store.create_thread(self.story_id)
         self.conv = self.open()
         self.mock_jordan()
         self.say(CAFE, "Alex", "Jordan")

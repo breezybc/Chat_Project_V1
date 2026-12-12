@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 import time_skip  # noqa: E402
 from places import Places  # noqa: E402
@@ -370,6 +371,8 @@ class EngineTimeSkipTests(EngineTestCase):
     def setUp(self):
         super().setUp()
         self.store.sync_story("Test Story", ROUTINE_CAST, USER, settings={"agency": False})
+        # A playthrough copies the cards when it starts (Dec 11): a new one.
+        self.thread_id = self.store.create_thread(self.story_id)
         self.conv = self.open()
         updates = self.models.scene_updates
         updates["meet at the Rat"] = [{"character": n, "location": "The Rat"} for n in ("Eric", "Alex", "Jordan")] \

@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 import character_state as cs  # noqa: E402
 import llm_client  # noqa: E402
@@ -537,6 +538,8 @@ class InitiativeTests(EngineTestCase):
     def setUp(self):
         super().setUp()
         self.store.sync_story("Test Story", self.CAST, USER, settings={"agency": False})
+        # A playthrough copies the cards when it starts (Dec 11): a new one.
+        self.thread_id = self.store.create_thread(self.story_id)
         self.conv = self.open()
         self.say("Hi everyone", "Alex")
 
@@ -768,6 +771,8 @@ class EngineLedgerTests(EngineTestCase):
     def test_wont_change_drops_a_proposal_that_breaks_a_limit(self):
         cast = [dict(CAST[0], arc={"can_change": [], "wont_change": ["Never stops talking"]}), *CAST[1:]]
         self.store.sync_story("Test Story", cast, USER, settings={"agency": False})
+        # A playthrough copies the cards when it starts (Dec 11): a new one.
+        self.thread_id = self.store.create_thread(self.story_id)
         self.conv = self.open()
         self.conv.character_state.state["ledger"] = [self.entry]
         self.card_replies = [
@@ -814,10 +819,7 @@ class BakeChangeTests(PitchRivalsTestCase):
         self.assertIn("Usage: /bake <name>: <change>", out)
 
     def test_plain_bake_still_folds_the_card(self):
-        self.sort_replies = [{"changes": [{"note": 1, "field": "fears", "action": "add",
-                                           "text": "Being benched."}]}]
-        self.run_command(main.handle_add, "Maddie: benched", ["c", "a"])
-        self.packs = self.sync()
+        self.add_to_card("fears", "Being benched.")
         changed, _ = self.run_command(main.handle_bake, "Maddie", ["y"])
         self.assertTrue(changed)
 

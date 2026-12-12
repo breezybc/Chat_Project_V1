@@ -1,0 +1,23 @@
+# Stock qwen3.5:9b without its vision part (the 0.9 GB "clip" projector), so
+# it takes 5.6 GB instead of 6.6 GB. Same weights, renderer/parser and
+# sampling defaults as the stock model; it just can't read images, which
+# the engine never sends.
+#
+# The FROM line is the stock model's weights blob on THIS PC. On another PC,
+# pull qwen3.5:9b first, then run:  ollama show --modelfile qwen3.5:9b
+# It prints two FROM lines: keep the first (about 5.6 GB, the weights) and
+# drop the second (about 0.9 GB, the projector). Same model ID 56671c2ab938
+# means the same blob name, only the user folder differs.
+#
+#   ollama create qwen3.5-9b-text -f tools/models/qwen3.5-9b-text.Modelfile
+#   $env:STORY_MODEL = "qwen3.5-9b-text"      (or setx STORY_MODEL qwen3.5-9b-text)
+FROM C:\Users\EricZhang\.ollama\models\blobs\sha256-02d45dc1cf451ba2475ac33b301c2dd8f985abe4c182ce04a1f2f5bf0260278d
+TEMPLATE {{ .Prompt }}
+RENDERER qwen3.5
+PARSER qwen3.5
+PARAMETER stop <|im_end|>
+PARAMETER stop <|endoftext|>
+PARAMETER presence_penalty 1.5
+PARAMETER temperature 1
+PARAMETER top_k 20
+PARAMETER top_p 0.95

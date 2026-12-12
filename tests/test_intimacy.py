@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 import conversation as conversation_module  # noqa: E402
 import intimacy  # noqa: E402
@@ -213,6 +214,8 @@ class IntimacyEngineTests(EngineTestCase):
 
     def sync(self, cast=AGED_CAST, user=AGED_USER, setting="explicit"):
         self.store.sync_story("Test Story", cast, user, settings={"intimacy": setting})
+        # A playthrough copies the cards when it starts (Dec 11): a new one.
+        self.thread_id = self.store.create_thread(self.story_id)
         self.conv = self.open()
         # Jordan and Taylor are out in the kitchen.
         for name in ("Jordan", "Taylor"):

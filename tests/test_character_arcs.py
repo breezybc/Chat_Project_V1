@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 from card_edits import (  # noqa: E402
     CardEditError,
@@ -235,18 +236,24 @@ class PlaythroughTests(EngineTestCase):
     def test_pinned_card_text_cannot_change(self):
         cast = [dict(CAST[0], fears=["Losing the cafe."], pinned=["Losing the cafe."]), *CAST[1:]]
         self.store.sync_story("Test Story", cast, USER)
-        conv = self.open()
+        conv = self.open(self.store.create_thread(self.story_id))
         self.say("Hi", "Alex", conv=conv)
         conv.accept_arc_changes("Alex", [{"by": "engine", "field": "fears", "action": "remove",
                                           "old": "Losing the cafe."}])
         self.assertEqual(conv.profile("Alex")["fears"], ["Losing the cafe."])
         self.assertIn("pinned", conv.arc_warnings[0])
 
-    def test_card_changes_still_apply_underneath(self):
+    def test_card_changes_reach_a_playthrough_by_update(self):
+        # Each playthrough keeps its own copy of the cards (Eric, Dec 11).
         self.say("Hi", "Alex")
         self.conv.accept_arc_changes("Alex", [self.ADD])
         self.store.sync_story("Test Story", [dict(CAST[0], personality="Loud."), *CAST[1:]], USER)
+        conv = self.open()
+        self.assertEqual(conv.profile("Alex")["personality"], "Outgoing. Has started covering for Jordan.")
+        self.assertEqual(conv.card_differences("Alex"), [("personality", "Outgoing.", "Loud.")])
+        conv.update_card_copy("Alex", ["personality"])
         self.assertEqual(self.open().profile("Alex")["personality"], "Loud. Has started covering for Jordan.")
+        self.assertEqual(self.open().card_differences("Alex"), [])
 
     def test_router_and_agency_see_the_new_version(self):
         self.say("Hi", "Alex")

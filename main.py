@@ -4,13 +4,23 @@ The engine (`Conversation`) never prints; this module renders its events and
 turns typed commands into engine calls. A web UI can replace this file.
 """
 
+import json
 import logging
 import os
+import re
 import shutil
+import sys
+from pathlib import Path
+
+# The engine's modules are in engine/ (Dec 11 tidy-up).
+sys.path.insert(0, str(Path(__file__).resolve().parent / "engine"))
 
 from agency import LEVEL_NAMES
 from card_edits import (
     CARD_BOOKKEEPING,
+    apply_changes,
+    changes_between as card_changes_between,
+    field_differences,
     CARD_SIZE_GUIDE,
     EVOLVE_MIN_MESSAGES,
     CardEditError,
@@ -30,6 +40,7 @@ from character_state import LEVEL_WORDS
 from conversation import Conversation
 import llm_client
 import perception
+import terminal_ui as ui
 import time_skip
 from length_profiles import LENGTH_MODES
 from storage import DEFAULT_DB_PATH, Store
@@ -49,6 +60,7 @@ Commands:
                     (/skip next morning, the film room). Everyone is placed plausibly.
 /retry            - regenerate the latest AI replies, keeping your message
 /undo             - permanently delete your last turn and every reply to it
+/info             - show the turn, story day, last scene's effort, thinking and other settings
 /scene            - show where everyone is and who is with you
 /decisions        - show open decisions and where each character stands
 /relationships [name] - how each AI character feels about everyone, and why
@@ -73,11 +85,10 @@ Commands:
 /save <name>      - name a save point here, to come back to later
 /saves            - list this playthrough's save points
 /restore <name>   - copy this playthrough as it was at a save point and switch to the copy
-/reload           - re-read the story packs (edits apply here from the next message),
-                    list what changed, and sort any notes in the cards' "inbox"
-/add <name>: <note> - add something to a character, in the card (every playthrough)
-                    or this playthrough only (before turn 1: how they start in it);
-                    you approve where it goes
+/reload           - re-read the story packs and sort any notes in the cards' "inbox"; card
+                    edits reach new playthroughs, and this one only with /card update
+/add <name>: <note> - add something to a character in this playthrough only (before
+                    turn 1: how they start in it); you approve where it goes
 /evolve [name]    - review the changes the engine suggests from how characters have
                     been changing (or, with none waiting, from the recent story);
                     you accept, edit or reject each one (it applies here only)
@@ -87,32 +98,68 @@ Commands:
 /meanwhile [on|off] - on /continue, when nobody with you has anything to say, let a
                     character away from you act on their reasons in a short cut-away
 /card <name>      - show a character as they are in this playthrough, and what changed
+/card edit <name> - edit this playthrough's copy of a character's card in a file; only
+                    this playthrough changes (/undo takes the change back with the turn)
+/card update <name> - take edits made to the story's card file since this playthrough
+                    copied it; you pick which fields
 /bake <name>: <change> - change a character in this playthrough, from the next message
                     on (earlier messages keep who they were; /undo takes it back);
                     before turn 1 it sets how they start in this playthrough
-/bake <name> [playthrough] - fold a card's changes into its written fields; with
-                    "playthrough", this playthrough's changes too (every
-                    playthrough then starts from that version)
+/bake <name> [playthrough] - fold a card's changes into the story's card file; with
+                    "playthrough", this playthrough's changes too (new playthroughs
+                    start from that version; running ones keep their copy)
+/color [on|off]   - colored speaker names and dimmed narration (off when NO_COLOR is set
+                    or the output isn't a terminal)
 /debug            - show why the router picks each speaker, each decision check,
                     relationship events and changes, new memories, each fix to a reply,
                     and who perceived each message (every message is shown in full)
-/help             - show this list
+/help [topic]     - the most used commands; /help play | settings | inspect | characters |
+                    story | all, or /help /<command> for one command
 /quit             - exit
 
 Prefix a message, /continue or /retry with {THINK_PREFIX} to think for that turn only.
-Ctrl+C while characters are replying cancels the turn without saving it."""
+Ctrl+C while characters are replying cancels the turn without saving it.
+Up arrow recalls earlier lines; Tab completes commands and character names."""
+
+# /help groups (Dec 11): plain /help shows "start"; the rest by name.
+HELP_TOPICS = {
+    "start": ["/continue", "/skip", "/retry", "/undo", "/info", "/scene", "/card", "/help", "/quit"],
+    "play": ["/continue", "/skip", "/retry", "/undo", "/save", "/saves", "/restore"],
+    "settings": ["/think", "/length", "/narrator", "/pov", "/meanwhile", "/milestones", "/model",
+                 "/color", "/debug"],
+    "inspect": ["/info", "/scene", "/decisions", "/relationships", "/memories", "/state", "/changes",
+                "/debug"],
+    "characters": ["/card", "/add", "/evolve", "/bake", "/reload", "/milestones"],
+    "story": ["/stories", "/story", "/threads", "/new", "/load", "/rename", "/delete", "/fork",
+              "/save", "/saves", "/restore"],
+}
+COMMAND_ALIASES = ["/reset", *LENGTH_ALIASES]
+KNOWN_COMMANDS = sorted({key.split()[0] for key in ui.help_entries(HELP)} | set(COMMAND_ALIASES))
+# Words Tab offers after a command, before character names.
+COMMAND_WORDS = {
+    "/card": ["edit", "update"],
+    "/help": [*HELP_TOPICS.keys(), "all"],
+    "/length": list(LENGTH_MODES),
+    "/bake": ["playthrough"],
+    "/threads": ["all"],
+    **{command: ["on", "off"] for command in ("/think", "/narrator", "/pov", "/meanwhile",
+                                                "/milestones", "/color")},
+}
+CURRENT_NAMES = []  # the open playthrough's character names (open_conversation fills it)
+HISTORY_PATH = Path(__file__).resolve().parent / "data" / "input_history.txt"
 
 
 def print_segments(speaker, segments):
     voiced = next((segment for segment in segments if segment.get("voice")), None)
     if voiced:
         role = f", {voiced['role']}" if voiced.get("role") else ""
-        print(f"\n{speaker} (as {voiced['voice']}{role}):")
+        extra = f" (as {voiced['voice']}{role})"
+        print(f"\n{ui.speaker(speaker, extra=extra)}")
     else:
-        print(f"\n{speaker}:")
+        print(f"\n{ui.speaker(speaker)}")
     for segment in segments:
         if segment["type"] == "narration":
-            print(f"*{segment['text']}*")
+            print(ui.narration(segment["text"]))
         else:
             print(segment["text"])
 
@@ -139,6 +186,7 @@ class Renderer:
 
     def __init__(self):
         self.debug = False
+        self.last_status = None  # the latest batch's turn, scene effort and thinking, for /info
         self.milestone = None  # the latest milestone, until it's offered
         self.muffled = set()   # muffled voices shown since the last message heard or seen
 
@@ -175,28 +223,27 @@ class Renderer:
                     f"- {event['reason']}]"
                 )
         elif kind == "batch_status":
-            scene = event["tier"].upper()
-            if event["focus"] == "action":
-                scene += " ACTION"
-            where = f" | Off-screen: {event['location']}" if event.get("location") else ""
-            status = (
-                f"[Turn {event['turn']}{where} | Scene: {scene} ({event['source']}) | "
-                f"thinking {'on' if event['thinking'] else 'off'}"
-            )
-            if event["tier"] == "high" and not event["thinking"]:
-                status += f" | /think on or prefix {THINK_PREFIX} for deeper replies"
-            print(f"\n{status}]")
+            # Dec 11 (Eric): the turn, scene effort and thinking show only in
+            # /info (and /debug). An off-screen scene still says where it is.
+            self.last_status = event
+            if self.debug:
+                print(f"\n[{status_line(event)}]")
+            elif event.get("location"):
+                print(f"\n{ui.system('[Off-screen: ' + event['location'] + ']')}")
         elif kind == "end":
-            print("\n[The interaction has naturally concluded.]")
-            if event.get("reason"):
-                print(f"[Router: {event['reason']}]")
+            # Dec 11 (Eric's QOL ask): printed nearly every turn, so /debug only.
+            if self.debug:
+                print("\n[The interaction has naturally concluded.]")
+                if event.get("reason"):
+                    print(f"[Router: {event['reason']}]")
         elif kind == "example":
             if self.debug:
                 print(f"\n[example for {event['speaker']}: {event['name']}]")
         elif kind == "limit":
-            print(f"\n[Response limit reached: {event['count']} AI responses for a {event['tier']} scene.]")
+            if self.debug:
+                print(f"\n[Response limit reached: {event['count']} AI responses for a {event['tier']} scene.]")
         elif kind == "notice":
-            print(f"\n[{event['text']}]")
+            print(f"\n{ui.system('[' + event['text'] + ']')}")
         elif kind == "decision":
             if self.debug:
                 print_decision_event(event)
@@ -414,23 +461,59 @@ def print_decision_event(event):
         print(f"\n[decision #{decision_id}: withdrawn]")
 
 
-def print_settings(conversation):
-    print(
-        f"\n[thinking {'on' if conversation.thinking else 'off'} | "
-        f"length {conversation.length_mode} | "
-        f"narrator {'on' if conversation.narrator_enabled else 'off'} | "
-        f"pov {'on' if conversation.pov else 'off'}]"
-    )
+def on_off(value):
+    return "on" if value else "off"
+
+
+def status_line(event):
+    """One batch's status: turn, where (if off-screen), scene effort, thinking."""
+    scene = event["tier"].upper()
+    if event["focus"] == "action":
+        scene += " ACTION"
+    where = f" | Off-screen: {event['location']}" if event.get("location") else ""
+    line = (f"Turn {event['turn']}{where} | Scene: {scene} ({event['source']}) | "
+            f"thinking {on_off(event['thinking'])}")
+    if event["tier"] == "high" and not event["thinking"]:
+        line += f" | /think on or prefix {THINK_PREFIX} for deeper replies"
+    return line
+
+
+def print_info(conversation, renderer=None):
+    """/info: the playthrough's status and settings (Dec 11: these no longer
+    print on every turn)."""
+    print(f"\n{conversation.story['title']} | {conversation.thread_title} (#{conversation.thread_id})")
+    print(f"  Turn {conversation.current_turn} | story day {conversation.memory.day + 1}")
+    try:
+        where = conversation.scene_manager.active_location()
+    except Exception:
+        where = None
+    if where:
+        print(f"  You are at: {where}")
+    last = getattr(renderer, "last_status", None)
+    if last:
+        print(f"  Last scene: {status_line(last)}")
+    print(f"  Thinking {on_off(conversation.thinking)} | length {conversation.length_mode} | "
+          f"narrator {on_off(conversation.narrator_enabled)} | pov {on_off(conversation.pov)}")
+    print(f"  Meanwhile {on_off(conversation.meanwhile)} | milestones {on_off(conversation.milestones)} | "
+          f"debug {on_off(getattr(renderer, 'debug', False))} | color {on_off(ui.colour_enabled())}")
+    explicit = llm_client.INTIMATE_MODEL or "same as main"
+    print(f"  Model {llm_client.MODEL} | explicit turns: {explicit}")
+
+
+def print_setting(name, value):
+    """Confirm one changed setting; /info shows them all."""
+    shown = on_off(value) if isinstance(value, bool) else value
+    print(f"\n[{name} {shown}]")
 
 
 def open_conversation(store, thread_id, renderer, quiet=False):
     conversation = Conversation(store, thread_id, on_event=renderer)
+    ui.USER_NAME = conversation.user_character["name"]
+    # For Tab completion: this playthrough's characters, the user's last.
+    CURRENT_NAMES[:] = [profile["name"] for profile in conversation.story["characters"]] + [ui.USER_NAME]
     if quiet:
         return conversation
-    print(
-        f"\n=== {conversation.story['title']} | {conversation.thread_title} "
-        f"(#{thread_id}) | turn {conversation.current_turn} ==="
-    )
+    print(f"\n=== {conversation.story['title']} | {conversation.thread_title} (#{thread_id}) ===")
     recap = conversation.recent_messages(RECAP_MESSAGES)
     if recap and conversation.pov:
         # What the user character perceived; off-screen scenes in full.
@@ -446,58 +529,32 @@ def open_conversation(store, thread_id, renderer, quiet=False):
         print("\n--- End of recap ---")
     elif conversation.story.get("premise"):
         print(f"\n{conversation.story['premise']}")
-    print_settings(conversation)
+    print("\n[/info shows the turn, story day and settings.]")
     for warning in conversation.arc_warnings:
         print(f"\n[Playthrough change warning: {warning}]")
     return conversation
 
 
-def _field_changes(before, after):
-    """Names of the card fields that differ, relationships one by one."""
-    changed = []
-    for key in dict.fromkeys([*before, *after]):
-        if key in CARD_BOOKKEEPING:
-            continue
-        old, new = before.get(key), after.get(key)
-        if key == "relationships" and isinstance(old or {}, dict) and isinstance(new or {}, dict):
-            old, new = old or {}, new or {}
-            changed += [f"relationships.{name}" for name in dict.fromkeys([*old, *new])
-                        if old.get(name) != new.get(name)]
-        elif old != new:
-            changed.append(key)
-    return changed
-
-
 def reload_report(old, new):
-    """Lines saying what /reload changed in this playthrough: which card
-    fields, the story file, and whether starting relationship values moved."""
+    """Lines saying what /reload found for this playthrough (Dec 11: it keeps
+    its own copy of the cards, so card edits reach it only by /card update):
+    characters new to the story, cards that now differ from this
+    playthrough's copy, and whether story.json changed."""
     lines = []
-    for name, profile in new.card_profiles.items():
-        before = old.card_profiles.get(name)
-        if before is None:
-            lines.append(f"{name} is new in this story.")
-            continue
-        fields = _field_changes(before, profile)
-        if fields:
-            lines.append(f"{name}: {', '.join(fields)} changed.")
-        moved = [
-            other for other, entry in (profile.get("relationships") or {}).items()
-            if {k: v for k, v in entry.items() if k != "note"}
-            != {k: v for k, v in ((before.get("relationships") or {}).get(other) or {}).items() if k != "note"}
-        ]
-        if moved:
-            lines.append(
-                f"  {name}'s starting feelings toward {', '.join(moved)} changed: what happened "
-                "in this playthrough stays on top, so the current values move by the same amount."
-            )
-    for name in old.card_profiles:
-        if name not in new.card_profiles:
+    for name in new.new_card_copies:
+        lines.append(f"{name} is new in this story: this playthrough has a copy of their card now.")
+    for name in old.original_cards:
+        if name not in new.original_cards:
             lines.append(f"{name} is no longer in this story.")
-    user_fields = _field_changes(old.user_character, new.user_character)
-    if user_fields:
-        lines.append(f"{new.user_character['name']} (you): {', '.join(user_fields)} changed.")
+    for name in new.original_cards:
+        if name in new.new_card_copies:
+            continue
+        fields = [field for field, _, _ in new.card_differences(name)]
+        if fields:
+            lines.append(f"{name}'s card differs from this playthrough's copy ({', '.join(fields)}): "
+                         f"/card update {name} takes it in.")
     if old.story["settings"] != new.story["settings"] or old.story.get("premise") != new.story.get("premise"):
-        lines.append("story.json changed.")
+        lines.append("story.json changed (it applies here from the next message).")
     return lines
 
 
@@ -650,52 +707,181 @@ def find_card(pack, name):
 
 
 def handle_add(packs, conversation, argument):
-    """/add <name>: <note>. For an AI character in a story that has begun,
-    first asks where the change goes: the card file (every playthrough) or
-    this playthrough only. Returns True if the card file changed."""
+    """/add <name>: <note>. Changes the character in this playthrough only
+    (Eric, Dec 11: each playthrough has its own copy of the cards; the
+    story's card file changes by editing it, its inbox, or /bake). Before
+    turn 1 it sets how they start in this playthrough. Returns False (the
+    card file never changes)."""
     name, sep, note = argument.partition(":")
     if not sep or not name.strip() or not note.strip():
         print("\nUsage: /add <name>: <what to add>   e.g. /add Bonnie: terrified of deep water")
         return False
     pack = find_pack(packs, conversation)
-    card_name, path = find_card(pack, name) if pack else (None, None)
+    cast = cast_names(pack) if pack else conversation.character_names + [conversation.user_character["name"]]
+    card_name = find_card_name(conversation, name)
     if not card_name:
         print(f"\nNo character called '{name.strip()}' in this story.")
         return False
-    here = False
-    if card_name in conversation.character_names:
-        question = (
-            "  Save it in (c)ard: every playthrough, or (p)laythrough: this one only?"
-            if conversation.history else
-            "  Save it in (c)ard: every playthrough, or (p)laythrough: how they start in this one only?"
-        )
-        here = ask_choice(question, ["c", "p"], "c") == "p"
-    if here and not conversation.history:
+    if card_name == conversation.user_character["name"]:
+        # You: your copy of the card, which the story doesn't change.
+        print(f"\n[Sorting your note into this playthrough's copy of {card_name}'s card...]")
+        current = conversation.cards[card_name]
+        result = sort_notes(current, [note.strip()], cast)[0]
+        accepted, _ = review_note(card_name, result, from_inbox=False)
+        if accepted:
+            edited, warnings = apply_changes(current, accepted)
+            for warning in warnings:
+                print(f"  [{warning}]")
+            conversation.edit_card_copy(card_name, edited)
+            print(f"\n[Your character has changed in this playthrough's copy of the card only.]")
+        return False
+    if not conversation.history:
         print(f"\n[Sorting your note into how {card_name} starts in this playthrough...]")
-        result = sort_notes(conversation.profile(card_name), [note.strip()], cast_names(pack))[0]
+        result = sort_notes(conversation.profile(card_name), [note.strip()], cast)[0]
         accepted, _ = review_note(card_name, result, from_inbox=False)
         if accepted:
             conversation.accept_arc_changes(card_name, accepted)
             print(starting_change_note(card_name))
         return False
-    if here:
-        print(f"\n[Sorting your note into {card_name} as they are in this playthrough...]")
-        current = conversation.profile(card_name)
-        result = sort_notes(current, [note.strip()], cast_names(pack))[0]
-        accepted, _ = review_note(card_name, result, from_inbox=False)
-        if accepted:
-            conversation.accept_arc_changes(card_name, accepted)
-            print(
-                f"\n[{card_name} has changed in this playthrough only, from the next message on. "
-                f"/card {card_name} lists it; /undo of your last turn takes it back with the turn. "
-                f"/bake {card_name} playthrough would write it into the card for every playthrough.]"
-            )
-        return False
-    data = read_card(path)
-    print(f"\n[Sorting your note into {card_name}'s card...]")
-    result = sort_notes(effective_card(data)[0], [note.strip()], cast_names(pack))[0]
+    print(f"\n[Sorting your note into {card_name} as they are in this playthrough...]")
+    result = sort_notes(conversation.profile(card_name), [note.strip()], cast)[0]
     accepted, _ = review_note(card_name, result, from_inbox=False)
-    return save_card_changes(card_name, path, accepted) if accepted else False
+    if accepted:
+        conversation.accept_arc_changes(card_name, accepted)
+        print(
+            f"\n[{card_name} has changed in this playthrough only, from the next message on. "
+            f"/card {card_name} lists it; /undo of your last turn takes it back with the turn. "
+            f"/bake {card_name} playthrough would write it into the story's card, which new "
+            f"playthroughs start from.]"
+        )
+    return False
+
+
+def find_card_name(conversation, name):
+    """A character with a card in this playthrough (you included), matched
+    case-insensitively."""
+    wanted = name.strip().casefold()
+    return next((n for n in conversation.cards if n.casefold() == wanted
+                 and (n in conversation.character_names or n == conversation.user_character["name"])), None)
+
+
+def _short(value, limit=160):
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def card_edit_path(conversation, name):
+    folder = DEFAULT_DB_PATH.parent / "card_edits" / f"playthrough_{conversation.thread_id}"
+    return folder / f"{re.sub(r'[^A-Za-z0-9_-]+', '_', name).strip('_').lower() or 'card'}.json"
+
+
+def edit_card_copy(conversation, argument):
+    """/card edit <name>: write this playthrough's version of the character to
+    a file, wait while you edit it, then show what changed and, on yes, make
+    it so in this playthrough only. Text fields, lists, relationship notes
+    and trust become changes made here (undone with the turn); other fields
+    go in this playthrough's copy of the card. Returns True if anything
+    changed."""
+    name = find_card_name(conversation, argument) if argument else None
+    if not name:
+        names = [*conversation.character_names, conversation.user_character["name"]]
+        print(f"\nUsage: /card edit <name>  ({', '.join(names)})")
+        return False
+    is_user = name == conversation.user_character["name"]
+    current = conversation.cards[name] if is_user else conversation.profile(name)
+    written = {key: value for key, value in current.items() if key not in CARD_BOOKKEEPING}
+    path = card_edit_path(conversation, name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(written, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"\n{name}, as they are in this playthrough, is in:\n  {path}")
+    if hasattr(os, "startfile"):
+        try:
+            os.startfile(path)   # opens it in your default editor for .json (Windows)
+        except OSError:
+            pass
+    print("Edit and save it. Only this playthrough changes; the story's card file doesn't.")
+    while True:
+        answer = input("Press Enter when you've saved it (or type cancel): ").strip().lower()
+        if answer == "cancel":
+            print("[Nothing changed.]")
+            return False
+        try:
+            edited = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            print(f"  [The file isn't valid JSON yet: {error}. Fix it and press Enter again.]")
+            continue
+        if not isinstance(edited, dict):
+            print("  [The file should hold one { … } object. Fix it and press Enter again.]")
+            continue
+        if str(edited.get("name") or name) != name:
+            print(f"  [Renaming isn't possible here: keep \"name\": \"{name}\". Fix it and press Enter again.]")
+            continue
+        break
+    edited["name"] = name
+    for key in CARD_BOOKKEEPING:
+        if key in current:
+            edited[key] = current[key]
+    if is_user:
+        differences = field_differences(current, edited)
+        changes, other = [], differences
+    else:
+        changes, other = card_changes_between(current, edited)
+    if not changes and not other:
+        print("[No changes.]")
+        return False
+    print(f"\n{name} in this playthrough:")
+    for change in changes:
+        show_change(change)
+    for field, before, after in other:
+        print(f"  {field} (in this playthrough's copy of the card)")
+        print(f"    was: {_short(before)}")
+        print(f"    now: {_short(after)}")
+    if ask_choice("Make these changes? (y)es, (n)o", ["y", "n"], "y") != "y":
+        print("[Nothing changed.]")
+        return False
+    conversation.edit_card_copy(name, edited)
+    when = "from the next message on" if conversation.history else "from the start"
+    undo = (" /undo of your last turn takes back the text changes with the turn; changes to the "
+            "copy of the card itself stay." if conversation.history and changes and not is_user else "")
+    print(f"\n[{name} has changed in this playthrough only, {when}.{undo}]")
+    return True
+
+
+def update_card_copy(conversation, argument):
+    """/card update <name>: the fields where the story's card file now
+    differs from this playthrough's copy; you pick which to take in. What
+    changed in this playthrough stays on top. Returns True if anything
+    changed."""
+    name = find_card_name(conversation, argument) if argument else None
+    if not name:
+        names = [*conversation.character_names, conversation.user_character["name"]]
+        print(f"\nUsage: /card update <name>  ({', '.join(names)})")
+        return False
+    differences = conversation.card_differences(name)
+    if not differences:
+        print(f"\n[{name}'s card file matches this playthrough's copy.]")
+        return False
+    print(f"\n{name}'s card file differs from this playthrough's copy in "
+          f"{plural(len(differences), 'field')}:")
+    chosen, take_all = [], False
+    for field, here, there in differences:
+        print(f"\n  {field}")
+        print(f"    this playthrough's copy: {_short(here)}")
+        print(f"    card file:               {_short(there)}")
+        if take_all:
+            chosen.append(field)
+            continue
+        answer = ask_choice("  Take the card file's version? (y)es, (n)o, (a)ll the rest", ["y", "n", "a"], "y")
+        if answer in ("y", "a"):
+            chosen.append(field)
+        take_all = answer == "a"
+    if not chosen:
+        print("[Nothing changed.]")
+        return False
+    conversation.update_card_copy(name, chosen)
+    print(f"\n[{name}'s copy in this playthrough now has the card file's {', '.join(chosen)}, from the "
+          f"next message on. What changed in this playthrough stays on top. /undo doesn't take this back.]")
+    return True
 
 
 def find_character(conversation, name):
@@ -943,8 +1129,9 @@ def handle_bake(packs, conversation, argument):
         print(f"    now: {after}")
     print(
         f"\nThis rewrites {path.name}: its change list is cleared and its pinned text moves "
-        f"to \"pinned\". Every playthrough of {conversation.story['title']} starts from this "
-        f"version. The old file is kept as {path.name}.bak."
+        f"to \"pinned\". New playthroughs of {conversation.story['title']} start from this "
+        f"version; playthroughs already started keep their own copy (/card update {card_name} "
+        f"takes it in). The old file is kept as {path.name}.bak."
     )
     if ask_choice("Bake? (y)es, (n)o", ["y", "n"], "n") != "y":
         print("[Nothing changed.]")
@@ -990,7 +1177,7 @@ def bake_playthrough(packs, conversation, argument):
         print(
             f"\n[{name} has changed in this playthrough, from the next message on; earlier messages "
             f"keep who {name} was. /undo of your last turn takes it back, and /card {name} lists it. "
-            f"/bake {name} playthrough would write it into the card for every playthrough.]"
+            f"/bake {name} playthrough would write it into the story's card, which new playthroughs start from.]"
         )
     return False
 
@@ -1000,7 +1187,7 @@ def starting_change_note(name):
         f"\n[{name} starts this playthrough changed; the card and other playthroughs are "
         f"unchanged. It stays for the whole playthrough (/undo doesn't remove it), and copies "
         f"made with /fork or /restore keep it. /card {name} lists it; /bake {name} playthrough "
-        f"would write it into the card for every playthrough.]"
+        f"would write it into the story's card, which new playthroughs start from.]"
     )
 
 
@@ -1078,7 +1265,7 @@ def handle_length_command(conversation, argument):
         print(f"\nUsage: /length {'|'.join(LENGTH_MODES)}")
         return
     conversation.set_length_mode(argument)
-    print_settings(conversation)
+    print_setting("length", conversation.length_mode)
 
 
 def plural(count, word):
@@ -1178,8 +1365,9 @@ def main():
     print("=" * 45)
     print("            STORY ENGINE")
     print("=" * 45)
-    print(HELP)
+    print(ui.grouped_help(HELP, HELP_TOPICS))
     conversation = open_conversation(store, thread_id, renderer)
+    ui.setup_input(KNOWN_COMMANDS, COMMAND_WORDS, lambda: CURRENT_NAMES, str(HISTORY_PATH))
 
     while True:
         try:
@@ -1215,7 +1403,14 @@ def main():
             print("Ending conversation.")
             break
         elif command == "/help":
-            print(HELP)
+            print(ui.grouped_help(HELP, HELP_TOPICS, argument))
+        elif command == "/color":
+            value = parse_toggle(argument.lower(), ui.colour_enabled())
+            if value is None:
+                print("\nUsage: /color [on|off]")
+            else:
+                ui.set_colour(value)
+                print_setting("color", value)
         elif command == "/continue":
             result = run_engine_action(
                 lambda: conversation.continue_conversation(
@@ -1247,6 +1442,8 @@ def main():
                 print(f"\nLast turn permanently deleted. Now at turn {conversation.current_turn}.")
             else:
                 print("\nThere is no previous turn to undo.")
+        elif command == "/info":
+            print_info(conversation, renderer)
         elif command == "/scene":
             print("\nCurrent scene state:")
             print(conversation.scene_manager.describe())
@@ -1286,21 +1483,21 @@ def main():
                 print("\nUsage: /think [on|off]")
             else:
                 conversation.set_thinking(value)
-                print_settings(conversation)
+                print_setting("thinking", conversation.thinking)
         elif command == "/narrator":
             value = parse_toggle(argument.lower(), conversation.narrator_enabled)
             if value is None:
                 print("\nUsage: /narrator [on|off]")
             else:
                 conversation.set_narrator(value)
-                print_settings(conversation)
+                print_setting("narrator", conversation.narrator_enabled)
         elif command == "/pov":
             value = parse_toggle(argument.lower(), conversation.pov)
             if value is None:
                 print("\nUsage: /pov [on|off]")
             else:
                 conversation.set_pov(value)
-                print_settings(conversation)
+                print_setting("pov", conversation.pov)
         elif command == "/model":
             handle_model_command(argument)
         elif command == "/length":
@@ -1315,13 +1512,14 @@ def main():
             old = conversation
             conversation = open_conversation(store, conversation.thread_id, renderer, quiet=True)
             changes = reload_report(old, conversation)
-            print(f"\n[Reloaded {plural(len(packs), 'story pack')}.]")
+            print(f"\n[Reloaded {plural(len(packs), 'story pack')}. New playthroughs start from "
+                  f"the cards as they are now.]")
             if changes:
-                print("[Changed, in this playthrough from the next message on:]")
                 for line in changes:
                     print(f"  {line}")
             else:
-                print("[No changes to this story's cards or story file.]")
+                print("[This playthrough's copies of the cards match the story's cards, and "
+                      "story.json is unchanged.]")
             for warning in conversation.arc_warnings:
                 print(f"\n[Playthrough change warning: {warning}]")
         elif command in ("/add", "/bake"):
@@ -1334,7 +1532,15 @@ def main():
         elif command == "/evolve":
             run_engine_action(lambda: handle_evolve(conversation, argument))
         elif command == "/card":
-            show_card(conversation, argument)
+            action, _, rest = argument.partition(" ")
+            if action.lower() in ("edit", "update"):
+                handler = edit_card_copy if action.lower() == "edit" else update_card_copy
+                if run_engine_action(lambda: handler(conversation, rest.strip())):
+                    conversation = open_conversation(store, conversation.thread_id, renderer, quiet=True)
+                    for warning in conversation.arc_warnings:
+                        print(f"\n[Playthrough change warning: {warning}]")
+            else:
+                show_card(conversation, argument)
         elif command == "/state":
             name = find_character(conversation, argument) if argument else None
             if argument and not name:
@@ -1445,7 +1651,9 @@ def main():
             print(f"\n[Copied {copied} into conversation #{new_id}. Switching to the copy.]")
             conversation = open_conversation(store, new_id, renderer)
         else:
-            print(f"\nUnknown command: {command}. Type /help for the list.")
+            close = ui.suggest(command, KNOWN_COMMANDS)
+            hint = f" Did you mean {close}?" if close else ""
+            print(f"\nUnknown command: {command}.{hint} Type /help for the list.")
 
 
 if __name__ == "__main__":

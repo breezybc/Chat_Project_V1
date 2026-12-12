@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 from absence_guard import find_absent, placed_here  # noqa: E402
 from prompts import build_turn_prompt  # noqa: E402

@@ -11,8 +11,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
-from test_persistence import EngineTestCase  # noqa: E402
+from test_persistence import CAST, USER, EngineTestCase  # noqa: E402
 
 FRIENDS = {"by": "user", "pinned": True, "field": "personality",
            "text": "Already close friends with Jordan.", "reason": "your note"}
@@ -201,6 +202,61 @@ class PlaythroughListTests(EngineTestCase):
         self.assertIn("covering", copy.profile("Alex")["personality"])
         self.assertIsNone(self.store.get_thread(copy_id)["forked_from"])
         self.assertFalse(self.store.delete_thread(self.thread_id))
+
+
+
+class CardCopyTests(EngineTestCase):
+    """Each playthrough's own copy of the cards (Eric, Dec 11): taken when it
+    first opens; the story's cards then change only new playthroughs."""
+
+    def test_the_copy_is_saved_with_the_playthrough(self):
+        cards = self.store.get_thread(self.thread_id)["settings"]["cards"]
+        self.assertEqual(sorted(cards), ["Alex", "Eric", "Jordan", "Taylor"])
+        self.assertEqual(cards["Alex"]["personality"], "Outgoing.")
+
+    def test_editing_the_story_card_leaves_a_started_playthrough(self):
+        self.say("Hi", "Alex")
+        self.store.sync_story("Test Story", [dict(CAST[0], personality="Loud."), *CAST[1:]],
+                              dict(USER, personality="Grumpy."))
+        same = self.open()
+        self.assertEqual(same.profile("Alex")["personality"], "Outgoing.")
+        self.assertEqual(same.user_character["personality"], "Curious.")
+        self.assertEqual(same.original_card("Alex")["personality"], "Loud.")
+        self.assertEqual(same.card_differences("Eric"), [("personality", "Curious.", "Grumpy.")])
+        fresh = self.open(self.store.create_thread(self.story_id))
+        self.assertEqual(fresh.profile("Alex")["personality"], "Loud.")
+        self.assertEqual(fresh.user_character["personality"], "Grumpy.")
+
+    def test_an_older_save_gets_its_copy_when_first_opened(self):
+        settings = self.store.get_thread(self.thread_id)["settings"]
+        settings.pop("cards")
+        self.store.update_thread_settings(self.thread_id, settings)
+        self.store.sync_story("Test Story", [dict(CAST[0], personality="Loud."), *CAST[1:]], USER)
+        older = self.open()
+        self.assertEqual(older.profile("Alex")["personality"], "Loud.")   # today's card
+        self.assertIn("cards", self.store.get_thread(self.thread_id)["settings"])
+        self.store.sync_story("Test Story", CAST, USER)
+        self.assertEqual(self.open().profile("Alex")["personality"], "Loud.")   # kept from then on
+
+    def test_someone_new_to_the_story_joins_with_a_copy(self):
+        self.store.sync_story("Test Story", [*CAST, {"name": "Sam", "personality": "Quiet."}], USER)
+        conv = self.open()
+        self.assertIn("Sam", conv.character_names)
+        self.assertEqual(conv.new_card_copies, ["Sam"])
+        self.assertEqual(self.open().new_card_copies, [])
+
+    def test_someone_no_longer_in_the_story_leaves(self):
+        self.store.sync_story("Test Story", CAST[:2], USER)
+        self.assertEqual(self.open().character_names, ["Alex", "Jordan"])
+
+    def test_forks_and_restores_keep_the_copy(self):
+        self.say("Hi", "Alex")
+        self.conv.save_point("start")
+        self.store.sync_story("Test Story", [dict(CAST[0], personality="Loud."), *CAST[1:]], USER)
+        conv = self.open()
+        conv.update_card_copy("Alex", ["personality"])
+        for copy_id in (conv.fork(), conv.restore_point("start")):
+            self.assertEqual(self.open(copy_id).profile("Alex")["personality"], "Loud.")
 
 
 if __name__ == "__main__":

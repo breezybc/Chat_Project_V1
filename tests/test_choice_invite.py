@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 from choice_invite import EVERYONE, has_pick, in_narration, in_speech  # noqa: E402
 from reply_cleanup import parse_segments  # noqa: E402
@@ -75,6 +76,35 @@ class PickTests(unittest.TestCase):
                      '*She shrugs.* "Why are you asking me?"'):
             self.assertFalse(has_pick(parse_segments(text)), text)
 
+    def test_a_seat_taken_by_flopping_into_it(self):
+        # Error 93, live dec10t_car_hotel: "flops into the middle seat" wasn't a pick.
+        for text in ('*Maddie flops into the middle seat.*', '*Maddie plops down into the back seat.*',
+                     '*Bonnie climbs into the front.*', '*Maddie calls shotgun.*',
+                     '"I\'m sticking with the salmon."'):
+            self.assertTrue(has_pick(parse_segments(text)), text)
+        self.assertFalse(has_pick(parse_segments('*Maddie flops onto the couch.*')))
+
+    def test_a_plan_asked_for_needs_a_plan(self):
+        # Error 93, live dec10t_choice: asked "What do you two want to do after
+        # this?", Bonnie's "I'm sticking with the salmon" counted as her plan.
+        question = "What do you two want to do after this?"
+        for text in ('*Bonnie spears another bite.* "I\'m sticking with the salmon. It\'s actually good."',
+                     '"I\'ll have another mimosa."', '*She points at the dessert menu.*',
+                     '"I\'m so full."', '"Still the salmon."'):
+            self.assertFalse(has_pick(parse_segments(text), question), text)
+        for text in ('"Let\'s hit the beach after this."', '"I\'m heading home. Early practice."',
+                     '"Beach."', '"I want to catch the late movie."', '"We should get drinks at the Rat."',
+                     '*Bonnie grabs her keys and heads for the door.*'):
+            self.assertTrue(has_pick(parse_segments(text), question), text)
+        # An order still answers an order.
+        self.assertTrue(has_pick(parse_segments('"I\'ll have another mimosa."'), "What are you getting?"))
+
+    def test_a_sentence_about_something_else_is_not_a_short_pick(self):
+        for text in ('"It\'s actually good."', '"I\'m so full."', '"That\'s gross."', '"So loud in here."'):
+            self.assertFalse(has_pick(parse_segments(text)), text)
+        for text in ('"Tart."', '"Back right."', '"The scallops!"'):
+            self.assertTrue(has_pick(parse_segments(text)), text)
+
 
 class EngineChoiceTests(EngineTestCase):
     def setUp(self):
@@ -135,6 +165,16 @@ class EngineChoiceTests(EngineTestCase):
         self.assertEqual(event["action"], "kept")
         said = [e for e in self.events if e["type"] == "message" and e["speaker"] == "Taylor"][-1]
         self.assertIn("boring", " ".join(s["text"] for s in said["segments"]))
+
+    def test_an_order_does_not_answer_a_plan(self):
+        # Error 93, live dec10t_choice: the plan asked for, the salmon given.
+        self.models.scripted["Taylor"] = ['"I\'m sticking with the salmon."', '"Let\'s hit the beach."']
+        self.say("Taylor, what do you want to do after this?", "Taylor")
+        prompts = self.prompts_for("Taylor")
+        self.assertIn("NO PICK: The last draft of this turn made no pick", prompts[-1])
+        self.assertIn("the pick is a plan", prompts[-1])
+        [event] = [e for e in self.events if e["type"] == "no_pick"]
+        self.assertEqual(event["action"], "retried")
 
     def test_a_pick_costs_no_retry(self):
         self.models.scripted["Taylor"] = ['"I\'ll have the burger."']
