@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 import turn_router  # noqa: E402
 from turn_router import END_INTERACTION, TurnRouter, parse_reading  # noqa: E402

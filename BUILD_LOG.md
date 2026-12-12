@@ -16,8 +16,8 @@ The detailed record of what was built in each phase, why, and what live runs sho
 | Your asterisks | `*text*` from you is **your** narration, not the Narrator's. It is canon for your character's own actions and for world events, and side characters count as part of the world: what you narrate Coach doing or saying happens. Anything that decides a main character's choice or feelings is a proposal they can refuse. To hear a side character answer, talk to them; the Narrator replies for them. |
 | Plot | Characters control their own decisions and can change the story's direction from their own motives. The user guides and persuades but doesn't override. |
 | Responses per batch | Up to 3. `/continue` runs another batch when the user has nothing to add. |
-| Character files | Two files per character: a short card the model sees (`<name>.json`, at most about 3,000 characters) and author notes it never sees (`<name>.notes.md`). See [CHARACTER_FORMAT.md](CHARACTER_FORMAT.md). |
-| Relationships | Directed (A→B is separate from B→A) and multi-dimensional: trust, warmth, respect, optional attraction, familiarity, tension. The model labels what happened; Python checks each label against the words (the quote must be in the messages; unclear readings count half) and does the arithmetic. Prompts get words, not numbers. Only the AI characters' views are tracked, never the user character's feelings. See [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). |
+| Character files | Two files per character: a short card the model sees (`<name>.json`, at most about 3,000 characters) and author notes it never sees (`<name>.notes.md`). See [CHARACTER_FORMAT.md](docs/CHARACTER_FORMAT.md). |
+| Relationships | Directed (A→B is separate from B→A) and multi-dimensional: trust, warmth, respect, optional attraction, familiarity, tension. The model labels what happened; Python checks each label against the words (the quote must be in the messages; unclear readings count half) and does the arithmetic. Prompts get words, not numbers. Only the AI characters' views are tracked, never the user character's feelings. See [RELATIONSHIPS_AND_MEMORY.md](docs/RELATIONSHIPS_AND_MEMORY.md). |
 | Who knows what | A character's prompt contains only memories and secrets that character witnessed or was told. |
 | Personality change | Two layers. **The card file** is the character as you designed them, and every playthrough starts from it. Your edits (from the `inbox`, `/add` or by hand) are stored as a `changes` list inside the card, applied on load, and pinned. They apply to every conversation of the story and aren't removed by `/undo`. The list keeps only current changes: a change to text an earlier change put in updates that entry. The written fields are only rewritten by `/bake`, on your say-so. **A playthrough's development** comes from `/evolve`, on demand or offered at milestones (time skips, chapter ends). You accept, edit or reject each change. Accepted changes belong to that playthrough only, are tied to a message so `/undo` takes them back, and can't touch pinned text. Mood and intentions (Phase 4.4) will sit on top, in per-message state. |
 | Undo | Permanently deletes the last turn and everything derived from it: scene, decisions, relationships, character state and memories. No redo. **Rule:** derived state lives either in a snapshot column on the message row it followed, or in a row that references its newest source message `ON DELETE CASCADE`. |
@@ -114,7 +114,7 @@ Characters own their decisions. The user's speech and narration suggest a direct
 - `values`, `fears`, `hard_lines`, `persuaded_by`: lists of text. ✅
 - `temperament`: easygoing, steady (the default) or stubborn; shifts every reaction one level. ✅
 - `relationships`: one entry per other character, with `trust` from −2 to +2 and a `note`. ✅
-- Documented in [STORY_PACKS.md](STORY_PACKS.md). ✅
+- Documented in [STORY_PACKS.md](docs/STORY_PACKS.md). ✅
 - `appearance`, `under_stress` (text) and `voice_lines` (list): loaded and in the character prompt. The user character's `appearance` is shown to the others; their voice lines and stress ladder are not, since the model never writes them. ✅
 
 ### Echo guard ✅
@@ -153,7 +153,7 @@ Characters own their decisions. The user's speech and narration suggest a direct
 
 ## Phase 4: Context, relationships, memory and evolving characters
 
-Full design: [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md). Every step must keep the undo rule from Settled decisions, and add offline tests proving `/undo`, `/retry` and `/fork` restore state exactly.
+Full design: [RELATIONSHIPS_AND_MEMORY.md](docs/RELATIONSHIPS_AND_MEMORY.md). Every step must keep the undo rule from Settled decisions, and add offline tests proving `/undo`, `/retry` and `/fork` restore state exactly.
 
 ### 4.1 Context budget ✅
 Code in `context_budget.py`.
@@ -168,7 +168,7 @@ Code in `context_budget.py`.
 - Tests: `tests/test_context_and_relationships.py`. ✅
 
 ### 4.2 Relationship state ✅
-Code in `relationships.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md).
+Code in `relationships.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](docs/RELATIONSHIPS_AND_MEMORY.md).
 - **Storage:** directed pairs with trust, warmth, respect, optional attraction, familiarity and tension. They're stored as changes from the card's starting values in a new `relationship_state` snapshot column (schema version 4), so `/undo`, `/retry` and `/fork` restore them exactly, and tuning a card mid-story still takes effect. ✅
 - **Cards:** extended relationship entries (`warmth`, `respect`, `attraction` from −2 to 2; `familiarity` and `tension` from 0 to 100). Today's `{trust, note}` is still accepted. Attraction is tracked only for pairs whose card sets it, even to 0. Pitch Rivals' cards now use the extended fields. ✅
 - **The events call:** one JSON call after each batch labels what happened between people, using a fixed list of 22 event types. Each event has an actor and a target, says whether it was public, and rates how much it matters to the target (0–2), judged by the target's values and fears. Names are checked, and unknown types are dropped. ✅
@@ -196,7 +196,7 @@ Code in `relationships.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELAT
 - Tests: `tests/test_context_and_relationships.py` covers the arithmetic, caps, fading, witnesses, persuasion, validation, the prompt blocks, undo, retry, fork and the loader. ✅
 
 ### 4.3 Memory store ✅
-Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIPS_AND_MEMORY.md) §3.
+Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](docs/RELATIONSHIPS_AND_MEMORY.md) §3.
 - **Storage (schema version 5):** ✅
   - A `memories` table: events, facts, promises, secrets and summaries (`arc_change` is reserved for 4.4). Each row references its newest source message `ON DELETE CASCADE`.
   - A `memory_knowers` table: who knows each memory, each row tied to the message where they learned it, so undoing a telling takes the knowledge away.
@@ -229,7 +229,7 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
 - `character_state` snapshot: mood and its cause (fades), and current intention.
 - **Initiative** (moved from Phase 3): characters propose plans in the scene through the same decision check; off-scene they can act alone as a "Meanwhile…" beat or an off-screen scene, with a cap on solo actions. Hidden actions are known only to the characters who saw them (4.3).
 
-**Card edits (built Dec 5) ✅** Code in `card_edits.py`; format in [STORY_PACKS.md](STORY_PACKS.md).
+**Card edits (built Dec 5) ✅** Code in `card_edits.py`; format in [STORY_PACKS.md](docs/STORY_PACKS.md).
 - Every card has an `"inbox"` (your notes, in your own words) and a `"changes"` list (small edits applied in order on top of the written fields at load time). ✅
 - Each change records `by` (`user` or `engine`), `pinned`, `field` (a card field or `relationships.<Name>`), `action` (`add`, `replace` or `remove`), `old`, `text`, `reason` and `date`. A hand-written change needs only `field` and `text`, and counts as yours. ✅
 - Your changes are pinned: engine edits can't reword or remove them. A change that no longer fits (its old text is gone) is skipped with a warning on load. ✅
@@ -238,7 +238,7 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
 - Edits apply from the next message, in every conversation of the story. `/undo` doesn't remove them; delete the entry and `/reload`. ✅
 - Tests: `tests/test_card_edits.py`. ✅
 
-**Current changes only, `/bake`, and development per playthrough (built Dec 6) ✅** Code in `card_edits.py` and `character_arcs.py`; format in [STORY_PACKS.md](STORY_PACKS.md).
+**Current changes only, `/bake`, and development per playthrough (built Dec 6) ✅** Code in `card_edits.py` and `character_arcs.py`; format in [STORY_PACKS.md](docs/STORY_PACKS.md).
 - **The problem:** `/evolve` wrote into the card file, so one playthrough's events changed the characters in every other playthrough. Replacements also stacked on top of the changes they replaced, so the file stopped showing who the character is.
 - **Merging:** a change that rewrites or removes text an earlier change put in updates that entry in place. It's only used when it gives the same card as stacking would. ✅
 - **`/bake <name> [playthrough]`:** folds the change list (and, optionally, this playthrough's development) into the written fields, after showing each field before and after. It moves pinned text to a top-level `"pinned"` list, keeps a `.bak` copy, and refuses while a change no longer fits. ✅
@@ -251,7 +251,7 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
 - **`/card <name>`:** the character as they are in this playthrough, with pinned text marked, plus this playthrough's changes. ✅
 - Tests: `tests/test_character_arcs.py` (25). Not tried live yet: the quality of `/evolve`'s proposals with memories and the anchor.
 
-**The automatic evolving system (tentative, not built).** Full description: [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md).
+**The automatic evolving system (tentative, not built).** Full description: [RELATIONSHIPS_AND_MEMORY.md §4](docs/RELATIONSHIPS_AND_MEMORY.md).
 - **Two lists:** a per-character change ledger (development backed by evidence) and plot memory (4.3). Plot facts never go into the card.
 - **Stages:** noticed (from the per-batch relationship-events call, hidden from the model) → confirmed (seen in 2 or more scenes; shown as a "how X has changed" line) → proposed at a milestone (time skip, end of a chapter, or 3 or more confirmed changes) → accepted into the playthrough's development (`character_arcs`, built) or rejected.
 - **Limits:** the optional card field `arc` (`can_change`, `wont_change`) bounds what can change. At most 3 confirmed changes are shown at once. Later: an accepted change can retire a hard line.
@@ -259,7 +259,7 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
 - **Command (tentative):** `/changes <name>` shows the ledger and the scenes behind each change. (`/card <name>` is built.)
 
 ### 4.5 World lore: places
-- `places.json` per pack (canonical name, aliases, parent place, summary, details). The index is always sent; the current place gets its full details; places mentioned recently get their summaries. About 1,000 characters at most. Alias matching in `scene_manager.py`. See [LORE_PLACES.md](LORE_PLACES.md).
+- `places.json` per pack (canonical name, aliases, parent place, summary, details). The index is always sent; the current place gets its full details; places mentioned recently get their summaries. About 1,000 characters at most. Alias matching in `scene_manager.py`. See [LORE_PLACES.md](docs/LORE_PLACES.md).
 - Later: a story calendar (game days, events) and an in-story clock set by `story.json` `start`.
 
 ### 4.6 Supporting cast: who speaks for side characters (steps 1–4 built; 5–8 still advice)
@@ -282,7 +282,7 @@ Code in `memory.py`; the design is in [RELATIONSHIPS_AND_MEMORY.md](RELATIONSHIP
   - Priya opened with "Not now" in about half her answers, even after a prompt rule asking for real answers. Her later answers were real ("Coach wants the footage for the film review by six"). Watch this; per-person `voice_lines` should help.
   - With the router note, Bonnie and Maddie react after Priya in both runs checked.
 
-**Built Dec 6 (step 7, as "walk-ons"):** one-off people for anyone nobody has named. Code in `walk_ons.py`; format and writing advice in [STORY_PACKS.md](STORY_PACKS.md#walk-ons-one-off-people).
+**Built Dec 6 (step 7, as "walk-ons"):** one-off people for anyone nobody has named. Code in `walk_ons.py`; format and writing advice in [STORY_PACKS.md](docs/STORY_PACKS.md#walk-ons-one-off-people).
 - **The pack side:** `story.json` `walk_ons` has `roles` (role, description, speech_style, voice_lines and a pool of names) and `hooks` (small pieces of news that move the plot). ✅
 - **Bringing one in:** the router can pick `Narrator` with `"walk_on": "<role>"` and, if the message named the person, `"walk_on_name"`. The engine names them from the pool or uses the message's name. The narrator introduces them with one visible detail and answers in the role's voice. ✅
 - **Hooks:** a new walk-on is offered the next unused hook. It counts as used only if the reply repeats enough of its key words (40%). ✅
@@ -653,7 +653,7 @@ The basic decisions (who's present, which place, who saw it, the arithmetic) wer
 
 ## Dec 7 late evening: perception.py, who perceived what (ROADMAP task 17)
 
-**Ask (Eric):** complete `perception.py` from his "perception.py development guide" (Dec 7), and improve on the guide where it could be. He first chose to run only the perception tests, then said normal testing resumes (the whole offline suite). How it works now, and each change from the guide with its reason, is in [PERCEPTION.md](PERCEPTION.md).
+**Ask (Eric):** complete `perception.py` from his "perception.py development guide" (Dec 7), and improve on the guide where it could be. He first chose to run only the perception tests, then said normal testing resumes (the whole offline suite). How it works now, and each change from the guide with its reason, is in [PERCEPTION.md](docs/PERCEPTION.md).
 
 **Built, in the guide's order:**
 1. `perception.py`: the rules table as data (`RULES`, `NARRATION`, `EAVESDROP`), `audience()`, `same_room()`, `same_building()`, `perceive()` (delivery, recipients, noise and audience for one message), `view_for()` and `describe()`. No model calls.
@@ -723,7 +723,7 @@ Outputs in `data/live_runs/dec7f_*`. The partial run before it (`dec7e_*`) was r
 
 ## Dec 8: character state, evolving personalities and initiative (ROADMAP task 10)
 
-**Ask (Eric):** build character state, the automatic evolving personality system and initiative, from [RELATIONSHIPS_AND_MEMORY.md §4](RELATIONSHIPS_AND_MEMORY.md):
+**Ask (Eric):** build character state, the automatic evolving personality system and initiative, from [RELATIONSHIPS_AND_MEMORY.md §4](docs/RELATIONSHIPS_AND_MEMORY.md):
 - each character's current mood is stored in the per-message snapshot;
 - personality changes with the story and reflects relationships with the other characters;
 - `/evolve` approves the engine's personality changes;
@@ -1134,6 +1134,65 @@ Run on the PC on main (0577c2d), outputs in `data/live_runs/`; 1073 offline test
 - **Rows 6, 7 and 9, from another session's runs on the same PC, read from their output:** 6 passed (dec10w_persuasion), 7 passed (dec10w_night_skip, 5 of 5), 9 finished (dec10w_long_play: ankle 0.08 a turn, rivalry 19 of 30 events; "babe" not counted).
 - **Script bug:** `live_whisper.py` reports "no message had a private part" for whispers in Eric's own messages, since it only looks at characters' messages.
 - **Still untested:** error 88; a whisper inside a character's own reply; the car seating in row 13; row 10 (not run tonight). Rows 1 and 14: dec10w_memory_layers and dec10w_intimate, also from another session, not read yet.
+
+## Dec 11, morning: error 93's misses, and the open errors closed
+**Ask (Eric, Dec 11, 8:52 AM):** fix 93, then clean up the open errors in the roadmap (most are fixed offline): run the tests and mark them completed.
+
+- **93, a plan asked for, `choice_invite.asks_plan` and `has_pick(segments, question)`:** the invitation's words now go to the pick check. A question asking for a plan ("want to do", "after this", "tonight", "later", "what's the plan") counts only a plan said ("let's…", "we should…", "I'm heading…", "I want to catch…") or shown ("*grabs her keys and heads for the door*"), or a short line that isn't about keeping something ("Beach."). dec10t_choice's "I'm sticking with the salmon" is regenerated, and the NO PICK note adds that the pick is a plan, not what's on the plate (`prompts`). An order question still takes an order, and "sticking with" now counts there.
+- **93, seats:** flopping, plopping, climbing, hopping, sinking, squeezing or settling into a seat (or the front, back, middle), and calling shotgun, are picks (dec10t_car_hotel's "*Maddie flops into the middle seat*"). "Flops onto the couch" isn't.
+- **93, short lines:** a short line that is a sentence about something else ("It's actually good.", "I'm so full.", "That's gross.") is no longer a pick; "Tart.", "Back right." still are.
+- **Tests:** 4 new (3 for the check, 1 for the engine's regeneration on a plan question). 1095 pass (1091 before), run in the cloud copy with Python 3.13.
+- **Open errors closed:** every error under ROADMAP "Open errors" that was fixed offline (52, 54–58, 60–66, 68–74, 76–79, 83, 84, 86–90, 92–94, 98, 100), plus 53 (decided) and the minor ankle fact (built), moved to "Fixed errors", "Closed Dec 11". Each named fix was found in the code and each has a test. 90 and 100 now name the laptop's functions (`scene_manager._comes_back`, `perception.written_whisper`). Only error 3 (the GPU) stays open. Not yet seen live: 88, this morning's change to 93, and row 13's car seating.
+
+## Dec 11, morning: each playthrough's own copy of the cards
+**Ask (Eric, Dec 11, 9:34 AM, decision card):** an original card every playthrough starts with, and a copy per playthrough that `/add` or editing the card changes for that playthrough only; `/bake` still changes the original. Chosen: "Build it with /card update".
+
+- **The copy, `conversation.cards`:** the thread's settings hold `"cards"`, every card (yours too) as it was when the playthrough first opened. The cast still comes from the story: someone new to it gets a copy the first time a playthrough opens (`new_card_copies`), someone removed leaves. Older saves copy today's cards on first open. `/fork` and `/restore` copy the settings, so they keep the copy. No schema change.
+- **What changes it:** the playthrough's changes (`character_arcs`, starting changes) sit on the copy as before. `/add` now changes this playthrough only (the (c)ard / (p)laythrough question is gone); on your own character it edits your copy. `/evolve` and `/bake <name>: <change>` are unchanged.
+- **`/card edit <name>`** writes the character as they are here to `data/card_edits/playthrough_<id>/<name>.json` (opened with the default editor on Windows), waits for Enter, shows the changes and asks. `card_edits.changes_between` turns text fields, list items, relationship notes and trust into pinned changes of yours (undone with the turn; before turn 1, starting changes); other fields (age, routine, arc, details, warmth …) go into the copy (`Conversation.edit_card_copy`), which `/undo` doesn't change. Bad JSON is asked again; renaming is refused.
+- **`/card update <name>`** lists the fields where the card file differs from the copy (`card_differences`, `card_edits.field_differences`), and takes the ones you pick (y / n / all the rest) into the copy (`update_card_copy`); this playthrough's changes stay on top, and starting relationship values move the current ones by the same amount.
+- **`/reload`** re-reads the packs; its report (`main.reload_report`) now lists new or removed characters, each card that differs from this playthrough's copy (with the fields and the `/card update` to type) and whether `story.json` changed. `story.json` isn't copied: it still applies to every playthrough from the next message.
+- **`/bake <name> [playthrough]`** still writes the original card; its messages now say running playthroughs keep their copy.
+- **Tests:** 17 new (`CardCopyTests` in test_playthroughs, `CardEditTests` and the `/card update` tests in test_card_reload), the reload, `/add` and bake tests rewritten for copies, and the tests that re-sync a story mid-test now start a new playthrough for it. 1112 pass. Docs: STORY_PACKS.md ("Card or playthrough"), README.md, RELATIONSHIPS_AND_MEMORY.md, CHARACTER_FORMAT.md, the readiness guide.
+- **Not changed:** renaming a character in a card still cuts them off from memories and changes saved under the old name.
+
+## Dec 11, 10:30 AM: the project folder tidied
+**Ask (Eric, Dec 11, 10:27 AM):** group the files in the project folder into relevant folders.
+
+- **`engine/`:** the 35 engine modules. `main.py` stays at the top (run it as before) and puts `engine/` on Python's path, as do the tests (next to the project root) and `tools/live/live_setup.py`, so no import changed. `storage.DEFAULT_DB_PATH` and `story_pack.STORIES_DIR` now look one folder up, so `data/` and `stories/` stay at the top.
+- **`docs/`:** CHARACTER_FORMAT.md, the Character readiness guide, LORE_PLACES.md, PERCEPTION.md, RELATIONSHIPS_AND_MEMORY.md, SCENE_TRACKING.md, STORY_PACKS.md; links between them and from README, ROADMAP and BUILD_LOG updated. README.md, ROADMAP.md and BUILD_LOG.md stay at the top.
+- **Moved into `Backups/`:** the unused top-level `pitch_rivals/` (an older copy; only `stories/pitch_rivals` is loaded) as `Backups/old_top_level_pitch_rivals`, and `tests/live_scene_battery.py` (a stub that only ran the tools/live copy) into `Backups/dec11_before_reorganize`.
+- **Left as they are:** `data/` (with the older helper scripts in `data/live_runs`), `stories/`, `tests/`, `tools/`, `.venv`, `requirements.txt`; the old top-level `__pycache__` (unused now, ignored by git).
+- **Tests:** 1112 pass, run from the project folder and from another folder (`main.py` starts either way).
+
+## Dec 11, 11 AM: status and settings only on /info
+**Ask (Eric, Dec 11, 10:57 AM):** show the turn, days, model effort and thinking only when /info is run.
+
+- **No status line after each turn.** The `[Turn N | Scene: LOW (auto) | thinking off]` line is no longer printed. The renderer keeps the latest one for `/info`; `/debug` still prints it in full. An off-screen scene still prints `[Off-screen: <place>]`, since that's the only sign the scene moved.
+- **Opening a playthrough** shows its title without the turn, and a one-line pointer to `/info` instead of the settings line.
+- **`/think`, `/length`, `/narrator`, `/pov`** confirm only the setting changed (`[thinking on]`).
+- **`/info`** (main.py `print_info`): story and playthrough, turn and story day, where you are, the last scene's effort and thinking, then thinking, length, narrator, pov, meanwhile, milestones, debug and the model.
+- **Tests:** new tests/test_info.py (5); 1117 pass.
+
+## Dec 11, 11:30 AM: terminal quality of life
+**Ask (Eric, Dec 11, 11:01 AM):** make the five suggested QOL changes and update the README.
+
+- **Quieter turns:** "[The interaction has naturally concluded.]" (792 times in the live runs) and "[Response limit reached ...]" (284) print only under `/debug`.
+- **History and Tab completion:** new `engine/terminal_ui.py`. Uses `readline` (Linux/macOS) or the one `pyreadline3` installs on Windows (added to requirements.txt for Windows only); history kept in `data/input_history.txt`. Tab completes commands, a command's words (card edit/update, on/off, length modes, help topics) and the playthrough's character names. Without a readline module, nothing changes. Checked in a pseudo-terminal: `/sce` + Tab ran `/scene`, up arrow recalled it.
+- **Colors:** speaker names bold in a stable color per name (the user white, the Narrator gray), narration dim italic, `[notes]` and off-screen lines dim. Off when `NO_COLOR` is set or stdout isn't a terminal (so live-run logs and tests stay plain); `/color [on|off]` for the run; `/info` shows it.
+- **Grouped /help:** start-up and plain `/help` show the most used commands and the topics; `/help play|settings|inspect|characters|story|all|/<command>`. Every command is in a group (a test checks).
+- **Did you mean:** an unknown command suggests the commands it starts (up to three) or the closest spelling.
+- **Tests:** new tests/test_terminal_ui.py (11); 1128 pass. Not yet tried on Eric's Windows console (pyreadline3 on Python 3.15 untested).
+
+## Dec 11, noon: the web chat (Phase 6, step 1)
+**Ask (Eric, Dec 11, 11:10 AM):** a start program stored locally that runs a localhost page with the chat (SillyTavern-inspired, step 1 of the plan).
+
+- **`start_web.bat`** (double-click): runs `web/server.py` with the project's `.venv` (or `python`), sets `PYTHONIOENCODING=utf-8`, and keeps the window open. The server opens `http://127.0.0.1:8765/` in the browser (the next free port if that one is taken; `--port`, `--no-browser`).
+- **`web/server.py`:** standard library only (`http.server`), so nothing to install; listens on 127.0.0.1 only. One engine thread owns the store and the open `Conversation` (SQLite connections belong to their thread; turns never overlap). `/api/act` (say, continue, retry, undo, and commands typed in the box), `/api/settings`, `/api/load`, `/api/new` stream page events as JSON lines: `typing` (from the router's pick), `message` (the /pov view, muffled voices once, off-screen place), `notice`, `error`, `done` (state, and the whole history after retry, undo, load, new, a pov change or an error). Packs are synced without the inbox review (that asks questions; it stays in the terminal's `/reload`). Uses main.py's helpers (sync_packs, print_info, status_line, parse_toggle, find_character, the did-you-mean).
+- **`web/static/`** (index.html, style.css, app.js, no libraries): dark page; bubbles with colored initials (same color for a name every time; voiced side characters show "voiced by the Narrator"), narration in italics, off-screen scenes marked "Meanwhile · <place>"; ↻ retry on the latest reply; Continue, Undo (asks first: no redo), Think this turn; Enter sends, Shift+Enter new line, Up/Down recall what you sent; ☰ playthroughs (switch, new, per story); ⚙ settings and this playthrough's turn, day, place and last scene, with buttons for /scene, /relationships, /state, /memories, /decisions, /help.
+- **Terminal only for now** (the page says so): /add, /card, /evolve, /bake, /reload, save points, /fork, /delete, /model, /changes, /meanwhile, /milestones, /debug; Ctrl+C has no Stop button yet. A milestone with suggested changes waiting shows a note pointing to /evolve in the terminal.
+- **Same database as main.py:** a playthrough can be played in either, not both at once.
+- **Checks:** tests/test_web_server.py (9) runs a real local server with the model calls faked: state, static files (no path escape), a streamed turn, retry, undo, commands, settings, new/load, an engine error. Driven in headless Chrome with faked models: typing line, two replies, /scene box, both drawers, retry, undo, no console errors. 1137 offline tests pass. Not yet run against Ollama.
 
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.

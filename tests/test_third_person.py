@@ -1,6 +1,10 @@
+import sys
 import unittest
+from pathlib import Path
 
-from third_person import pronoun_set, rewrite_beat, second_person, third_person, third_person_verb
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
+
+from third_person import pronoun_set, rewrite_beat, second_person, third_person, third_person_verb  # noqa: E402
 
 OTHERS = {"Bonnie": "she/her", "Sam": "he/him", "Eric": "he/him", "Coach": ""}
 

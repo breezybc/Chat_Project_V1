@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 import conversation as conversation_module  # noqa: E402
 from echo_guard import find_echoes, remove_sentences  # noqa: E402

@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 
 from story_pack import (  # noqa: E402
     FOCUS_LEVELS, INTENSITY_LEVELS, STORIES_DIR, StoryPackError, load_pack, select_example,

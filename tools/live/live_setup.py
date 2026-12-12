@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "engine"))   # the engine's modules (Dec 11 tidy-up)
 
 
 def option(name, default=None):
