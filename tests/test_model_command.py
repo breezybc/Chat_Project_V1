@@ -77,5 +77,31 @@ class ModelCommandTests(unittest.TestCase):
         self.assertIn("Can't reach Ollama", self.run_command("qwen3.5:9b"))
 
 
+class RepeatLimitTests(unittest.TestCase):
+    """Ollama aborting a reply stuck on one token mustn't end the session."""
+
+    def reply(self, text="{}"):
+        return SimpleNamespace(message=SimpleNamespace(content=text), done_reason="stop",
+                               prompt_eval_count=10, eval_count=1)
+
+    def test_retried_once_warmer(self):
+        stuck = llm_client.ollama.ResponseError("prediction aborted, token repeat limit reached", 500)
+        with mock.patch.object(llm_client.ollama, "chat", side_effect=[stuck, self.reply('{"events": []}')]) as chat:
+            self.assertEqual(llm_client.generate_relationship_response("s", "p"), '{"events": []}')
+        temps = [c.kwargs["options"]["temperature"] for c in chat.call_args_list]
+        self.assertGreater(temps[1], temps[0])
+
+    def test_gives_up_with_empty_reply(self):
+        stuck = llm_client.ollama.ResponseError("prediction aborted, token repeat limit reached", 500)
+        with mock.patch.object(llm_client.ollama, "chat", side_effect=[stuck, stuck]):
+            self.assertEqual(llm_client.generate_relationship_response("s", "p"), "")
+
+    def test_other_errors_still_raise(self):
+        other = llm_client.ollama.ResponseError("model not found", 404)
+        with mock.patch.object(llm_client.ollama, "chat", side_effect=other):
+            with self.assertRaises(llm_client.ollama.ResponseError):
+                llm_client.generate_relationship_response("s", "p")
+
+
 if __name__ == "__main__":
     unittest.main()
