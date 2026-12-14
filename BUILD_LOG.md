@@ -1194,6 +1194,24 @@ Run on the PC on main (0577c2d), outputs in `data/live_runs/`; 1073 offline test
 - **Same database as main.py:** a playthrough can be played in either, not both at once.
 - **Checks:** tests/test_web_server.py (9) runs a real local server with the model calls faked: state, static files (no path escape), a streamed turn, retry, undo, commands, settings, new/load, an engine error. Driven in headless Chrome with faked models: typing line, two replies, /scene box, both drawers, retry, undo, no console errors. 1137 offline tests pass. Not yet run against Ollama.
 
+## Dec 14: thinking budgets on Heretic v2
+
+**Ask (Eric):** how long Heretic takes with thinking on at /length high, and whether a smaller thinking budget, or a short plan instead of thinking, works better. New script `tools/live/live_thinking_budget.py MODE` plays the first 12 long-play turns at /length high; outputs `data/live_runs/dec14_think_*.txt`. Ollama's flash attention and q8_0 KV cache are now set, so Heretic runs 100% on the GPU (about 60 tokens a second).
+
+| Mode | s a turn | thinking replies that ran out | echo-guard regenerations |
+|---|---|---|---|
+| thinking off | 36 | - | 16 |
+| plan first (a ~150-token plan call, then the reply, no thinking) | 35 | - | 5 |
+| thinking, 1,500-token allowance | 141 | 34 of 34 (100%) | 12 |
+| thinking, 2,500 | 204 | 38 of 38 (100%) | 13 |
+| thinking, 6,000 (the default) | 200 | 4 of 23 (17%) | 1 |
+
+- **Small budgets are pure waste.** Heretic's thinking runs 3,000–6,000 tokens on these prompts, so at 1,500 or 2,500 every thinking reply ran out and fell back to a no-thinking retry: 4–6 times the wait for the same reply as thinking off. Ollama has no separate thinking cap, only on/off.
+- **6,000 writes the best turns** (tighter, answers the line, moves the play; one echo regeneration in 12 turns) at about 95 s a reply and 3–4 minutes a turn.
+- **Plan first** costs nothing over thinking off (the plan call is about 4 s, and fewer regenerations make up for it) and cut echo regenerations from 16 to 5. Replies are livelier but long, and continuity drifts more than with thinking (a scene moved into a shed, "Tell Eric" said to Eric).
+- **Thinking off** repeats itself the most: in turn 8 Bonnie said her turn-7 lines again almost word for word.
+- **Crash found and fixed:** in the first thinking-off run a relationship call came back as Ollama's `prediction aborted, token repeat limit reached` (a 500), which ended the session. `llm_client._chat` now retries such a call once, 0.3 warmer, then returns "" with a warning; other errors still raise (3 tests in `tests/test_model_command.py`; 1,140 pass). The rerun had none.
+
 ## Phase 5: Style and model training
 - **Example-based tuning (ongoing):** write example turns per story pack and refine them with `/reload` and `/retry`. Include refusals and negotiations, and one example per main character.
 - **Keep good turns:** a `/keep` command saves a turn you like, or your own rewrite of it, to a training set. This is cheap to add early, so the set grows while you play.

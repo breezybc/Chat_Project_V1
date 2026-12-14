@@ -54,6 +54,7 @@ In order:
 5. **Done Dec 10: initiative on an invitation to choose** (Eric, Dec 10, 1:21 PM); live check is row 12 of [Tests to run](#tests-to-run).
 6. **Next feature: a story calendar and an in-story clock** (task 11, under [Task details](#task-details)): game days, Trivia Tuesday, the Durham trip.
 7. **Later phases:** style tuning (Phase 5) and a web UI or app (Phase 6), under [Task details](#task-details). Phase 6 step 1 (the web chat) was built Dec 11.
+8. **Heretic v2 quality on the 8 GB GPU** (task 19, under [Task details](#task-details); Eric, Dec 14): plan-first replies, its own sampling settings, a fixed-facts block, a tighter motif guard, Q5_K_M at 16k context, then a LoRA later.
 
 **Optional, only when wanted or needed:**
 - **Motif remedies (error 76, Eric, Dec 10):** today motifs are only measured (`[motifs, last 20 turns: …]` in `/debug`). If the repetition becomes a problem, Eric picks the phrases that come back too often, and then one of: regenerate once when a reply leans on two or more of them (costs a call), or cut the narration sentences built around them (cheap, may leave thin replies).
@@ -147,6 +148,18 @@ Eric, Dec 7: not needed unless the time per turn feels too long.
 - **/continue brings the room back:** it always uses the router, which reads the moment, the first reply included, so others can cut in.
 - **Before building:** count, in the Dec 7 long-play logs (`data/live_runs/dec7d_*`), how many second speakers came from "concerned" on turns that opened with one name. If it's rare, the shortcut costs little.
 - **Done when:** offline tests cover each condition and /continue. A long play is faster on one-to-one turns, with no batch that should have had a second voice.
+
+### 19. Heretic v2 quality on the 8 GB GPU (Eric, Dec 14)
+Why: the Dec 8 and Dec 14 runs (BUILD_LOG.md, "Heretic v2 as the main model" and "Dec 14: thinking budgets") found Heretic follows the engine's rules but repeats itself (about 3 times stock's echo regenerations), loses details (left knee for the right ankle, heeled boots at practice, the scene drifting), overruns the length budget, leans on one motif (the ankle 42 times against 24) and thinks for 95 s or more. Each step below is checked with `tools/live/live_thinking_budget.py` (12 turns) against the Dec 14 numbers, and the battery and long play at the end. In order:
+1. **Plan-first replies** as a thinking mode (`/think plan`): a short plan call (about 150 tokens, no thinking), then the reply with the plan added. Dec 14: 35 s a turn (thinking off: 36), echo regenerations 5 against 16. Keep `!think` (6,000) for big moments. Allowances below 6,000 are not worth it: 1,500 and 2,500 ran out 100% of the time.
+2. **Its own sampling settings** in `tools/models/qwen3.5-9b-heretic-v2.Modelfile`: a mild `repeat_penalty` (about 1.1) and a lower temperature (about 0.7 for character replies, which means letting `llm_client` take a per-model temperature).
+3. **A fixed-facts block** near the end of the turn prompt: which ankle, where the scene is, what people are wearing. Plus Python checks against known facts (left/right, place), in the way the secret guard checks secrets.
+4. **A shorter reply cap for Heretic** (it overran 9 times in a long play, stock 2), and the plan naming "one move, one line".
+5. **A tighter motif guard for private-fact words:** after a couple of uses, "don't mention X this turn".
+6. **Q5_K_M at a 16k context:** prompts use 4–10k tokens, so 16k frees enough VRAM for a sharper quant of the same model. Compare it with Q4_K_M on details.
+7. **Later, a LoRA:** trained on a rented GPU (Colab Pro, A100 40 GB; about 22 GB needed), run here as a merged Q4/Q5 GGUF. It needs a dataset first: logging every character call's prompt and reply, `/keep`, guard regeneration pairs for DPO, Gutenberg DPO for prose. Train stock and Heretic on the same data and compare.
+- **Can't be fixed on 8 GB:** the limits of a 9B model (holding many threads, deep continuity); a 14B model doesn't fit with this context.
+- **Done Dec 14:** a call stuck repeating one token (Ollama's "token repeat limit reached") is retried once, then skipped, instead of ending the session.
 
 ### Later phases
 

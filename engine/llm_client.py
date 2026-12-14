@@ -57,6 +57,25 @@ def set_intimate_model(model):
 
 
 def _chat(system_prompt, conversation_prompt, *, think, json_mode, temperature, num_predict, label, model=None):
+    """One model call. Ollama aborts a reply stuck repeating one token ("token
+    repeat limit reached", a 500): that call is tried once more a little
+    warmer, then given up as "" (every caller already copes with an empty or
+    unreadable reply) instead of ending the session. Seen Dec 14 on Heretic v2
+    in a relationship call."""
+    for attempt in range(2):
+        try:
+            return _chat_once(system_prompt, conversation_prompt, think=think, json_mode=json_mode,
+                              temperature=temperature + 0.3 * attempt, num_predict=num_predict,
+                              label=label, model=model)
+        except ollama.ResponseError as error:
+            if "repeat limit" not in str(error):
+                raise
+            logger.warning("%s output stuck repeating itself; %s", label,
+                           "retrying" if attempt == 0 else "giving up on this call")
+    return ""
+
+
+def _chat_once(system_prompt, conversation_prompt, *, think, json_mode, temperature, num_predict, label, model=None):
     response = ollama.chat(
         model=model or MODEL,
         messages=[
